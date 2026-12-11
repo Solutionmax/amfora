@@ -4,11 +4,37 @@ import type { Notice } from "./notice";
 const MAX_NAME_CHARS = 200;
 const clip = (value: string) => (value.length > MAX_NAME_CHARS ? value.slice(0, MAX_NAME_CHARS) : value);
 
+const SIZE_UNITS = ["B", "KB", "MB", "GB", "TB"];
+/** The size the way the app shows it: 1024 steps, one decimal at most. */
+export function formatSize(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes < 1) return "0 B";
+  let step = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), SIZE_UNITS.length - 1);
+  let value = parseFloat((bytes / 1024 ** step).toFixed(1));
+  // 1048575 bytes rounds to 1024 KB: that is 1 MB.
+  if (value >= 1024 && step < SIZE_UNITS.length - 1) {
+    step += 1;
+    value = parseFloat((bytes / 1024 ** step).toFixed(1));
+  }
+  return `${value} ${SIZE_UNITS[step]}`;
+}
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** A day the way a reader anywhere understands it, always three letters for the month: 18 Dec 2026 (UTC). */
+const day = (date: Date) => `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
+
+/** What a share holds, for the mail to its recipients. */
+export interface ShareFacts {
+  files: number;
+  bytes: number;
+  expiration: Date | null;
+}
+
 /** The mails that are not about activity on a link, worded like the others: plain sentences, no app name in front. */
 
 export function passwordResetNotice(resetUrl: string): Notice {
   return {
     subject: "Reset your password",
+    kicker: "Your account",
     title: "Reset your password",
     text: "Use the button below to choose a new password. This link will expire in 1 hour.",
     button: { label: "Reset password", url: resetUrl },
@@ -16,16 +42,31 @@ export function passwordResetNotice(resetUrl: string): Notice {
   };
 }
 
-export function shareReceivedNotice(shareLink: string, rawShareName: string, rawSenderName: string): Notice {
+export function shareReceivedNotice(
+  shareLink: string,
+  rawShareName: string,
+  rawSenderName: string,
+  facts?: ShareFacts
+): Notice {
   const shareName = clip(rawShareName);
   const senderName = clip(rawSenderName);
+  const rows: Array<readonly [string, string]> = facts
+    ? [
+        ["Files", String(facts.files)],
+        ["Size", formatSize(facts.bytes)],
+        ...(facts.expiration ? ([["Until", day(facts.expiration)]] as const) : []),
+      ]
+    : [];
   return {
     subject: `Shared with you: ${shareName}`,
-    title: "Files shared with you",
-    text: `${senderName} shared "${shareName}" with you.`,
+    kicker: "Files for you",
+    title: `${senderName} shared files with you`,
+    text: `\u201c${shareName}\u201d is ready to download.`,
+    rows,
     button: { label: "Open the files", url: shareLink },
-    footer:
-      "This share may have an end date or a view limit, so open it soon. If you did not expect this, you can ignore this email.",
+    footer: facts?.expiration
+      ? "The link stops working after the end date, and it may have a view limit. If you did not expect this, you can ignore this email."
+      : "This share may have a view limit, so open it soon. If you did not expect this, you can ignore this email.",
   };
 }
 
@@ -33,15 +74,18 @@ export function filesReceivedNotice(
   rawReverseShareName: string,
   count: number,
   files: readonly string[],
-  rawUploaderName: string
+  rawUploaderName: string,
+  filesUrl?: string
 ): Notice {
   const reverseShareName = clip(rawReverseShareName);
   const uploaderName = clip(rawUploaderName);
   return {
     subject: `New files received: ${reverseShareName}`,
+    kicker: "Receive link",
     title: count === 1 ? "A file was uploaded" : `${count} files were uploaded`,
-    text: `${uploaderName} uploaded ${count === 1 ? "a file" : `${count} files`} to your receive link "${reverseShareName}".`,
+    text: `${uploaderName} uploaded ${count === 1 ? "a file" : `${count} files`} to your receive link \u201c${reverseShareName}\u201d.`,
     rows: files.map((file) => ["File", clip(file)] as const),
+    ...(filesUrl ? { button: { label: "Open received files", url: filesUrl } } : {}),
     footer: "You can open and manage these files in your dashboard.",
   };
 }
@@ -56,8 +100,9 @@ export function infectedFileNotice(
   const finding = clip(rawFinding);
   return {
     subject: `File blocked: ${fileName}`,
+    kicker: "Virus scan",
     title: "A file was blocked",
-    text: `The virus scan found something in "${fileName}" in ${where}. Nobody can download it. You can delete it.`,
+    text: `The virus scan found something in \u201c${fileName}\u201d in ${where}. Nobody can download it. You can delete it.`,
     rows: [
       ["File", fileName],
       ["Found", finding],
@@ -82,6 +127,7 @@ export function infectedFilesNotice(
   if (more > 0) rows.push(["More", `and ${more} others`] as const);
   return {
     subject: `${files.length} files blocked`,
+    kicker: "Virus scan",
     title: "Files were blocked",
     text: `The virus scan found something in ${files.length} files. Nobody can download them. You can delete them.`,
     rows,

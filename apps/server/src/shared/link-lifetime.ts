@@ -9,8 +9,8 @@ const minuteOf = (date: Date | null | undefined) => (date ? Math.floor(date.getT
 type Verdict = { ok: true } | { ok: false; reason: string };
 
 /**
- * Whether a share or a receive link may get this end date under the maximum lifetime
- * (whole days, 0 means no maximum). An end date the link already has stays allowed.
+ * Whether a share or a receive link may get this end date: not in the past, and under the maximum
+ * lifetime (whole days, 0 means no maximum). An end date the link already has stays allowed.
  */
 export function checkLinkLifetime(input: {
   requested: Date | null;
@@ -19,8 +19,11 @@ export function checkLinkLifetime(input: {
   current?: Date | null;
 }): Verdict {
   const { requested, now, maxDays, current } = input;
-  if (maxDays <= 0) return { ok: true };
   if (current !== undefined && minuteOf(requested) === minuteOf(current)) return { ok: true };
+  if (requested && requested.getTime() <= now.getTime()) {
+    return { ok: false, reason: "The end date is in the past. Choose a date and time that is still to come." };
+  }
+  if (maxDays <= 0) return { ok: true };
   // Shortening a link that runs longer than the maximum is always fine.
   if (requested && current && requested.getTime() <= current.getTime()) return { ok: true };
 

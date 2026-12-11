@@ -5,21 +5,20 @@ import { IconLoader2, IconTrash } from "@tabler/icons-react";
 import { useTranslations } from "next-intl";
 
 import { ProtectedRoute } from "@/components/auth/protected-route";
+import { Columns } from "@/components/calm/columns";
 import { ConfirmDeleteDialog } from "@/components/files/confirm-delete-dialog";
 import { InlineError } from "@/components/files/inline-error";
-import { SelectionBar } from "@/components/files/selection-bar";
 import { FileManagerLayout } from "@/components/layout/file-manager-layout";
 import { FilesTableSkeleton } from "@/components/skeletons";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import type { TrashItem } from "@/http/endpoints/trash";
 import { formatFileSize } from "@/utils/format-file-size";
-import { TrashTable } from "./components/trash-table";
+import { TrashSummary } from "./components/trash-summary";
+import { trashKey as rowKey, TrashTable } from "./components/trash-table";
 import { useTrash } from "./hooks/use-trash";
 
 type Pending = { kind: "purge"; items: TrashItem[] } | { kind: "empty" } | null;
-
-const rowKey = (item: TrashItem) => `${item.kind}:${item.id}`;
 
 function TrashView() {
   const t = useTranslations("trash");
@@ -28,7 +27,6 @@ function TrashView() {
   const [pending, setPending] = useState<Pending>(null);
 
   const items = trash.list?.items ?? [];
-  const chosen = items.filter((item) => selected.has(rowKey(item)));
   const clearSelection = () => setSelected(new Set());
 
   const toggle = (item: TrashItem, checked: boolean) =>
@@ -66,8 +64,9 @@ function TrashView() {
         selected={selected}
         onToggle={toggle}
         onSelectAll={(checked) => setSelected(new Set(checked ? items.map(rowKey) : []))}
-        onRestore={(item) => void restore([item])}
-        onDelete={(item) => setPending({ kind: "purge", items: [item] })}
+        onClear={clearSelection}
+        onRestore={(list) => void restore(list)}
+        onDelete={(list) => setPending({ kind: "purge", items: list })}
       />
     );
   };
@@ -77,15 +76,13 @@ function TrashView() {
 
   return (
     <FileManagerLayout
+      variant="wide"
       title={t("pageTitle")}
       subline={
         trash.isEmptying
           ? t("emptying")
           : trash.list
-            ? t(items.length > 0 ? "subline" : "sublineEmpty", {
-                days: trash.list.retentionDays,
-                size: formatFileSize(heldBytes),
-              })
+            ? t("sublineEmpty", { days: trash.list.retentionDays })
             : undefined
       }
       actions={
@@ -99,16 +96,11 @@ function TrashView() {
         </Button>
       }
     >
-      {renderBody()}
-
-      <SelectionBar
-        count={chosen.length}
-        onRestore={() => void restore(chosen)}
-        restoreLabel={t("restore")}
-        onDelete={() => setPending({ kind: "purge", items: chosen })}
-        deleteLabel={t("deleteForGood")}
-        onClear={clearSelection}
-      />
+      {trash.list && items.length > 0 ? (
+        <Columns asideWidth={260} main={renderBody()} aside={<TrashSummary list={trash.list} />} />
+      ) : (
+        renderBody()
+      )}
 
       <ConfirmDeleteDialog
         open={pending !== null}

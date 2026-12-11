@@ -46,7 +46,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const checkAuth = async () => {
       try {
-        const appInfoResponse = await fetchAppInfo();
+        // Both at once: one wait instead of two before the first page shows. Without a
+        // session the user call fails, which reads the same as signed out.
+        const [appInfoResponse, response] = await Promise.all([fetchAppInfo(), getCurrentUser().catch(() => null)]);
         const appInfo = appInfoResponse.data;
 
         if (!isMounted) return;
@@ -57,10 +59,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           setIsAuthenticated(false);
           return;
         }
-
-        const response = await getCurrentUser();
-
-        if (!isMounted) return;
 
         if (!response?.data?.user) {
           setUser(null);

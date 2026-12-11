@@ -1,6 +1,7 @@
 import { Prisma } from "@prisma/client";
 
 import { prisma } from "../../shared/prisma";
+import { usageByOwner } from "../storage/accounting";
 import type { CreateGroupInput, UpdateGroupInput } from "./dto";
 
 export class GroupError extends Error {
@@ -30,9 +31,13 @@ function present(group: GroupRow) {
     description: group.description,
     createdAt: group.createdAt.toISOString(),
     shareCount: group._count.shares,
+    storageLimitBytes: group.storageLimitBytes === null ? null : Number(group.storageLimitBytes),
     members: group.members.map((m) => m.user),
   };
 }
+
+/** The shares made for one group that its page lists; the count on the group gives the total. */
+const MAX_LISTED_SHARES = 200;
 
 const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
@@ -42,6 +47,39 @@ export class GroupService {
   async list() {
     const groups = await prisma.group.findMany({ include: groupInclude, orderBy: { name: "asc" } });
     return groups.map(present);
+  }
+
+  /** One group for its own page: members with what they keep, and the shares made for it. */
+  async detail(id: string) {
+    const group = await this.get(id);
+    const [usage, shares] = await Promise.all([
+      usageByOwner(),
+      prisma.share.findMany({
+        where: { groupId: id },
+        select: {
+          id: true,
+          name: true,
+          expiration: true,
+          createdAt: true,
+          creator: { select: { firstName: true, lastName: true } },
+        },
+        orderBy: { createdAt: "desc" },
+        take: MAX_LISTED_SHARES,
+      }),
+    ]);
+    const members = group.members.map(({ user }) => ({ ...user, storageUsedBytes: Number(usage.get(user.id) ?? 0n) }));
+    return {
+      ...present(group),
+      members,
+      storedBytes: members.reduce((sum, member) => sum + member.storageUsedBytes, 0),
+      shares: shares.map((share) => ({
+        id: share.id,
+        name: share.name,
+        creator: share.creator,
+        expiration: share.expiration?.toISOString() ?? null,
+        createdAt: share.createdAt.toISOString(),
+      })),
+    };
   }
 
   private async get(id: string) {
@@ -81,6 +119,9 @@ export class GroupService {
         data: {
           ...(input.name !== undefined ? { name: input.name } : {}),
           ...(input.description !== undefined ? { description: input.description || null } : {}),
+          ...(input.storageLimitBytes !== undefined
+            ? { storageLimitBytes: input.storageLimitBytes === null ? null : BigInt(input.storageLimitBytes) }
+            : {}),
         },
         include: groupInclude,
       });

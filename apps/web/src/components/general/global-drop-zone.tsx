@@ -18,7 +18,7 @@ import getErrorData from "@/utils/getErrorData";
 interface GlobalDropZoneProps {
   onSuccess?: () => void;
   children: React.ReactNode;
-  currentFolderId?: string;
+  currentFolderId?: string | null;
 }
 
 export function GlobalDropZone({ onSuccess, children, currentFolderId }: GlobalDropZoneProps) {
@@ -37,7 +37,7 @@ export function GlobalDropZone({ onSuccess, children, currentFolderId }: GlobalD
           objectName: safeObjectName,
           size: file.size,
           extension: extension,
-          folderId: currentFolderId,
+          folderId: currentFolderId ?? undefined,
         });
       } catch (error) {
         console.error("File check failed:", error);
@@ -48,7 +48,7 @@ export function GlobalDropZone({ onSuccess, children, currentFolderId }: GlobalD
           errorMessage = t(`uploadFile.${errorData.code}`, { maxsizemb: errorData.details || "0" });
         } else if (errorData.code === "insufficientStorage") {
           errorMessage = t(`uploadFile.${errorData.code}`, { availablespace: errorData.details || "0" });
-        } else if (errorData.code) {
+        } else if (errorData.code && t.has(`uploadFile.${errorData.code}`)) {
           errorMessage = t(`uploadFile.${errorData.code}`);
         }
 
@@ -60,10 +60,11 @@ export function GlobalDropZone({ onSuccess, children, currentFolderId }: GlobalD
       const safeObjectName = generateSafeFileName(file.name);
       return safeObjectName;
     },
-    getPresignedUrl: async (objectName, extension) => {
+    getPresignedUrl: async (objectName, extension, file) => {
       const response = await getFilePresignedUrl({
         filename: objectName.replace(`.${extension}`, ""),
         extension,
+        size: file.size,
       });
 
       // IMPORTANT: Use the objectName returned by backend, not the one we generated!
@@ -82,7 +83,7 @@ export function GlobalDropZone({ onSuccess, children, currentFolderId }: GlobalD
           objectName,
           size: file.size,
           extension,
-          folderId: currentFolderId,
+          folderId: currentFolderId ?? undefined,
         })
       );
     },

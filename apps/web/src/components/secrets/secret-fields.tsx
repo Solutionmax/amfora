@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 
 import { HOURS_PER_DAY, type SecretOptions } from "@/app/secrets/lib/secret-options";
+import { Segmented } from "@/components/calm/segmented";
 import { Field } from "@/components/ui/form-section";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -65,10 +66,22 @@ interface SecretFieldsProps {
   /** The label is for the maker's own list, so a visitor without an account gets none. */
   showLabel?: boolean;
   disabled?: boolean;
+  /** Lifetime and opens as buttons side by side, one choice per row (the always open form of the secrets page). */
+  segmented?: boolean;
+  autoFocus?: boolean;
 }
 
 /** The fields of a new secret, shared by the dialog for signed-in users and the public page. */
-export function SecretFields({ draft, onChange, limits, options, showLabel, disabled }: SecretFieldsProps) {
+export function SecretFields({
+  draft,
+  onChange,
+  limits,
+  options,
+  showLabel,
+  disabled,
+  segmented,
+  autoFocus = true,
+}: SecretFieldsProps) {
   const t = useTranslations("secrets.form");
   const format = useTranslations("secrets");
   const set = (patch: Partial<SecretDraft>) => onChange({ ...draft, ...patch });
@@ -100,7 +113,7 @@ export function SecretFields({ draft, onChange, limits, options, showLabel, disa
           autoComplete="off"
           spellCheck={false}
           disabled={disabled}
-          autoFocus
+          autoFocus={autoFocus}
         />
       </Field>
 
@@ -118,44 +131,70 @@ export function SecretFields({ draft, onChange, limits, options, showLabel, disa
         </Field>
       )}
 
-      <div className="grid gap-[18px] sm:grid-cols-2 sm:gap-3.5">
-        <Field label={t("expires")} htmlFor="secret-expiry">
-          <Select
-            value={String(draft.expiryHours)}
-            onValueChange={(value) => set({ expiryHours: Number(value) })}
-            disabled={disabled}
-          >
-            <SelectTrigger id="secret-expiry" className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {options.expiryHours.map((hours) => (
-                <SelectItem key={hours} value={String(hours)}>
-                  {expiryLabel(hours)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Field>
-        <Field label={t("canBeOpened")} htmlFor="secret-opens">
-          <Select
-            value={String(draft.maxOpens)}
-            onValueChange={(value) => set({ maxOpens: Number(value) })}
-            disabled={disabled}
-          >
-            <SelectTrigger id="secret-opens" className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {options.openCounts.map((count) => (
-                <SelectItem key={count} value={String(count)}>
-                  {format("times", { count })}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Field>
-      </div>
+      {segmented ? (
+        <>
+          <Field label={t("expires")}>
+            <Segmented
+              label={t("expires")}
+              value={draft.expiryHours}
+              onChange={(expiryHours) => set({ expiryHours })}
+              disabled={disabled}
+              options={options.expiryHours.map((hours) => ({ value: hours, label: expiryLabel(hours) }))}
+            />
+          </Field>
+          <Field label={t("canBeOpened")}>
+            <Segmented
+              label={t("canBeOpened")}
+              value={draft.maxOpens}
+              onChange={(maxOpens) => set({ maxOpens })}
+              disabled={disabled}
+              options={options.openCounts.map((count) => ({
+                value: count,
+                label: count === 1 ? format("times", { count }) : String(count),
+              }))}
+            />
+          </Field>
+        </>
+      ) : (
+        <div className="grid gap-[18px] sm:grid-cols-2 sm:gap-3.5">
+          <Field label={t("expires")} htmlFor="secret-expiry">
+            <Select
+              value={String(draft.expiryHours)}
+              onValueChange={(value) => set({ expiryHours: Number(value) })}
+              disabled={disabled}
+            >
+              <SelectTrigger id="secret-expiry" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {options.expiryHours.map((hours) => (
+                  <SelectItem key={hours} value={String(hours)}>
+                    {expiryLabel(hours)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+          <Field label={t("canBeOpened")} htmlFor="secret-opens">
+            <Select
+              value={String(draft.maxOpens)}
+              onValueChange={(value) => set({ maxOpens: Number(value) })}
+              disabled={disabled}
+            >
+              <SelectTrigger id="secret-opens" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {options.openCounts.map((count) => (
+                  <SelectItem key={count} value={String(count)}>
+                    {format("times", { count })}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+        </div>
+      )}
 
       <div className="flex items-center justify-between gap-3.5">
         <label htmlFor="secret-use-passphrase" className="min-w-0">

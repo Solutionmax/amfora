@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { IconLoader2, IconPlugConnected } from "@tabler/icons-react";
+import { IconLoader2, IconSend } from "@tabler/icons-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -62,14 +62,10 @@ export function SmtpTestButton({ getFormValues }: SmtpTestButtonProps) {
   };
 
   return (
-    <div className="grid justify-items-start gap-1.5">
-      <Button type="button" variant="outline" onClick={handleTestConnection} disabled={isLoading}>
-        {isLoading ? (
-          <IconLoader2 className="animate-spin" aria-hidden="true" />
-        ) : (
-          <IconPlugConnected aria-hidden="true" />
-        )}
-        {isLoading ? t("settings.buttons.testing") : t("settings.buttons.testSmtp")}
+    <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5">
+      <Button type="button" variant="outline" size="sm" onClick={handleTestConnection} disabled={isLoading}>
+        {isLoading ? <IconLoader2 className="animate-spin" aria-hidden="true" /> : <IconSend aria-hidden="true" />}
+        {isLoading ? t("settings.buttons.testing") : t("admin.settings.sendTest")}
       </Button>
       <p className="text-[12.5px] text-ink-3">{t("settings.calm.smtpTestHint")}</p>
     </div>

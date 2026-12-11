@@ -17,6 +17,8 @@ export const UpdateGroupSchema = z.object({
   name: name.optional(),
   // An empty text clears it.
   description: description.optional(),
+  // Bytes each member may keep; null goes back to the installation default.
+  storageLimitBytes: z.number().int().positive().max(Number.MAX_SAFE_INTEGER).nullable().optional(),
 });
 
 export const GroupParamsSchema = z.object({ id: z.string().min(1) });
@@ -37,7 +39,23 @@ export const GroupResponseSchema = z.object({
   description: z.string().nullable(),
   createdAt: z.string(),
   shareCount: z.number(),
+  storageLimitBytes: z.number().nullable(),
   members: z.array(MemberSchema),
+});
+
+/** One group for its own page: what every member keeps, together, and the shares made for the group. */
+export const GroupDetailSchema = GroupResponseSchema.extend({
+  members: z.array(MemberSchema.extend({ storageUsedBytes: z.number() })),
+  storedBytes: z.number(),
+  shares: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string().nullable(),
+      creator: z.object({ firstName: z.string(), lastName: z.string() }).nullable(),
+      expiration: z.string().nullable(),
+      createdAt: z.string(),
+    })
+  ),
 });
 
 export const PickableGroupSchema = z.object({ id: z.string(), name: z.string() });

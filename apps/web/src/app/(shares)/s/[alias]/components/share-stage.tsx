@@ -23,6 +23,7 @@ interface ShareFile {
 interface ShareFolder {
   id: string;
   name: string;
+  totalSize?: string | null;
 }
 
 /**
@@ -32,6 +33,8 @@ interface ShareFolder {
 export function ShareStage({
   files,
   folders,
+  fileCount,
+  totalBytes,
   hasPassword,
   onDownload,
   onDownloadFolder,
@@ -40,6 +43,9 @@ export function ShareStage({
 }: {
   files: ShareFile[];
   folders: ShareFolder[];
+  /** All files of the share, the ones in its folders included. */
+  fileCount: number;
+  totalBytes: number;
   hasPassword?: boolean;
   onDownload: (objectName: string, fileName: string) => Promise<void>;
   onDownloadFolder: (folderId: string, folderName: string) => Promise<void>;
@@ -50,7 +56,6 @@ export function ShareStage({
   const [isDownloading, setIsDownloading] = useState(false);
 
   const itemCount = files.length + folders.length;
-  const totalBytes = files.reduce((sum, file) => sum + Number(file.size || 0), 0);
   const single = itemCount === 1 && files.length === 1;
   const first = files[0];
   // A file the virus scan holds back is listed with its status and cannot be opened by anybody.
@@ -84,7 +89,7 @@ export function ShareStage({
       id: `folder:${folder.id}`,
       name: folder.name,
       kind: "other" as const,
-      subline: t("public.download.folder"),
+      subline: `${t("public.download.folder")} · ${formatFileSize(Number(folder.totalSize || 0))}`,
       trailing: rowIcon,
       onClick: () => runDownload(() => onDownloadFolder(folder.id, folder.name)),
     })),
@@ -110,7 +115,7 @@ export function ShareStage({
         className="mt-2 line-clamp-3 font-display text-[26px] font-semibold leading-[1.1] tracking-[-0.02em] [overflow-wrap:anywhere] md:text-[30px]"
         title={single ? first.name : undefined}
       >
-        {single ? first.name : t("share.itemCount", { count: itemCount })}
+        {single ? first.name : t("share.itemCount", { count: fileCount })}
       </h2>
       <p className="mt-1 text-sm text-ink-3">
         {single ? `${t(`public.kind.${kindFromName(first.name)}`)} · ` : ""}

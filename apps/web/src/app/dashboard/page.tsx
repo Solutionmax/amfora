@@ -1,111 +1,92 @@
 "use client";
 
+import Link from "next/link";
 import { IconPlus, IconUpload } from "@tabler/icons-react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 
 import { ProtectedRoute } from "@/components/auth/protected-route";
+import { Columns } from "@/components/calm/columns";
 import { InlineError } from "@/components/files/inline-error";
 import { GlobalDropZone } from "@/components/general/global-drop-zone";
 import { linkStatus } from "@/components/general/share-tags";
 import { FileManagerLayout } from "@/components/layout/file-manager-layout";
-import { Button } from "@/components/ui/button";
+import { UploadFileModal } from "@/components/modals/upload-file-modal";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { useAuth } from "@/contexts/auth-context";
-import { DashboardFacts } from "./components/dashboard-facts";
+import { ComingUp } from "./components/coming-up";
 import { DashboardSkeleton } from "./components/dashboard-skeleton";
 import { greetingKey } from "./components/greeting";
-import { JustReceived } from "./components/just-received";
-import { RecentFiles } from "./components/recent-files";
-import { isOpenShare, RecentShares } from "./components/recent-shares";
-import { StorageCard } from "./components/storage-card";
+import { StoredOverview } from "./components/stored-overview";
+import { TodayList } from "./components/today-list";
 import { useDashboard } from "./hooks/use-dashboard";
-import { DashboardModals } from "./modals/dashboard-modals";
+import { comingUp, todayEvents } from "./lib/dashboard-feed";
+
+const isOpen = (link: { expiration: string | null; isActive?: boolean }) => {
+  const status = linkStatus(link);
+  return status === "active" || status === "neverExpires";
+};
 
 export default function DashboardPage() {
   const t = useTranslations();
+  const format = useFormatter();
   const { user, isAdmin } = useAuth();
-
-  const {
-    isLoading,
-    loadError,
-    diskSpace,
-    storageUsage,
-    recentFiles,
-    folderCount,
-    recentShares,
-    receiveLinks,
-    modals,
-    fileManager,
-    shareManager,
-    handleCopyLink,
-    loadDashboardData,
-  } = useDashboard({ withOwnStorage: isAdmin === false });
-  // Administrators keep the whole disk as a plain figure; a user gets their own storage as a card.
-  const ownStorage = isAdmin === false ? storageUsage : null;
-
-  const downloads = recentFiles.reduce((sum: number, file: { downloads?: number }) => sum + (file.downloads ?? 0), 0);
-  const activeShares = recentShares.filter(isOpenShare).length;
-  const openLinks = (receiveLinks || []).filter((link) => {
-    const status = linkStatus({ expiration: link.expiration, isActive: link.isActive });
-    return status === "active" || status === "neverExpires";
-  }).length;
-  const received = receiveLinks ? receiveLinks.reduce((sum, link) => sum + (link.files?.length ?? 0), 0) : null;
+  const dashboard = useDashboard({ withOwnStorage: isAdmin === false });
+  const now = new Date();
+  const selfName = user ? `${user.firstName} ${user.lastName}`.trim() : null;
 
   const renderContent = () => {
-    if (isLoading) return <DashboardSkeleton />;
-    if (loadError) return <InlineError message={loadError} onRetry={loadDashboardData} />;
+    if (dashboard.isLoading) return <DashboardSkeleton />;
+    if (dashboard.loadError) return <InlineError message={dashboard.loadError} onRetry={dashboard.loadDashboardData} />;
 
+    const links = dashboard.receiveLinks ?? [];
     return (
-      <>
-        {ownStorage && <StorageCard usage={ownStorage} />}
-        <DashboardFacts
-          showStorage={!ownStorage}
-          diskSpace={diskSpace}
-          files={recentFiles.length}
-          folders={folderCount}
-          downloads={downloads}
-          received={received}
-          receiveLinks={receiveLinks?.length ?? 0}
-        />
-        <RecentFiles files={recentFiles} fileManager={fileManager} onUpload={modals.onOpenUploadModal} />
-        <RecentShares
-          shares={recentShares}
-          onCopyLink={handleCopyLink}
-          onCreateLink={shareManager.setShareToGenerateLink}
-          onCreateShare={modals.onOpenCreateModal}
-        />
-        <JustReceived links={receiveLinks} />
-      </>
+      <Columns
+        asideWidth={300}
+        main={
+          <>
+            <TodayList events={dashboard.events && todayEvents(dashboard.events, now)} selfName={selfName} />
+            <ComingUp items={comingUp(dashboard.shares, links, now)} />
+          </>
+        }
+        aside={
+          <StoredOverview
+            usage={isAdmin === false ? dashboard.storageUsage : null}
+            disk={dashboard.diskSpace}
+            files={dashboard.fileCount}
+            folders={dashboard.folderCount}
+            openShares={dashboard.shares.filter(isOpen).length}
+            openLinks={dashboard.receiveLinks ? links.filter(isOpen).length : null}
+          />
+        }
+      />
     );
   };
 
   return (
     <ProtectedRoute>
-      <GlobalDropZone onSuccess={loadDashboardData}>
+      <GlobalDropZone onSuccess={dashboard.loadDashboardData}>
         <FileManagerLayout
-          title={t(`dashboard.greeting.${greetingKey(new Date().getHours())}`, { name: user?.firstName ?? "" })}
-          subline={
-            isLoading || loadError ? undefined : t("dashboard.calm.subline", { shares: activeShares, links: openLinks })
-          }
+          variant="wide"
+          title={t(`dashboard.greeting.${greetingKey(now.getHours())}`, { name: user?.firstName ?? "" })}
+          subline={format.dateTime(now, { weekday: "long", day: "numeric", month: "long" })}
           actions={
             <div className="flex items-center gap-2">
-              <Button variant="outline" onClick={modals.onOpenUploadModal}>
+              <Button variant="outline" onClick={dashboard.upload.open}>
                 <IconUpload />
                 {t("recentFiles.upload")}
               </Button>
-              <Button onClick={modals.onOpenCreateModal}>
+              <Link href="/shares?new=1" className={buttonVariants()}>
                 <IconPlus />
                 {t("dashboard.calm.newShare")}
-              </Button>
+              </Link>
             </div>
           }
         >
           {renderContent()}
-
-          <DashboardModals
-            fileManager={fileManager}
-            modals={modals}
-            shareManager={shareManager}
-            onSuccess={loadDashboardData}
+          <UploadFileModal
+            isOpen={dashboard.upload.isOpen}
+            onClose={dashboard.upload.close}
+            onSuccess={dashboard.loadDashboardData}
           />
         </FileManagerLayout>
       </GlobalDropZone>

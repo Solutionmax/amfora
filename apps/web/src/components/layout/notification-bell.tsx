@@ -6,7 +6,7 @@ import { IconBell } from "@tabler/icons-react";
 import { useFormatter, useTranslations } from "next-intl";
 
 import { actionKey, notificationLink } from "@/app/activity/lib/activity-events";
-import { EventChip } from "@/components/activity/event-chip";
+import { EventIcon } from "@/components/activity/event-icon";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -37,26 +37,25 @@ function useSentence() {
       subject: item.subject ?? (untitled.has(kind) ? untitled(kind) : untitled("other")),
       count: item.amount ?? 1,
       percent: item.amount ?? 90,
-      when: item.detail && !Number.isNaN(Date.parse(item.detail)) ? format.relativeTime(new Date(item.detail)) : "",
+      when:
+        item.detail && !Number.isNaN(Date.parse(item.detail))
+          ? format.relativeTime(new Date(item.detail), new Date())
+          : "",
     });
   };
 }
 
-const ITEM_CLASS = "items-start gap-2.5 rounded-lg px-2 py-2";
+const ITEM_CLASS = "items-start gap-3 rounded-lg px-2 py-2";
 
 function NotificationLine({ item, text, when }: { item: Notification; text: string; when: string }) {
-  const t = useTranslations("notificationBell");
   const href = notificationLink({ kind: item.action.split(".")[0], action: item.action, subjectId: item.subjectId });
   const body = (
     <>
-      <EventChip action={item.action} />
+      <EventIcon action={item.action} className="mt-0.5 size-[17px] shrink-0 text-ink-icon" />
       <span className="min-w-0 flex-1 leading-snug">
         <span className="block break-words text-[13px] text-ink">{text}</span>
         <span className="mono block text-[11px] text-ink-3">{when}</span>
       </span>
-      {item.isNew && (
-        <span className="mt-1.5 size-2 shrink-0 rounded-full bg-primary" role="img" aria-label={t("new")} />
-      )}
     </>
   );
 
@@ -71,7 +70,7 @@ function NotificationLine({ item, text, when }: { item: Notification; text: stri
   );
 }
 
-/** A grey bell that opens the latest notifications. Quiet: a small count only when something is new. */
+/** A grey bell that opens the latest notifications, New and Earlier. Quiet: a small count only when something is new. */
 export function NotificationBell({ className }: { className?: string }) {
   const t = useTranslations("notificationBell");
   const format = useFormatter();
@@ -130,19 +129,32 @@ export function NotificationBell({ className }: { className?: string }) {
             className="py-9"
           />
         )}
-        {panel.state === "ready" && panel.items.length > 0 && (
-          <ul className="p-1.5">
-            {panel.items.map((item) => (
-              <li key={item.id}>
-                <NotificationLine
-                  item={item}
-                  text={sentence(item)}
-                  when={format.relativeTime(new Date(item.createdAt))}
-                />
-              </li>
-            ))}
-          </ul>
-        )}
+        {panel.state === "ready" &&
+          (["new", "earlier"] as const).map((group) => {
+            const items = panel.items.filter((item) => item.isNew === (group === "new"));
+            if (items.length === 0) return null;
+            return (
+              <section key={group} aria-labelledby={`notifications-${group}`} className="px-1.5 pb-1 pt-2.5">
+                <h3
+                  id={`notifications-${group}`}
+                  className="px-2 pb-1 font-mono text-[10.5px] font-medium uppercase tracking-[0.08em] text-ink-3"
+                >
+                  {t(group)}
+                </h3>
+                <ul>
+                  {items.map((item) => (
+                    <li key={item.id}>
+                      <NotificationLine
+                        item={item}
+                        text={sentence(item)}
+                        when={format.relativeTime(new Date(item.createdAt), new Date())}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
         {panel.state === "ready" && panel.unseen > panel.items.filter((item) => item.isNew).length && (
           <p className="border-t border-line px-3.5 py-2.5 text-[12px] text-ink-3">
             {t.rich("more", {

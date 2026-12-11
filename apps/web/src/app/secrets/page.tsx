@@ -2,171 +2,179 @@
 
 import { Suspense, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { IconKey, IconPlus } from "@tabler/icons-react";
-import { useTranslations } from "next-intl";
+import { IconArrowLeft, IconKey, IconTrash } from "@tabler/icons-react";
+import { useFormatter, useTranslations } from "next-intl";
 
 import { ConfirmDialog } from "@/app/(shares)/shares/components/confirm-dialog";
 import { ProtectedRoute } from "@/components/auth/protected-route";
+import { Columns } from "@/components/calm/columns";
+import { Cell, DataRow, DataTable, DataTableHead, HeadCell, NameCell, RowActions } from "@/components/calm/data-table";
+import { FilterTabs } from "@/components/calm/filter-tabs";
+import { TextButton } from "@/components/calm/section-heading";
+import { InlineError } from "@/components/files/inline-error";
+import { ItemMenu } from "@/components/files/item-menu";
 import { FileManagerLayout } from "@/components/layout/file-manager-layout";
-import { SecretTags } from "@/components/secrets/secret-tags";
-import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import { SplitListHeader, SplitListItem, SplitView } from "@/components/ui/split-view";
 import type { Secret } from "@/http/endpoints/secrets";
-import { cn } from "@/lib/utils";
-import { NewSecretDialog } from "./components/new-secret-dialog";
+import { NewSecretForm } from "./components/new-secret-form";
 import { SecretDetail } from "./components/secret-detail";
 import { useSecrets } from "./hooks/use-secrets";
 import { filterSecrets, SECRET_FILTERS, type SecretFilter } from "./lib/secret-options";
 
-function ListSkeleton() {
-  return (
-    <div aria-hidden>
-      {[0, 1, 2].map((row) => (
-        <div key={row} className="flex items-center gap-3 px-3 py-[13px]">
-          <Skeleton className="size-[17px] rounded-full" />
-          <div className="flex-1 space-y-2">
-            <Skeleton className="h-3.5 w-3/5" />
-            <Skeleton className="h-3 w-2/5" />
-          </div>
-          <Skeleton className="h-3 w-10" />
-        </div>
-      ))}
-    </div>
-  );
-}
+const COLUMNS =
+  "[--secret-cols:minmax(0,1fr)_36px] sm:[--secret-cols:minmax(0,1fr)_84px_64px_92px_36px] xl:[--secret-cols:minmax(0,1fr)_96px_72px_100px_36px]";
 
-/** List of secrets on the left, the chosen one on the right. The choice lives in ?id= so Back works. */
+const isToday = (value: string, now: Date) => new Date(value).toDateString() === now.toDateString();
+
+/** The secrets in a list; beside it the form for a new one, or the one chosen from the list (?id=). */
 function SecretsView() {
   const t = useTranslations("secrets");
+  const format = useFormatter();
   const router = useRouter();
   const selectedId = useSearchParams().get("id");
   const { secrets, limits, isLoading, loadError, isBusy, fresh, load, create, remove } = useSecrets();
   const [filter, setFilter] = useState<SecretFilter>("all");
-  const [isCreating, setIsCreating] = useState(false);
   const [toDelete, setToDelete] = useState<Secret | null>(null);
 
   const visible = useMemo(() => filterSecrets(secrets, filter), [secrets, filter]);
-  const shown = selectedId ? (secrets.find((secret) => secret.id === selectedId) ?? null) : (visible[0] ?? null);
+  const shown = selectedId ? (secrets.find((secret) => secret.id === selectedId) ?? null) : null;
+  const now = new Date();
+  const day = (value: string) => format.dateTime(new Date(value), { day: "numeric", month: "short" });
 
   const select = (id: string) => router.push(`/secrets?id=${encodeURIComponent(id)}`);
-  const showAll = () => router.push("/secrets");
+  const showForm = () => router.push("/secrets");
 
-  const newButton = (
-    <Button onClick={() => setIsCreating(true)} disabled={!limits}>
-      <IconPlus />
-      {t("new")}
-    </Button>
-  );
+  const renderList = () => {
+    if (isLoading)
+      return (
+        <div aria-busy="true" className="grid gap-5 pt-4">
+          {[0, 1, 2].map((row) => (
+            <Skeleton key={row} className="h-9 w-full" />
+          ))}
+        </div>
+      );
+    if (loadError) return <InlineError message={t("loadError")} onRetry={() => void load()} />;
+    if (secrets.length === 0)
+      return (
+        <EmptyState className="py-10" icon={<IconKey />} title={t("emptyTitle")} description={t("emptyDescription")} />
+      );
+    if (visible.length === 0) return <EmptyState className="py-10" title={t("noResults")} />;
 
-  const empty = (
-    <EmptyState
-      icon={<IconKey />}
-      title={t("emptyTitle")}
-      description={t("emptyDescription")}
-      action={
-        <Button onClick={() => setIsCreating(true)} disabled={!limits}>
-          <IconPlus />
-          {t("newSecret")}
-        </Button>
-      }
-    />
-  );
-
-  const detail = isLoading ? (
-    <div aria-hidden className="space-y-4">
-      <Skeleton className="h-8 w-2/3" />
-      <Skeleton className="h-4 w-1/3" />
-      <Skeleton className="h-24 w-full" />
-    </div>
-  ) : loadError ? null : secrets.length === 0 ? (
-    empty
-  ) : shown ? (
-    <SecretDetail secret={shown} freshLink={fresh?.id === shown.id ? fresh.link : null} onDelete={setToDelete} />
-  ) : (
-    <EmptyState
-      title={t("notFoundTitle")}
-      description={t("notFoundText")}
-      action={
-        <Button variant="outline" onClick={showAll}>
-          {t("showAll")}
-        </Button>
-      }
-    />
-  );
-
-  const list = (
-    <>
-      <SplitListHeader title={t("pageTitle")} action={newButton} />
-      <div role="group" aria-label={t("filterLabel")} className="flex gap-5 border-b border-line px-[22px] text-[13px]">
-        {SECRET_FILTERS.map((key) => (
-          <button
-            key={key}
-            type="button"
-            aria-pressed={filter === key}
-            onClick={() => setFilter(key)}
-            className={cn(
-              "-mb-px border-b-2 py-2.5 transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-primary/35",
-              filter === key
-                ? "border-ink font-semibold text-ink"
-                : "border-transparent font-medium text-ink-3 hover:text-ink"
-            )}
-          >
-            {t(`filters.${key}`)}
-          </button>
-        ))}
-      </div>
-      <div className="flex-1 overflow-auto px-2.5 pb-5 pt-1.5">
-        {isLoading ? (
-          <ListSkeleton />
-        ) : loadError ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-4 text-[13px]">
-            <span className="text-bad">{t("loadError")}</span>
-            <Button variant="outline" size="sm" onClick={() => void load()}>
-              {t("retry")}
-            </Button>
-          </div>
-        ) : secrets.length === 0 ? (
-          <div className="lg:hidden">{empty}</div>
-        ) : visible.length === 0 ? (
-          <EmptyState className="py-10" title={t("noResults")} />
-        ) : (
-          visible.map((secret) => (
-            <SplitListItem
+    return (
+      <DataTable columns="var(--secret-cols)" label={t("pageTitle")} className={COLUMNS}>
+        <DataTableHead className="max-sm:hidden">
+          <HeadCell>{t("columns.label")}</HeadCell>
+          <HeadCell>{t("facts.status")}</HeadCell>
+          <HeadCell>{t("facts.opened")}</HeadCell>
+          <HeadCell>{t("facts.expires")}</HeadCell>
+          <HeadCell sr>{t("columns.actions")}</HeadCell>
+        </DataTableHead>
+        {visible.map((secret) => {
+          const name = secret.label || t("untitled");
+          const isWaiting = secret.status === "waiting";
+          const made = isToday(secret.createdAt, now) ? t("madeToday") : t("madeOn", { date: day(secret.createdAt) });
+          const kind = secret.hasPassphrase ? t("passphraseTag") : t("linkOnlyTag");
+          const expires = isWaiting ? day(secret.expiresAt) : t("gone", { date: day(secret.expiresAt) });
+          const opened = t("opensOf", { opens: secret.opens, max: secret.maxOpens });
+          return (
+            <DataRow
               key={secret.id}
-              icon={<IconKey stroke={1.8} />}
-              title={secret.label || t("untitled")}
-              meta={<SecretTags secret={secret} />}
-              aside={
-                <span className="tabular-nums">{t("opensOf", { opens: secret.opens, max: secret.maxOpens })}</span>
-              }
-              selected={secret.id === shown?.id}
-              onSelect={() => select(secret.id)}
-            />
-          ))
-        )}
-      </div>
+              active={secret.id === selectedId}
+              dim={!isWaiting}
+              onOpen={() => select(secret.id)}
+              openLabel={name}
+            >
+              <NameCell
+                icon={<IconKey />}
+                title={name}
+                sub={
+                  <>
+                    <span className="max-sm:hidden">
+                      {kind} · {made}
+                    </span>
+                    <span className="sm:hidden">
+                      {t(`status.${secret.status}`)} · {opened} · {expires}
+                    </span>
+                  </>
+                }
+              />
+              <Cell className="max-sm:hidden">{t(`status.${secret.status}`)}</Cell>
+              <Cell className="max-sm:hidden">{opened}</Cell>
+              <Cell quiet className="max-sm:hidden">
+                {expires}
+              </Cell>
+              <RowActions>
+                <ItemMenu
+                  label={t("moreActionsFor", { name })}
+                  entries={[
+                    {
+                      key: "delete",
+                      label: isWaiting ? t("delete") : t("deleteRecord"),
+                      icon: IconTrash,
+                      onSelect: () => setToDelete(secret),
+                      destructive: true,
+                    },
+                  ]}
+                />
+              </RowActions>
+            </DataRow>
+          );
+        })}
+      </DataTable>
+    );
+  };
+
+  const side = shown ? (
+    <>
+      <TextButton onClick={showForm} className="mb-4 inline-flex items-center gap-1.5 lg:hidden">
+        <IconArrowLeft className="size-4" />
+        {t("pageTitle")}
+      </TextButton>
+      <SecretDetail
+        secret={shown}
+        freshLink={fresh?.id === shown.id ? fresh.link : null}
+        onDelete={setToDelete}
+        onNew={showForm}
+      />
     </>
+  ) : limits ? (
+    <NewSecretForm
+      limits={limits}
+      isBusy={isBusy}
+      onCreate={async (draft) => {
+        const id = await create(draft);
+        if (id) select(id);
+        return id !== null;
+      }}
+    />
+  ) : (
+    <Skeleton aria-hidden className="h-72 w-full" />
   );
 
   return (
-    <FileManagerLayout title={t("pageTitle")} variant="bare">
-      <SplitView hasSelection={!!selectedId} onBack={showAll} backLabel={t("pageTitle")} list={list} detail={detail} />
-
-      {limits && (
-        <NewSecretDialog
-          open={isCreating}
-          limits={limits}
-          isBusy={isBusy}
-          onClose={() => setIsCreating(false)}
-          onCreate={async (draft) => {
-            const id = await create(draft);
-            if (id) select(id);
-            return id !== null;
-          }}
-        />
-      )}
+    <FileManagerLayout variant="wide" title={t("pageTitle")} subline={t("emptyDescription")}>
+      <Columns
+        asideWidth={320}
+        phone={shown ? "aside" : undefined}
+        main={
+          <>
+            <FilterTabs
+              className="mb-4"
+              label={t("filterLabel")}
+              value={filter}
+              onChange={setFilter}
+              tabs={SECRET_FILTERS.map((key) => ({
+                id: key,
+                label: t(`filters.${key}`),
+                count: isLoading ? undefined : filterSecrets(secrets, key).length,
+              }))}
+            />
+            {renderList()}
+          </>
+        }
+        aside={side}
+      />
 
       <ConfirmDialog
         open={toDelete !== null}

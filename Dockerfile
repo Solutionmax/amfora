@@ -149,7 +149,7 @@ set -e
 
 echo "Starting Amfora Application..."
 echo "Storage Mode: \${ENABLE_S3:-false}"
-echo "Secure Site: \${SECURE_SITE:-false}"
+echo "Secure Site: \${SECURE_SITE:-from APP_URL}"
 echo "Encryption: \${DISABLE_FILESYSTEM_ENCRYPTION:-true}"
 echo "Database: SQLite"
 

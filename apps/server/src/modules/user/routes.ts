@@ -3,6 +3,8 @@ import { z } from "zod";
 
 import { createAdminGuard, loadAccount } from "../../shared/admin-guard";
 import { createPasswordSchema } from "../auth/dto";
+import { UserListExtrasSchema } from "./admin-dto";
+import { adminUserRoutes } from "./admin-routes";
 import { canUpdateUser } from "./authorization";
 import { UserController } from "./controller";
 import { UpdateUserSchema, UserResponseSchema } from "./dto";
@@ -10,6 +12,7 @@ import { validatePasswordMiddleware } from "./middleware";
 
 export async function userRoutes(app: FastifyInstance) {
   const userController = new UserController();
+  await adminUserRoutes(app);
 
   // Open only while there is no user at all, so the very first account can be created.
   const preValidation = createAdminGuard({ firstRun: "noUsers" });
@@ -117,23 +120,25 @@ export async function userRoutes(app: FastifyInstance) {
         description: "List all users (admin only)",
         response: {
           200: z.array(
-            z.object({
-              id: z.string().describe("User ID"),
-              firstName: z.string().describe("User first name"),
-              lastName: z.string().describe("User last name"),
-              username: z.string().describe("User username"),
-              email: z.string().email().describe("User email"),
-              image: z.string().nullable().describe("User profile image URL"),
-              isAdmin: z.boolean().describe("User is admin"),
-              isActive: z.boolean().describe("User is active"),
-              twoFactorEnabled: z.boolean().describe("User has two step sign in switched on"),
-              storageLimitBytes: z
-                .number()
-                .nullable()
-                .describe("Own storage limit in bytes, null for the installation default"),
-              createdAt: z.date().describe("User creation date"),
-              updatedAt: z.date().describe("User last update date"),
-            })
+            z
+              .object({
+                id: z.string().describe("User ID"),
+                firstName: z.string().describe("User first name"),
+                lastName: z.string().describe("User last name"),
+                username: z.string().describe("User username"),
+                email: z.string().email().describe("User email"),
+                image: z.string().nullable().describe("User profile image URL"),
+                isAdmin: z.boolean().describe("User is admin"),
+                isActive: z.boolean().describe("User is active"),
+                twoFactorEnabled: z.boolean().describe("User has two step sign in switched on"),
+                storageLimitBytes: z
+                  .number()
+                  .nullable()
+                  .describe("Own storage limit in bytes, null for the installation default"),
+                createdAt: z.date().describe("User creation date"),
+                updatedAt: z.date().describe("User last update date"),
+              })
+              .merge(UserListExtrasSchema)
           ),
           400: z.object({ error: z.string().describe("Error message") }),
           401: z.object({ error: z.string().describe("Error message") }),

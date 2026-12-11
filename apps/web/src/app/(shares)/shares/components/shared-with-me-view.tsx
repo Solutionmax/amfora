@@ -9,14 +9,10 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LineList, LineRow } from "@/components/ui/line-list";
 import { Skeleton } from "@/components/ui/skeleton";
-import { SplitListHeader } from "@/components/ui/split-view";
 import { listSharedWithMe, type SharedWithMe } from "@/http/endpoints";
-import { ShareViewTabs, type ShareView } from "./share-view-tabs";
 
-/** Read only: shares of other people that are limited to a group the user is in. */
-export function SharedWithMeView({ onViewChange }: { onViewChange: (view: ShareView) => void }) {
-  const t = useTranslations();
-  const format = useFormatter();
+/** Shares of other people that are limited to a group the user is in. Loaded once, for the count and the list. */
+export function useSharedWithMe() {
   const [shares, setShares] = useState<SharedWithMe[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -38,13 +34,21 @@ export function SharedWithMeView({ onViewChange }: { onViewChange: (view: ShareV
     void load();
   }, [load]);
 
+  return { shares, isLoading, loadError, load };
+}
+
+/** Read only: the list of shares shared with the user, each with Open. */
+export function SharedWithMeView({ shares, isLoading, loadError, load }: ReturnType<typeof useSharedWithMe>) {
+  const t = useTranslations();
+  const format = useFormatter();
+
   const body = isLoading ? (
-    <div aria-busy="true" className="grid gap-3 px-4 py-4 sm:px-8 lg:px-14">
+    <div aria-busy="true" className="grid gap-3 py-4">
       <Skeleton className="h-10 w-full" />
       <Skeleton className="h-10 w-full" />
     </div>
   ) : loadError ? (
-    <div className="px-4 py-4 sm:px-8 lg:px-14">
+    <div className="py-4">
       <LoadError message={t("groups.sharedWithMe.loadFailed")} onRetry={load} />
     </div>
   ) : shares.length === 0 ? (
@@ -54,7 +58,7 @@ export function SharedWithMeView({ onViewChange }: { onViewChange: (view: ShareV
       description={t("groups.sharedWithMe.empty.text")}
     />
   ) : (
-    <LineList className="max-w-[820px] px-4 sm:px-8 lg:px-14">
+    <LineList className="max-w-[820px]">
       {shares.map((share) => {
         const owner = share.owner ? `${share.owner.firstName} ${share.owner.lastName}`.trim() : "";
         const ends = share.expiration
@@ -85,11 +89,9 @@ export function SharedWithMeView({ onViewChange }: { onViewChange: (view: ShareV
   );
 
   return (
-    <div className="flex min-h-dvh flex-1 flex-col">
-      <SplitListHeader title={t("shares.pageTitle")} />
-      <ShareViewTabs view="shared" onChange={onViewChange} />
-      <p className="px-[22px] pb-1 pt-3 text-[13px] text-ink-3">{t("groups.sharedWithMe.intro")}</p>
+    <>
+      <p className="mb-2 text-[13px] text-ink-3">{t("groups.sharedWithMe.intro")}</p>
       {body}
-    </div>
+    </>
   );
 }

@@ -12,6 +12,7 @@ import type {
   CreateMultipartUploadResult,
   DeleteFileResult,
   GetDownloadUrlResult,
+  GetEmbedInfoResult,
   GetMultipartPartUrlParams,
   GetMultipartPartUrlResult,
   GetPresignedUrlParams,
@@ -93,6 +94,14 @@ export const getDownloadUrl = <TData = GetDownloadUrlResult>(
   const encodedObjectName = encodeURIComponent(objectName);
   const previewFlag = isPreview ? "&preview=1" : "";
   return apiInstance.get(`/api/files/download-url?objectName=${encodedObjectName}${previewFlag}`, options);
+};
+
+/**
+ * Name, size and kind of a media file that anybody may embed. Needs no session.
+ * @summary Get Embed File Info
+ */
+export const getEmbedInfo = <TData = GetEmbedInfoResult>(id: string, options?: AxiosRequestConfig): Promise<TData> => {
+  return apiInstance.get(`/api/embed/${encodeURIComponent(id)}/info`, options);
 };
 
 /**

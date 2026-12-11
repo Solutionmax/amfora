@@ -21,6 +21,15 @@ export class GroupController {
     return reply.send({ groups: await this.service.list() });
   }
 
+  async detail(request: FastifyRequest, reply: FastifyReply) {
+    try {
+      const { id } = request.params as { id: string };
+      return reply.send({ group: await this.service.detail(id) });
+    } catch (error) {
+      return fail(reply, error);
+    }
+  }
+
   async create(request: FastifyRequest, reply: FastifyReply) {
     try {
       return reply.status(201).send({ group: await this.service.create(request.body as CreateGroupInput) });

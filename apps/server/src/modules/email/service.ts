@@ -4,7 +4,7 @@ import { getCanonicalOrigin } from "../../shared/canonical-origin";
 import { ConfigService } from "../config/service";
 import { mailShowsCredit } from "./credit";
 import { mailLogo } from "./logo";
-import { filesReceivedNotice, passwordResetNotice, shareReceivedNotice } from "./messages";
+import { filesReceivedNotice, passwordResetNotice, shareReceivedNotice, type ShareFacts } from "./messages";
 import { noticeMessage, type Notice } from "./notice";
 
 interface SmtpConfig {
@@ -163,10 +163,12 @@ export class EmailService {
       await this.configService.getValue("appBrandpack").catch(() => "")
     );
 
+    const footerLine = await this.configService.getValue("appMailFooter").catch(() => "");
+
     await transporter.sendMail({
       from: { name: fromName, address: fromEmail },
       to,
-      ...noticeMessage(notice, { appName, color, logo, credit }),
+      ...noticeMessage(notice, { appName, color, logo, credit, footerLine }),
     });
     return true;
   }
@@ -185,8 +187,14 @@ export class EmailService {
     return this.deliver(to, notice);
   }
 
-  async sendShareNotification(to: string, shareLink: string, shareName?: string, senderName?: string) {
-    await this.deliverOrThrow(to, shareReceivedNotice(shareLink, shareName || "Files", senderName || "Someone"));
+  async sendShareNotification(
+    to: string,
+    shareLink: string,
+    shareName?: string,
+    senderName?: string,
+    facts?: ShareFacts
+  ) {
+    await this.deliverOrThrow(to, shareReceivedNotice(shareLink, shareName || "Files", senderName || "Someone", facts));
   }
 
   async sendReverseShareBatchFileNotification(
@@ -198,7 +206,13 @@ export class EmailService {
   ) {
     await this.deliverOrThrow(
       recipientEmail,
-      filesReceivedNotice(reverseShareName, fileCount, fileNames, uploaderName)
+      filesReceivedNotice(
+        reverseShareName,
+        fileCount,
+        fileNames,
+        uploaderName,
+        `${getCanonicalOrigin()}/reverse-shares`
+      )
     );
   }
 }

@@ -23,6 +23,23 @@ const securityHeaders = [
   ...(isSecureSite ? [{ key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" }] : []),
 ];
 
+/**
+ * An embed link opened as a page in a browser shows the file on a page of its own. Every
+ * other request for the same address keeps getting the file itself: an image or video tag
+ * on another site, a link preview, a script, a browser too old to say what it wants, and
+ * any address that asks for the file with ?raw=1. The second rule is the app's own router
+ * refreshing that page.
+ */
+const embedPageRewrites = [
+  { type: "header" as const, key: "sec-fetch-dest", value: "document" },
+  { type: "header" as const, key: "rsc", value: "1" },
+].map((asksForPage) => ({
+  source: "/e/:id",
+  has: [asksForPage],
+  missing: [{ type: "query" as const, key: "raw" }],
+  destination: "/e/:id/view",
+}));
+
 const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
@@ -47,13 +64,31 @@ const nextConfig: NextConfig = {
       },
       {
         // The embed endpoint exists to be put in someone else's page, so it stays framable.
+        // It answers a browser tab with a page and everything else with the file, so a cache
+        // must keep the two apart.
         source: "/e/:path*",
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Vary", value: "Sec-Fetch-Dest" },
         ],
       },
     ];
+  },
+  async redirects() {
+    // The bare address goes straight on, without a page that only decides where to go. The
+    // cookie is only a hint: a session that ran out still reaches the sign in from the dashboard.
+    return [
+      { source: "/", has: [{ type: "cookie", key: "token" }], destination: "/dashboard", permanent: false },
+      { source: "/", missing: [{ type: "cookie", key: "token" }], destination: "/login", permanent: false },
+    ];
+  },
+  async rewrites() {
+    return {
+      beforeFiles: embedPageRewrites,
+      afterFiles: [],
+      fallback: [],
+    };
   },
 };
 

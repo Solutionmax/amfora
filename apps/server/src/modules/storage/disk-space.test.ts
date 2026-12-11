@@ -70,3 +70,12 @@ test("an administrator with an own limit is held to it by own usage, and by the 
   const unlimited = await service.getDiskSpace("boss", true);
   assert.equal(unlimited.diskUsedGB, 5, "without own limit the whole installation, as before");
 });
+
+test("a few small files are not rounded away", async () => {
+  const before = (await new StorageService().getDiskSpace(undefined, true)).diskUsedGB;
+  await prisma.file.create({
+    data: { name: "small.zip", extension: "zip", objectName: "s", size: BigInt(5_179_029), userId: "alice" },
+  });
+  const added = (await new StorageService().getDiskSpace(undefined, true)).diskUsedGB - before;
+  assert.ok(added > 0.004 && added < 0.005, String(added));
+});

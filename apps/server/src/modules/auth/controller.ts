@@ -1,6 +1,6 @@
 import { FastifyReply, FastifyRequest } from "fastify";
 
-import { env } from "../../env";
+import { isSecureSite } from "../../env";
 import { prisma } from "../../shared/prisma";
 import { recordRequestActivity, recordVisitorActivity } from "../activity/activity";
 import { ConfigService } from "../config/service";
@@ -78,8 +78,8 @@ export class AuthController {
       reply.setCookie("token", token, {
         httpOnly: true,
         path: "/",
-        secure: env.SECURE_SITE === "true" ? true : false,
-        sameSite: env.SECURE_SITE === "true" ? "lax" : "strict",
+        secure: isSecureSite(),
+        sameSite: isSecureSite() ? "lax" : "strict",
       });
 
       await this.recordSignIn(request, user);
@@ -110,7 +110,7 @@ export class AuthController {
       if (deviceToken) {
         reply.setCookie("trusted-device", deviceToken, {
           httpOnly: true,
-          secure: env.SECURE_SITE === "true",
+          secure: isSecureSite(),
           sameSite: "strict",
           path: "/",
           maxAge: 30 * 86400,
@@ -120,8 +120,8 @@ export class AuthController {
       reply.setCookie("token", token, {
         httpOnly: true,
         path: "/",
-        secure: env.SECURE_SITE === "true" ? true : false,
-        sameSite: env.SECURE_SITE === "true" ? "lax" : "strict",
+        secure: isSecureSite(),
+        sameSite: isSecureSite() ? "lax" : "strict",
       });
 
       await this.recordSignIn(request, user);

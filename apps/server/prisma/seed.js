@@ -66,6 +66,13 @@ const defaultConfigs = [
     group: "general",
   },
   {
+    // One line under every email, above "Powered by Amfora": an address or a company name. Empty: none.
+    key: "appMailFooter",
+    value: "",
+    type: "string",
+    group: "general",
+  },
+  {
     key: "hideVersion",
     value: "false",
     type: "boolean",

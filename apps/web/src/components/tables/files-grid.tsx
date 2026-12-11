@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { IconCloudUpload, IconFolderPlus } from "@tabler/icons-react";
 import { useTranslations } from "next-intl";
 
+import { SelectionRow } from "@/components/calm/selection-row";
 import { FileTypeIcon, FolderIcon } from "@/components/files/file-type-icon";
 import {
   fileMenuEntries,
@@ -13,7 +14,7 @@ import {
   type MenuEntry,
 } from "@/components/files/item-menu";
 import { isScanBlocked, ScanLine, type ScanStatus } from "@/components/files/scan-status";
-import { SelectionBar } from "@/components/files/selection-bar";
+import { fileSelectionActions, selectedBytes } from "@/components/files/selection-actions";
 import { useAddedLabel } from "@/components/files/use-added-label";
 import { useItemSelection } from "@/components/files/use-item-selection";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -243,15 +244,28 @@ export function FilesGrid({
 
   return (
     <>
-      {showBulkActions && (
-        <label className="mb-3 flex w-fit cursor-pointer items-center gap-2.5 px-0.5 text-[13px] text-ink-3">
-          <Checkbox
-            checked={selection.isAllSelected}
-            onCheckedChange={(checked) => selection.selectAll(checked === true)}
+      {showBulkActions &&
+        (selection.count > 0 ? (
+          <SelectionRow
+            count={selection.count}
+            total={files.length + folders.length}
+            meta={formatFileSize(selectedBytes(selection.selected.files, selection.selected.folders))}
+            onToggleAll={selection.selectAll}
+            onClear={selection.clear}
+            actions={fileSelectionActions(t, {
+              onShare: isShareMode ? undefined : bulk(onBulkShare, { skipBlocked: true }),
+              onDownload: bulk(onBulkDownload, { skipBlocked: true }),
+              onMove: isShareMode ? undefined : bulk(onBulkMove),
+              onDelete: isShareMode ? undefined : bulk(onBulkDelete),
+            })}
           />
-          {t("filesTable.selectAll")}
-        </label>
-      )}
+        ) : (
+          <label className="mb-1 flex min-h-[42px] w-fit cursor-pointer items-center gap-2.5 px-0.5 text-[13px] text-ink-3">
+            <Checkbox checked={false} onCheckedChange={(checked) => selection.selectAll(checked === true)} />
+            {t("filesTable.selectAll")}
+          </label>
+        ))}
+      <div className="h-2" />
 
       <ContextMenu modal={false}>
         <ContextMenuTrigger asChild>
@@ -358,17 +372,6 @@ export function FilesGrid({
           </ContextMenuContent>
         )}
       </ContextMenu>
-
-      {showBulkActions && (
-        <SelectionBar
-          count={selection.count}
-          onShare={isShareMode ? undefined : bulk(onBulkShare, { skipBlocked: true })}
-          onDownload={bulk(onBulkDownload, { skipBlocked: true })}
-          onMove={isShareMode ? undefined : bulk(onBulkMove)}
-          onDelete={isShareMode ? undefined : bulk(onBulkDelete)}
-          onClear={selection.clear}
-        />
-      )}
     </>
   );
 }

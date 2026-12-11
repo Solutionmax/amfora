@@ -13,6 +13,7 @@ import { getAuthConfig, getCurrentUser, login } from "@/http/endpoints";
 import { getPasskeyLoginOptions, verifyPasskeyLogin } from "@/http/endpoints/auth/passkeys";
 import { completeTwoFactorLogin } from "@/http/endpoints/auth/two-factor";
 import type { LoginResponse } from "@/http/endpoints/auth/two-factor/types";
+import { loginErrorKey } from "@/lib/login-error";
 import { landingFor, safeNext } from "@/lib/two-factor-setup";
 import { LoginFormValues } from "../schemas/schema";
 
@@ -138,7 +139,9 @@ export function useLogin() {
       }
     } catch (err) {
       if (axios.isAxiosError(err) && err.response?.data?.error) {
-        setError(t(`errors.${err.response.data.error}`));
+        const serverError = String(err.response.data.error);
+        const key = loginErrorKey(serverError);
+        setError(t.has(key) ? t(key) : serverError);
       } else {
         setError(t("errors.unexpectedError"));
       }

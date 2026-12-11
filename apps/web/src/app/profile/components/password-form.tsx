@@ -59,7 +59,7 @@ export function PasswordForm({
             {...register("confirmPassword")}
           />
         </Field>
-        <CredentialVerification register={register} providers={providers} />
+        <CredentialVerification id="password-current-password" register={register} providers={providers} />
         <div>
           <Button type="submit" variant="outline" disabled={!isValid || isSubmitting}>
             {isSubmitting ? t("common.saving") : t("profile.calm.changePassword")}

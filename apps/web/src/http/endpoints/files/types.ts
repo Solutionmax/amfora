@@ -48,6 +48,16 @@ export interface DownloadUrlResponse extends UrlResponse {
   expiresIn: number;
 }
 
+export type EmbedKind = "image" | "video" | "audio";
+
+/** What anybody may know about a file that can be embedded. */
+export interface EmbedInfo {
+  name: string;
+  /** Size in bytes. */
+  size: number;
+  kind: EmbedKind;
+}
+
 export interface ListFiles200 {
   files: FileItem[];
 }
@@ -133,6 +143,7 @@ export type RegisterFileResult = AxiosResponse<RegisterFile201>;
 export type CheckFileResult = AxiosResponse<CheckFile201>;
 export type ListFilesResult = AxiosResponse<ListFiles200>;
 export type GetDownloadUrlResult = AxiosResponse<GetDownloadUrl200>;
+export type GetEmbedInfoResult = AxiosResponse<EmbedInfo>;
 export type DeleteFileResult = AxiosResponse<DeleteFile200>;
 export type UpdateFileResult = AxiosResponse<UpdateFile200>;
 export type MoveFileResult = AxiosResponse<MoveFile200>;

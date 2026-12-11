@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 
 import { useAuth } from "@/contexts/auth-context";
@@ -14,26 +14,18 @@ type ProtectedRouteProps = {
 export function ProtectedRoute({ children, requireAdmin = false }: ProtectedRouteProps) {
   const { isAuthenticated, isAdmin } = useAuth();
   const router = useRouter();
-  const [hasCheckedAuth, setHasCheckedAuth] = useState(false);
 
   useEffect(() => {
-    if (isAuthenticated !== null) {
-      setHasCheckedAuth(true);
-
-      if (isAuthenticated === false) {
-        router.replace("/login");
-      } else if (requireAdmin && isAdmin === false) {
-        router.replace("/dashboard");
-      }
+    if (isAuthenticated === false) {
+      router.replace("/login");
+    } else if (isAuthenticated === true && requireAdmin && isAdmin === false) {
+      router.replace("/dashboard");
     }
   }, [isAuthenticated, isAdmin, requireAdmin, router]);
 
-  if (!hasCheckedAuth || isAuthenticated === null || (requireAdmin && isAdmin === null)) {
-    return <LoadingScreen />;
-  }
-
-  // On the way to /login or /dashboard: keep the quiet wait instead of a blank page.
-  if (!isAuthenticated || (requireAdmin && !isAdmin)) {
+  // Read straight from the sign in state, so a page opened from the menu shows at once
+  // instead of a wait screen for one frame. Still unknown, or on the way out: the quiet wait.
+  if (isAuthenticated !== true || (requireAdmin && isAdmin !== true)) {
     return <LoadingScreen />;
   }
 

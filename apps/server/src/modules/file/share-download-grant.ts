@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import type { FastifyReply } from "fastify";
 
-import { env } from "../../env";
+import { isSecureSite } from "../../env";
 import { signCapability } from "../../shared/capability";
 import { prisma } from "../../shared/prisma";
 import type { DownloadShare } from "./download-access";
@@ -24,7 +24,7 @@ export async function grantShareDownload(reply: FastifyReply, shareId: string) {
     await signCapability("share-download", shareGrantSubject(share), seconds),
     {
       httpOnly: true,
-      secure: env.SECURE_SITE === "true",
+      secure: isSecureSite(),
       sameSite: "strict",
       path: "/",
       maxAge: seconds,

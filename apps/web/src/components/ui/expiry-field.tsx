@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 
 import { Field } from "@/components/ui/form-section";
 import { Input } from "@/components/ui/input";
-import { expiryProblem, maxExpiryValue } from "@/lib/link-lifetime";
+import { expiryProblem, maxExpiryValue, minExpiryValue } from "@/lib/link-lifetime";
 
 interface ExpiryFieldProps {
   id: string;
@@ -21,7 +21,7 @@ interface ExpiryFieldProps {
   className?: string;
 }
 
-/** An end date input that holds to the maximum lifetime: the picker stops there and the hint says why. */
+/** An end date input that holds to the maximum lifetime and refuses a passed date: the picker stops there and the hint says why. */
 export function ExpiryField({
   id,
   label,
@@ -35,7 +35,7 @@ export function ExpiryField({
 }: ExpiryFieldProps) {
   const t = useTranslations();
   const now = new Date();
-  // An empty field is only judged when saving; here only a date that is too far away.
+  // An empty field is only judged when saving; here only a date that has passed or is too far away.
   const problem = value ? expiryProblem({ value, maxDays, now, unchanged }) : null;
 
   return (
@@ -50,6 +50,7 @@ export function ExpiryField({
         type="datetime-local"
         className={className}
         value={value}
+        min={value === unchanged ? undefined : minExpiryValue(now)}
         max={value === unchanged ? undefined : maxExpiryValue(maxDays, now)}
         aria-invalid={!!problem}
         onChange={(event) => onChange(event.target.value)}

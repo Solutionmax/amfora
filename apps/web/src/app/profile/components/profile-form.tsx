@@ -61,7 +61,7 @@ export function ProfileForm({ form, onSubmit, providers }: ProfileFormProps) {
             {...register("email")}
           />
         </Field>
-        <CredentialVerification register={register} providers={providers} />
+        <CredentialVerification id="profile-current-password" register={register} providers={providers} />
       </form>
       <SaveBar visible={isDirty} saving={isSubmitting} onDiscard={() => reset()} form={FORM_ID} />
     </FormSection>

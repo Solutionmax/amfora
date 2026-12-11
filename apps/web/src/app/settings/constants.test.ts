@@ -1,89 +1,145 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { blocksFor } from "./constants";
+import {
+  blocksForPart,
+  isFieldHidden,
+  minutesToSeconds,
+  partById,
+  partKeys,
+  PARTS,
+  secondsToMinutes,
+  type PartId,
+} from "./constants";
 
-test("places known keys in their blocks and pairs", () => {
-  const blocks = blocksFor("security", [
-    "maxLoginAttempts",
-    "loginBlockDuration",
+const part = (id: PartId) => partById(id)!;
+
+const SECURITY_KEYS = [
+  "maxLoginAttempts",
+  "loginBlockDuration",
+  "passwordMinLength",
+  "passwordResetTokenExpiration",
+  "passwordAuthEnabled",
+  "twoFactorRequired",
+  "secretsMaxDays",
+  "secretsMaxOpens",
+  "secretsAnonymousEnabled",
+  "activityRetentionDays",
+  "activityPlace",
+  "webhookUrl",
+  "webhookSecret",
+];
+
+test("the old Security tab is split over Sign in, Secrets and Activity", () => {
+  assert.deepEqual(
+    blocksForPart(part("sign-in"), SECURITY_KEYS).map((block) => block.id),
+    ["passwords", "twoStep", "wrongPasswords"]
+  );
+  assert.deepEqual(blocksForPart(part("sign-in"), SECURITY_KEYS)[0].rows, [
+    "passwordAuthEnabled",
+    ["passwordMinLength", "passwordResetTokenExpiration"],
+  ]);
+  assert.deepEqual(
+    blocksForPart(part("secrets"), SECURITY_KEYS).map((block) => block.id),
+    ["secrets", "anonymousSecrets"]
+  );
+  assert.deepEqual(blocksForPart(part("activity"), SECURITY_KEYS), [
+    { id: "activity", rows: [["activityRetentionDays", "activityPlace"]] },
+    { id: "webhooks", rows: ["webhookUrl", "webhookSecret"] },
+  ]);
+});
+
+test("a pair with one missing key becomes a single row, empty blocks go", () => {
+  const blocks = blocksForPart(part("email"), ["smtpEnabled", "smtpHost"]);
+
+  assert.deepEqual(blocks, [{ id: "outgoing", rows: ["smtpEnabled", "smtpHost"] }]);
+});
+
+test("a key no part places shows on the first part of its group, never on the others", () => {
+  const keys = [...SECURITY_KEYS, "somethingNew"];
+
+  assert.deepEqual(blocksForPart(part("sign-in"), keys).at(-1), { id: "more", rows: ["somethingNew"] });
+  assert.equal(
+    blocksForPart(part("secrets"), keys).some((block) => block.id === "more"),
+    false
+  );
+});
+
+test("name, logo, theme and other brand keys are left to Customization, server keys are never fields", () => {
+  const blocks = blocksForPart(part("general"), [
+    "hideVersion",
+    "appName",
+    "appLogo",
+    "appPublicTheme",
+    "appMailFooter",
+    "serverUrl",
+    "firstUserAccess",
+    "showHomePage",
+  ]);
+
+  assert.deepEqual(blocks, [{ id: "footer", rows: ["hideVersion"] }]);
+  assert.ok(isFieldHidden("appMailFooter"));
+  assert.ok(!isFieldHidden("smtpHost"));
+});
+
+test("every setting of the old tabs still has a place", () => {
+  const placed = new Set(PARTS.flatMap(partKeys));
+  const old = [
+    "hideVersion",
+    "passwordAuthEnabled",
+    "twoFactorRequired",
     "passwordMinLength",
     "passwordResetTokenExpiration",
-    "passwordAuthEnabled",
-  ]);
-
-  assert.deepEqual(
-    blocks.map((block) => block.id),
-    ["signingIn", "bruteForce"]
-  );
-  assert.deepEqual(blocks[0].rows, ["passwordAuthEnabled", ["passwordMinLength", "passwordResetTokenExpiration"]]);
-});
-
-test("a pair with one missing key becomes a single row", () => {
-  const blocks = blocksFor("email", ["smtpEnabled", "smtpHost"]);
-
-  assert.deepEqual(blocks[0].rows, ["smtpEnabled", "smtpHost"]);
-});
-
-test("unknown keys land in a closing more block, empty blocks disappear", () => {
-  const blocks = blocksFor("general", ["hideVersion", "somethingNew"]);
-
-  assert.deepEqual(
-    blocks.map((block) => block.id),
-    ["behaviour", "more"]
-  );
-  assert.deepEqual(blocks[1].rows, ["somethingNew"]);
-});
-
-test("activity and webhook settings have their own blocks, the key between address and switches", () => {
-  const blocks = blocksFor("security", [
-    "webhookSecretOpened",
-    "webhookSecret",
+    "maxLoginAttempts",
+    "loginBlockDuration",
+    "secretsAnonymousEnabled",
+    "secretsAnonymousMaxDays",
+    "secretsAnonymousMaxOpens",
+    "secretsAnonymousMaxLength",
+    "secretsAnonymousPerHour",
+    "secretsMaxDays",
+    "secretsMaxOpens",
+    "activityRetentionDays",
     "activityPlace",
     "webhookUrl",
-    "activityRetentionDays",
+    "webhookSecret",
     "webhookFilesReceived",
     "webhookShareDownloaded",
-  ]);
-
-  assert.deepEqual(blocks, [
-    { id: "activity", rows: [["activityRetentionDays", "activityPlace"]] },
-    {
-      id: "webhooks",
-      rows: ["webhookUrl", "webhookSecret", "webhookFilesReceived", "webhookShareDownloaded", "webhookSecretOpened"],
-    },
-  ]);
-});
-
-test("notification switches follow outgoing mail", () => {
-  const blocks = blocksFor("email", ["notifySecretOpenedEnabled", "notifyDownloadEnabled", "notifyExpiryEnabled"]);
-
-  assert.deepEqual(blocks, [
-    { id: "notifications", rows: ["notifyDownloadEnabled", "notifyExpiryEnabled", "notifySecretOpenedEnabled"] },
-  ]);
-});
-
-test("unknown group puts everything in more", () => {
-  assert.deepEqual(blocksFor("other", ["a", "b"]), [{ id: "more", rows: ["a", "b"] }]);
-});
-
-test("the two link lifetime settings sit side by side under the storage limits", () => {
-  const blocks = blocksFor("storage", [
+    "webhookSecretOpened",
     "maxFileSize",
     "maxTotalStoragePerUser",
     "shareDefaultExpiryDays",
     "shareMaxExpiryDays",
-  ]);
+    "trashRetentionDays",
+    "expiredLinkRetentionDays",
+    "smtpEnabled",
+    "smtpHost",
+    "smtpPort",
+    "smtpSecure",
+    "smtpUser",
+    "smtpPass",
+    "smtpFromName",
+    "smtpFromEmail",
+    "smtpNoAuth",
+    "smtpTrustSelfSigned",
+    "notifyDownloadEnabled",
+    "notifyExpiryEnabled",
+    "notifySecretOpenedEnabled",
+  ];
 
   assert.deepEqual(
-    blocks.map((block) => block.id),
-    ["limits", "linkLifetime"]
+    old.filter((key) => !placed.has(key)),
+    []
   );
-  assert.deepEqual(blocks[1].rows, [["shareDefaultExpiryDays", "shareMaxExpiryDays"]]);
 });
 
-test("the trash and ended link settings sit side by side in a clean up block", () => {
-  const blocks = blocksFor("storage", ["maxFileSize", "trashRetentionDays", "expiredLinkRetentionDays"]);
-
-  assert.deepEqual(blocks.at(-1), { id: "cleanUp", rows: [["trashRetentionDays", "expiredLinkRetentionDays"]] });
+test("seconds show as minutes and are stored as whole seconds again", () => {
+  assert.equal(secondsToMinutes("3600"), "60");
+  assert.equal(secondsToMinutes("600"), "10");
+  assert.equal(secondsToMinutes("90"), "1.5");
+  assert.equal(secondsToMinutes(""), "");
+  assert.equal(minutesToSeconds("60"), "3600");
+  assert.equal(minutesToSeconds("1.5"), "90");
+  assert.equal(minutesToSeconds(""), "");
+  assert.equal(minutesToSeconds(secondsToMinutes("1000")), "1000");
 });

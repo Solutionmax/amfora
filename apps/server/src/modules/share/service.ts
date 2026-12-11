@@ -3,15 +3,34 @@ import bcrypt from "bcryptjs";
 import { getCanonicalOrigin } from "../../shared/canonical-origin";
 import { assertLinkLifetime } from "../../shared/link-lifetime";
 import { prisma } from "../../shared/prisma";
-import { notDeleted } from "../../shared/trash";
+import { chunked, liveFolderCounts, notDeleted } from "../../shared/trash";
 import { EmailService } from "../email/service";
 import { FolderService } from "../folder/service";
+import { isFolderIncludedInShare } from "../folder/share-access";
 import { GroupRefusal, mayReadShare, type Caller } from "../group/access";
 import { GroupService } from "../group/service";
 import { isBlockedByScan, scanFieldsOf } from "../scan/status";
 import { UserService } from "../user/service";
+import { downloadsPerShare } from "./downloads";
 import { CreateShareInput, ShareResponseSchema, UpdateShareInput } from "./dto";
 import { IShareRepository, PrismaShareRepository } from "./repository";
+
+/** The fields a shared folder is shown with, the same as the share's own folders. */
+const SHOWN_FOLDER = {
+  id: true,
+  name: true,
+  description: true,
+  objectName: true,
+  parentId: true,
+  userId: true,
+  createdAt: true,
+  updatedAt: true,
+  _count: liveFolderCounts,
+} as const;
+
+function uniqueById<T extends { id: string }>(items: T[]): T[] {
+  return [...new Map(items.map((item) => [item.id, item] as const)).values()];
+}
 
 /** A file that is being checked or is blocked by the virus scan is not put in a share. */
 function assertShareable(files: Array<{ scanStatus?: string | null }>) {
@@ -183,7 +202,39 @@ export class ShareService {
     if (admitted.count !== 1) throw new Error("Share has reached maximum views");
 
     const updatedShare = await this.shareRepository.findShareById(shareId);
-    return ShareResponseSchema.parse(await this.formatShareResponse(updatedShare));
+    return ShareResponseSchema.parse(await this.formatShareResponse(await this.withFolderContents(updatedShare!)));
+  }
+
+  /**
+   * A visitor sees what a shared folder holds now, sub folders included, not only what it held
+   * when the share was made. Every file and folder is listed once.
+   */
+  private async withFolderContents<T extends { creatorId: string | null; files: any[]; folders: any[] }>(
+    share: T
+  ): Promise<T> {
+    const ownerId = share.creatorId;
+    if (!ownerId || share.folders.length === 0) return share;
+
+    const ownerFolders = await prisma.folder.findMany({
+      where: { userId: ownerId, ...notDeleted },
+      select: SHOWN_FOLDER,
+    });
+    const parents = new Map(ownerFolders.map((folder) => [folder.id, folder.parentId]));
+    const sharedRootIds = new Set(share.folders.map((folder) => folder.id));
+    const inside = ownerFolders.filter((folder) => isFolderIncludedInShare(folder.id, sharedRootIds, parents));
+
+    const files = [];
+    for (const folderIds of chunked(inside.map((folder) => folder.id))) {
+      files.push(
+        ...(await prisma.file.findMany({ where: { userId: ownerId, folderId: { in: folderIds }, ...notDeleted } }))
+      );
+    }
+
+    return {
+      ...share,
+      files: uniqueById([...share.files, ...files]),
+      folders: uniqueById([...share.folders, ...inside]),
+    };
   }
 
   async updateShare(shareId: string, data: Omit<UpdateShareInput, "id">, userId: string, viaApiKey = false) {
@@ -251,8 +302,16 @@ export class ShareService {
   }
 
   async listUserShares(userId: string) {
-    const shares = await this.shareRepository.findSharesByUserId(userId);
-    return await Promise.all(shares.map(async (share) => await this.formatShareResponse(share)));
+    const [shares, downloads] = await Promise.all([
+      this.shareRepository.findSharesByUserId(userId),
+      downloadsPerShare(userId),
+    ]);
+    return await Promise.all(
+      shares.map(async (share) => ({
+        ...(await this.formatShareResponse(share)),
+        downloads: downloads.get(share.id) ?? 0,
+      }))
+    );
   }
 
   async updateSharePassword(shareId: string, userId: string, password: string | null) {
@@ -453,11 +512,22 @@ export class ShareService {
       console.error(`Failed to get sender information for user ${userId}:`, error);
     }
 
+    const facts = await this.shareFacts(share).catch((error) => {
+      console.error(`Could not count the files of share ${shareId}:`, error);
+      return undefined;
+    });
+
     const notifiedRecipients: string[] = [];
 
     for (const recipient of share.recipients) {
       try {
-        await this.emailService.sendShareNotification(recipient.email, shareLink, share.name || undefined, senderName);
+        await this.emailService.sendShareNotification(
+          recipient.email,
+          shareLink,
+          share.name || undefined,
+          senderName,
+          facts
+        );
         notifiedRecipients.push(recipient.email);
       } catch (error) {
         console.error(`Failed to send email to ${recipient.email}:`, error);
@@ -468,6 +538,22 @@ export class ShareService {
       message: `Successfully sent notifications to ${notifiedRecipients.length} recipients`,
       notifiedRecipients,
     };
+  }
+
+  /** Files in the share, its folders included, each counted once; for the mail to the recipients. */
+  private async shareFacts(share: {
+    files: Array<{ id: string; size: bigint }>;
+    folders: Array<{ id: string; userId: string }>;
+    expiration: Date | null;
+  }) {
+    const files = new Map<string, bigint>(share.files.map((file) => [file.id, file.size]));
+    for (const folder of share.folders) {
+      for (const file of await this.folderService.getAllFilesInFolder(folder.id, folder.userId)) {
+        files.set(file.id, file.size);
+      }
+    }
+    const bytes = [...files.values()].reduce((sum, size) => sum + size, BigInt(0));
+    return { files: files.size, bytes: Number(bytes), expiration: share.expiration };
   }
 
   async getShareMetadataByAlias(alias: string) {

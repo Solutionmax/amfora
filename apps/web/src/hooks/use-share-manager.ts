@@ -113,15 +113,11 @@ export function useShareManager(onSuccess: () => void) {
     }
   };
 
+  // The edit dialog says how it went, once; a refusal reaches it so it does not report success.
   const handleEdit = async (shareId: string, data: any) => {
-    try {
-      await updateShare({ id: shareId, ...data });
-      toast.success(t("shareManager.updateSuccess"));
-      onSuccess();
-      setShareToEdit(null);
-    } catch {
-      toast.error(t("shareManager.updateError"));
-    }
+    await updateShare({ id: shareId, ...data });
+    onSuccess();
+    setShareToEdit(null);
   };
 
   const handleUpdateSecurity = async (share: Share) => {
@@ -153,15 +149,10 @@ export function useShareManager(onSuccess: () => void) {
     }
   };
 
+  // The link dialog says how it went, once.
   const handleGenerateLink = async (shareId: string, alias: string) => {
-    try {
-      await createShareAlias(shareId, { alias });
-      toast.success(t("shareManager.linkGenerateSuccess"));
-      onSuccess();
-    } catch (error) {
-      toast.error(t("shareManager.linkGenerateError"));
-      throw error;
-    }
+    await createShareAlias(shareId, { alias });
+    onSuccess();
   };
 
   const handleNotifyRecipients = async (share: Share) => {

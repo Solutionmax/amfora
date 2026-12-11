@@ -3,11 +3,13 @@
 import { IconArrowBackUp, IconTrash } from "@tabler/icons-react";
 import { useTranslations } from "next-intl";
 
+import { Cell, DataRow, DataTable, DataTableHead, HeadCell, NameCell, RowActions } from "@/components/calm/data-table";
+import { SelectionRow } from "@/components/calm/selection-row";
 import { FileTypeIcon, FolderIcon } from "@/components/files/file-type-icon";
+import { ItemMenu } from "@/components/files/item-menu";
 import { useAddedLabel } from "@/components/files/use-added-label";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { TrashItem } from "@/http/endpoints/trash";
 import { cn } from "@/lib/utils";
 import { formatFileSize } from "@/utils/format-file-size";
@@ -15,13 +17,18 @@ import { formatFileSize } from "@/utils/format-file-size";
 /** Days left at which the number turns to the warning colour. */
 const FEW_DAYS_LEFT = 3;
 
-const rowKey = (item: TrashItem) => `${item.kind}:${item.id}`;
+/** Every row is its own grid, so the tracks are fixed. Phone: name and menu. */
+const COLUMNS =
+  "[--trash-cols:minmax(0,1fr)_36px] sm:[--trash-cols:20px_minmax(0,1fr)_76px_72px_36px] lg:[--trash-cols:20px_minmax(0,1fr)_104px_80px_72px_132px]";
+
+export const trashKey = (item: TrashItem) => `${item.kind}:${item.id}`;
 
 export function TrashTable({
   items,
   selected,
   onToggle,
   onSelectAll,
+  onClear,
   onRestore,
   onDelete,
 }: {
@@ -29,99 +36,112 @@ export function TrashTable({
   selected: ReadonlySet<string>;
   onToggle: (item: TrashItem, checked: boolean) => void;
   onSelectAll: (checked: boolean) => void;
-  onRestore: (item: TrashItem) => void;
-  onDelete: (item: TrashItem) => void;
+  onClear: () => void;
+  onRestore: (items: TrashItem[]) => void;
+  onDelete: (items: TrashItem[]) => void;
 }) {
-  const t = useTranslations("trash");
+  const t = useTranslations();
   const deletedLabel = useAddedLabel();
-  const daysLeft = (item: TrashItem) => t("daysLeft", { count: item.daysLeft });
+  const chosen = items.filter((item) => selected.has(trashKey(item)));
+  const daysLeft = (item: TrashItem) => t("trash.daysLeft", { count: item.daysLeft });
+  const wasIn = (item: TrashItem) => item.place ?? t("files.pageTitle");
 
   return (
-    <Table aria-label={t("tableLabel")} className="table-fixed">
-      <TableHeader className="max-sm:hidden">
-        <TableRow className="hover:bg-transparent">
-          <TableHead className="w-10 pl-3 pr-0">
+    <DataTable columns="var(--trash-cols)" label={t("trash.tableLabel")} className={COLUMNS}>
+      {chosen.length > 0 ? (
+        <SelectionRow
+          count={chosen.length}
+          total={items.length}
+          meta={formatFileSize(chosen.reduce((sum, item) => sum + item.size, 0))}
+          onToggleAll={onSelectAll}
+          onClear={onClear}
+          actions={[
+            { key: "restore", icon: IconArrowBackUp, label: t("trash.restore"), onClick: () => onRestore(chosen) },
+            { key: "purge", icon: IconTrash, label: t("trash.deleteForGood"), onClick: () => onDelete(chosen) },
+          ]}
+        />
+      ) : (
+        <DataTableHead className="max-sm:hidden">
+          <HeadCell sr>
             <Checkbox
-              checked={items.length > 0 && selected.size === items.length}
+              checked={false}
               onCheckedChange={(checked) => onSelectAll(checked === true)}
-              aria-label={t("selectAll")}
+              aria-label={t("trash.selectAll")}
             />
-          </TableHead>
-          <TableHead>{t("columns.name")}</TableHead>
-          <TableHead className="hidden w-[170px] md:table-cell">{t("columns.place")}</TableHead>
-          <TableHead className="hidden w-[130px] md:table-cell">{t("columns.deleted")}</TableHead>
-          <TableHead className="w-[96px] max-sm:hidden">{t("columns.timeLeft")}</TableHead>
-          <TableHead className="w-[90px] max-sm:hidden">{t("columns.size")}</TableHead>
-          <TableHead className="w-[88px]">
-            <span className="sr-only">{t("columns.actions")}</span>
-          </TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {items.map((item) => {
-          const isSelected = selected.has(rowKey(item));
-          const size = formatFileSize(item.size);
-          const meta = item.kind === "folder" ? t("folderMeta", { count: item.fileCount }) : null;
+          </HeadCell>
+          <HeadCell>{t("trash.columns.name")}</HeadCell>
+          <HeadCell className="max-lg:hidden">{t("trash.columns.deleted")}</HeadCell>
+          <HeadCell>{t("trash.columns.timeLeft")}</HeadCell>
+          <HeadCell>{t("trash.columns.size")}</HeadCell>
+          <HeadCell sr>{t("trash.columns.actions")}</HeadCell>
+        </DataTableHead>
+      )}
 
-          return (
-            <TableRow key={rowKey(item)} data-state={isSelected ? "selected" : undefined}>
-              <TableCell className="pl-3 pr-0 max-sm:hidden">
-                <Checkbox
-                  checked={isSelected}
-                  onCheckedChange={(checked) => onToggle(item, checked === true)}
-                  aria-label={t("selectItem", { name: item.name })}
-                />
-              </TableCell>
-              <TableCell className="max-sm:pl-1">
-                <div className="flex min-w-0 items-center gap-3.5">
-                  {item.kind === "folder" ? <FolderIcon /> : <FileTypeIcon name={item.name} />}
-                  <div className="min-w-0">
-                    <p className="truncate font-semibold" title={item.name}>
-                      {item.name}
-                    </p>
-                    <p className="truncate text-[12.5px] text-ink-3 max-sm:hidden">{meta ?? size}</p>
-                    <p className="truncate text-[12.5px] text-ink-3 sm:hidden">
-                      {size} · {daysLeft(item)}
-                    </p>
-                  </div>
-                </div>
-              </TableCell>
-              <TableCell className="hidden truncate text-[13px] text-ink-2 md:table-cell" title={item.place ?? ""}>
-                {item.place ?? t("topLevel")}
-              </TableCell>
-              <TableCell className="hidden text-[13px] text-ink-3 md:table-cell">
-                {deletedLabel(item.deletedAt)}
-              </TableCell>
-              <TableCell
-                className={cn("text-[13px] max-sm:hidden", item.daysLeft <= FEW_DAYS_LEFT ? "text-warn" : "text-ink-2")}
-              >
-                {daysLeft(item)}
-              </TableCell>
-              <TableCell className="text-[13px] text-ink-2 max-sm:hidden">{size}</TableCell>
-              <TableCell className="w-[88px] pr-2 max-sm:px-0">
-                <div className="flex items-center justify-end gap-0.5">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={t("restoreItem", { name: item.name })}
-                    onClick={() => onRestore(item)}
-                  >
-                    <IconArrowBackUp />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={t("deleteItem", { name: item.name })}
-                    onClick={() => onDelete(item)}
-                  >
-                    <IconTrash />
-                  </Button>
-                </div>
-              </TableCell>
-            </TableRow>
-          );
-        })}
-      </TableBody>
-    </Table>
+      {items.map((item) => {
+        const isSelected = selected.has(trashKey(item));
+        const size = formatFileSize(item.size);
+        const isFolder = item.kind === "folder";
+        const sub = isFolder
+          ? `${t("trash.folderMeta", { count: item.fileCount })} · ${t("trash.wasInShort", { place: wasIn(item) })}`
+          : t("trash.wasIn", { place: wasIn(item) });
+        const isSoon = item.daysLeft <= FEW_DAYS_LEFT;
+
+        return (
+          <DataRow key={trashKey(item)} selected={isSelected}>
+            <span role="cell" className="max-sm:hidden">
+              <Checkbox
+                checked={isSelected}
+                onCheckedChange={(checked) => onToggle(item, checked === true)}
+                aria-label={t("trash.selectItem", { name: item.name })}
+              />
+            </span>
+            <NameCell
+              icon={isFolder ? <FolderIcon /> : <FileTypeIcon name={item.name} />}
+              title={item.name}
+              sub={
+                <>
+                  <span className="max-sm:hidden">{sub}</span>
+                  <span className={cn("sm:hidden", isSoon && "text-warn")}>
+                    {size} · {daysLeft(item)}
+                  </span>
+                </>
+              }
+            />
+            <Cell quiet className="max-lg:hidden">
+              {deletedLabel(item.deletedAt)}
+            </Cell>
+            <Cell className={cn("max-sm:hidden", isSoon && "font-semibold text-warn")}>{daysLeft(item)}</Cell>
+            <Cell className="max-sm:hidden">{size}</Cell>
+            <RowActions
+              reveal={
+                <Button variant="outline" size="sm" className="max-lg:hidden" onClick={() => onRestore([item])}>
+                  <IconArrowBackUp />
+                  {t("trash.restore")}
+                </Button>
+              }
+            >
+              <ItemMenu
+                label={t("trash.moreActions", { name: item.name })}
+                entries={[
+                  {
+                    key: "restore",
+                    label: t("trash.restore"),
+                    icon: IconArrowBackUp,
+                    onSelect: () => onRestore([item]),
+                  },
+                  {
+                    key: "purge",
+                    label: t("trash.deleteForGood"),
+                    icon: IconTrash,
+                    onSelect: () => onDelete([item]),
+                    destructive: true,
+                  },
+                ]}
+              />
+            </RowActions>
+          </DataRow>
+        );
+      })}
+    </DataTable>
   );
 }

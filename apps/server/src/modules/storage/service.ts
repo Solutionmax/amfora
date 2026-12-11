@@ -79,10 +79,11 @@ export class StorageService {
         const diskUsedGB = this._ensureNumber(shownUsed / (1024 * 1024 * 1024), 0);
         const diskAvailableGB = this._ensureNumber(available / (1024 * 1024 * 1024), 0);
 
+        // Not rounded: 0.01 GB is 10 MB, so a few small files read as nothing. The pages format it.
         return {
-          diskSizeGB: Number(diskSizeGB.toFixed(2)),
-          diskUsedGB: Number(diskUsedGB.toFixed(2)),
-          diskAvailableGB: Number(diskAvailableGB.toFixed(2)),
+          diskSizeGB: diskSizeGB,
+          diskUsedGB: diskUsedGB,
+          diskAvailableGB: diskAvailableGB,
           uploadAllowed: diskAvailableGB > 0.1,
         };
       } else if (userId) {
@@ -94,9 +95,9 @@ export class StorageService {
         const availableStorageGB = this._ensureNumber(maxStorageGB - usedStorageGB, 0);
 
         return {
-          diskSizeGB: Number(maxStorageGB.toFixed(2)),
-          diskUsedGB: Number(usedStorageGB.toFixed(2)),
-          diskAvailableGB: Number(availableStorageGB.toFixed(2)),
+          diskSizeGB: maxStorageGB,
+          diskUsedGB: usedStorageGB,
+          diskAvailableGB: availableStorageGB,
           uploadAllowed: availableStorageGB > 0,
         };
       }

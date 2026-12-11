@@ -7,6 +7,7 @@ import { resolvePaidAppearance } from "./appearance";
 import { backgroundImage, linkPreviewImage, shareCoverImage } from "./branding-image";
 import { verifyBrandpack } from "./brandpack";
 import { BRANDPACK_PUBLIC_KEY } from "./brandpack-key";
+import { assertMailFooterSettings } from "./mail-footer";
 import { assertPublicTheme, normalizePublicTheme } from "./public-theme";
 
 export class AppService {
@@ -140,6 +141,7 @@ export class AppService {
     }
     if (key === "appPublicTheme") assertPublicTheme(value);
     if (key === "twoFactorRequired") assertTwoFactorRequired(value);
+    assertMailFooterSettings([{ key, value }]);
     await assertLifetimeSettings([{ key, value }]);
     assertCleanUpSettings([{ key, value }]);
 
@@ -174,6 +176,7 @@ export class AppService {
     updates
       .filter((update) => update.key === "twoFactorRequired")
       .forEach((update) => assertTwoFactorRequired(update.value));
+    assertMailFooterSettings(updates);
     await assertLifetimeSettings(updates);
     assertCleanUpSettings(updates);
     const passwordAuthUpdate = updates.find((update) => update.key === "passwordAuthEnabled");

@@ -27,7 +27,7 @@ const SERVES_SHARE_CONTENT = [
 /** Answers anyone, but must say nothing of a group share. */
 const PREVIEW_FOR_ANYONE = ["GET /shares/alias/:alias/metadata"] as const;
 /** Public by design, never for a file in a group share. */
-const NEVER_FOR_GROUP_SHARES = ["GET /embed/:id"] as const;
+const NEVER_FOR_GROUP_SHARES = ["GET /embed/:id", "GET /embed/:id/info"] as const;
 /** Only the signed in owner of the thing they name, group members have no say here. */
 const MAKER_ONLY = [
   "DELETE /files/:id",

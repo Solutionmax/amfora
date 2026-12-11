@@ -1,12 +1,16 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { IconArrowLeft, IconPlus } from "@tabler/icons-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
+import { Columns } from "@/components/calm/columns";
+import { TextButton } from "@/components/calm/section-heading";
 import { FileManagerLayout } from "@/components/layout/file-manager-layout";
-import { SplitView } from "@/components/ui/split-view";
+import { Button } from "@/components/ui/button";
+import { LARGE_SCREEN, useMediaQuery } from "@/hooks/use-media-query";
 import type { CreateReverseShareBody } from "@/http/endpoints/reverse-shares/types";
 import { useReverseShares, type ReverseShare } from "../hooks/use-reverse-shares";
 import { matchesFilter, matchesSearch, type ReceiveFilter } from "../lib/receive-format";
@@ -15,13 +19,15 @@ import { ReceiveList } from "./receive-list";
 import { DetailSkeleton, LoadError, NoReceiveLinks, ReceiveNotFound } from "./receive-states";
 import { ReverseSharesModals } from "./reverse-shares-modals";
 
-/** Receive Files: list of receive links on the left, the selected one (?id=) on the right. */
+/** Receive Files: the links on the left, the chosen one (?id=) on the right; ?edit=1 opens its editor. */
 export function ReverseSharesView() {
   const t = useTranslations();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const selectedParam = searchParams.get("id");
+  const wantsEdit = searchParams.get("edit") === "1";
+  const isLarge = useMediaQuery(LARGE_SCREEN);
   const rs = useReverseShares();
   const [filter, setFilter] = useState<ReceiveFilter>("all");
   const [search, setSearch] = useState("");
@@ -36,6 +42,14 @@ export function ReverseSharesView() {
   const selected = selectedParam
     ? (rs.reverseShares.find((item) => item.id === selectedParam) ?? null)
     : (visible[0] ?? null);
+
+  const { setReverseShareToEdit } = rs;
+  // The dashboard links to ?id=…&edit=1 for "Change date": open the editor once the link is loaded.
+  useEffect(() => {
+    if (!wantsEdit || !selected || selected.id !== selectedParam) return;
+    setReverseShareToEdit(selected);
+    router.replace(`${pathname}?id=${encodeURIComponent(selected.id)}`);
+  }, [wantsEdit, selected, selectedParam, setReverseShareToEdit, router, pathname]);
 
   const select = (id: string) => router.push(`${pathname}?id=${encodeURIComponent(id)}`);
   const backToList = () => router.push(pathname);
@@ -66,7 +80,6 @@ export function ReverseSharesView() {
     // The list column already shows the error on wide screens; phones only see this pane.
     if (rs.loadError) return <LoadError message={rs.loadError} onRetry={rs.retryLoad} className="lg:hidden" />;
     if (selectedParam && !selected) return <ReceiveNotFound onBack={backToList} />;
-    if (rs.reverseShares.length === 0) return <NoReceiveLinks onCreate={() => rs.setIsCreateModalOpen(true)} />;
     if (!selected) return null;
 
     return (
@@ -90,30 +103,61 @@ export function ReverseSharesView() {
     );
   };
 
+  const openCount = rs.reverseShares.filter((item) => matchesFilter(item, "active")).length;
+  const receivedTotal = rs.reverseShares.reduce((sum, item) => sum + (item.files?.length ?? 0), 0);
+  const newButton = (
+    <Button onClick={() => rs.setIsCreateModalOpen(true)}>
+      <IconPlus />
+      {t("reverseShares.calm.newLink")}
+    </Button>
+  );
+
   return (
-    <FileManagerLayout title={t("reverseShares.pageTitle")} variant="bare">
-      <SplitView
-        hasSelection={!!selectedParam}
-        onBack={backToList}
-        backLabel={t("reverseShares.pageTitle")}
-        list={
-          <ReceiveList
-            items={visible}
-            total={rs.reverseShares.length}
-            selectedId={selected?.id ?? null}
-            isLoading={rs.isLoading}
-            error={rs.loadError}
-            filter={filter}
-            search={search}
-            onFilterChange={setFilter}
-            onSearchChange={setSearch}
-            onSelect={select}
-            onCreate={() => rs.setIsCreateModalOpen(true)}
-            onRetry={rs.retryLoad}
-          />
-        }
-        detail={renderDetail()}
-      />
+    <FileManagerLayout
+      variant="wide"
+      title={t("reverseShares.pageTitle")}
+      subline={
+        rs.isLoading || rs.reverseShares.length === 0
+          ? undefined
+          : t("reverseShares.calm.subline", { open: openCount, files: receivedTotal })
+      }
+      actions={newButton}
+    >
+      {!rs.isLoading && !rs.loadError && rs.reverseShares.length === 0 ? (
+        <NoReceiveLinks onCreate={() => rs.setIsCreateModalOpen(true)} />
+      ) : (
+        <Columns
+          flip
+          asideWidth={322}
+          phone={selectedParam ? "main" : "aside"}
+          aside={
+            <ReceiveList
+              all={rs.reverseShares}
+              items={visible}
+              selectedId={isLarge || selectedParam ? (selected?.id ?? null) : null}
+              isLoading={rs.isLoading}
+              error={rs.loadError}
+              filter={filter}
+              search={search}
+              onFilterChange={setFilter}
+              onSearchChange={setSearch}
+              onSelect={select}
+              onRetry={rs.retryLoad}
+            />
+          }
+          main={
+            <>
+              {selectedParam && (
+                <TextButton onClick={backToList} className="mb-4 inline-flex items-center gap-1.5 lg:hidden">
+                  <IconArrowLeft className="size-4" />
+                  {t("reverseShares.calm.backToList")}
+                </TextButton>
+              )}
+              {renderDetail()}
+            </>
+          }
+        />
+      )}
 
       <ReverseSharesModals
         isCreateModalOpen={rs.isCreateModalOpen}

@@ -1,17 +1,22 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import { ProtectedRoute } from "@/components/auth/protected-route";
+import { sharesByItem } from "@/components/files/item-shares";
 import { GlobalDropZone } from "@/components/general/global-drop-zone";
 import { FileManagerLayout } from "@/components/layout/file-manager-layout";
 import { MoveItemsModal } from "@/components/modals/move-items-modal";
+import { LARGE_SCREEN, useMediaQuery } from "@/hooks/use-media-query";
+import { listUserShares } from "@/http/endpoints";
 import { moveFile } from "@/http/endpoints/files";
 import { listFolders, moveFolder } from "@/http/endpoints/folders";
+import type { Share } from "@/http/endpoints/shares/types";
 import { getCachedDownloadUrl } from "@/lib/download-url-cache";
 import { formatFileSize } from "@/utils/format-file-size";
+import { FileDetailColumn, FileDetailSheet, type FileDetailActions } from "./components/file-detail";
 import { FilesViewManager } from "./components/files-view-manager";
 import { FolderCrumbs, type DroppedItem } from "./components/folder-crumbs";
 import { Header } from "./components/header";
@@ -51,6 +56,24 @@ interface Folder {
 export default function FilesPage() {
   const t = useTranslations();
   const [itemsToMove, setItemsToMove] = useState<{ files: File[]; folders: Folder[] } | null>(null);
+  const [shares, setShares] = useState<Share[]>([]);
+  const [openFileId, setOpenFileId] = useState<string | null>(null);
+  const isLarge = useMediaQuery(LARGE_SCREEN);
+
+  const loadShares = useCallback(async () => {
+    try {
+      setShares((await listUserShares()).data.shares || []);
+    } catch (error) {
+      // Only the Shared column stays empty.
+      console.warn("Failed to load shares:", error);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadShares();
+  }, [loadShares]);
+
+  const shareMap = useMemo(() => sharesByItem(shares), [shares]);
 
   const {
     isLoading,
@@ -110,7 +133,7 @@ export default function FilesPage() {
   };
 
   const handleUploadSuccess = async () => {
-    await loadFiles();
+    await Promise.all([loadFiles(), loadShares()]);
     // Toast is already shown by the upload modal
   };
 
@@ -205,12 +228,27 @@ export default function FilesPage() {
     }
   };
 
+  const openFile = openFileId ? (allFiles.find((file) => file.id === openFileId) ?? null) : null;
+  const openFolderName =
+    (openFile?.folderId && allFolders.find((folder) => folder.id === openFile.folderId)?.name) || t("files.pageTitle");
+  const openShares = openFile ? (shareMap.get(openFile.id) ?? []) : [];
+  const detailActions: FileDetailActions | null = openFile && {
+    onClose: () => setOpenFileId(null),
+    onFullScreen: () => fileManager.setPreviewFile(openFile),
+    onDownload: () => fileManager.handleDownload(openFile.objectName, openFile.name),
+    onShare: () => fileManager.setFileToShare(openFile),
+    onEdit: () => fileManager.setFileToRename(openFile),
+    onMove: () => handleMoveFile(openFile),
+    onDelete: () => fileManager.setFileToDelete(openFile),
+  };
+
   const totalSize = allFiles.reduce((sum: number, file: { size?: number | string }) => sum + Number(file.size || 0), 0);
 
   return (
     <ProtectedRoute>
       <GlobalDropZone onSuccess={loadFiles} currentFolderId={currentFolderId}>
         <FileManagerLayout
+          variant="wide"
           title={t("files.pageTitle")}
           subline={
             hasLoaded
@@ -262,7 +300,19 @@ export default function FilesPage() {
             onImmediateUpdate={handleImmediateUpdate}
             onShareFolder={fileManager.setFolderToShare}
             onDownloadFolder={handleFolderDownload}
-            onPreview={fileManager.setPreviewFile}
+            onPreview={(file) => setOpenFileId(file.id)}
+            sharesByItem={shareMap}
+            openFileId={openFile?.id ?? null}
+            aside={
+              isLarge && openFile && detailActions ? (
+                <FileDetailColumn
+                  file={openFile}
+                  folderName={openFolderName}
+                  shares={openShares}
+                  actions={detailActions}
+                />
+              ) : undefined
+            }
             onRename={fileManager.setFileToRename}
             onShare={fileManager.setFileToShare}
             onDelete={fileManager.setFileToDelete}
@@ -272,6 +322,16 @@ export default function FilesPage() {
             onBulkMove={handleBulkMove}
             setClearSelectionCallback={fileManager.setClearSelectionCallback}
           />
+
+          {!isLarge && (
+            <FileDetailSheet
+              file={openFile}
+              folderName={openFolderName}
+              shares={openShares}
+              actions={detailActions}
+              onClose={() => setOpenFileId(null)}
+            />
+          )}
 
           <FilesModals
             fileManager={fileManager}

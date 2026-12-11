@@ -47,8 +47,10 @@ export default function PublicSharePage() {
     return <LoadingScreen />;
   }
 
-  const itemCount = files.length + folders.length;
-  const totalBytes = files.reduce((sum, file) => sum + Number(file.size || 0), 0);
+  // Every file of the share counts, also the ones in its folders: the server lists those too.
+  const allFiles = share?.files ?? [];
+  const itemCount = allFiles.length;
+  const totalBytes = allFiles.reduce((sum, file) => sum + Number(file.size || 0), 0);
 
   const sharedAt = new Date(share?.createdAt ?? "");
   const sharedAtFormat = new Intl.DateTimeFormat(locale, {
@@ -112,6 +114,8 @@ export default function PublicSharePage() {
     <ShareStage
       files={files}
       folders={folders}
+      fileCount={itemCount}
+      totalBytes={totalBytes}
       hasPassword={share.security?.hasPassword}
       onDownload={handleDownload}
       onDownloadFolder={(folderId, folderName) => handleDownload(`folder:${folderId}`, folderName)}

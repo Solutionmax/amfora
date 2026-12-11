@@ -2,6 +2,8 @@ import localFont from "next/font/local";
 
 // Self-hosted so that a build never needs Google Fonts (CI runners and customer builds alike).
 // Latin subsets from Google Fonts; licences in ./fonts/LICENSES.md.
+// Only the three fonts the app uses by default load up front; a font picked in Customization
+// loads when a page uses it.
 
 export const archivo = localFont({
   src: [
@@ -39,12 +41,14 @@ export const outfit = localFont({
   ],
   variable: "--font-outfit",
   display: "swap",
+  preload: false,
 });
 
 export const inter = localFont({
   src: [{ path: "./fonts/inter/100-900.woff2", weight: "100 900", style: "normal" }],
   variable: "--font-inter",
   display: "swap",
+  preload: false,
 });
 
 export const roboto = localFont({
@@ -58,12 +62,14 @@ export const roboto = localFont({
   ],
   variable: "--font-roboto",
   display: "swap",
+  preload: false,
 });
 
 export const openSans = localFont({
   src: [{ path: "./fonts/open-sans/300-800.woff2", weight: "300 800", style: "normal" }],
   variable: "--font-open-sans",
   display: "swap",
+  preload: false,
 });
 
 export const poppins = localFont({
@@ -80,12 +86,14 @@ export const poppins = localFont({
   ],
   variable: "--font-poppins",
   display: "swap",
+  preload: false,
 });
 
 export const nunito = localFont({
   src: [{ path: "./fonts/nunito/200-800.woff2", weight: "200 800", style: "normal" }],
   variable: "--font-nunito",
   display: "swap",
+  preload: false,
 });
 
 export const lato = localFont({
@@ -98,28 +106,33 @@ export const lato = localFont({
   ],
   variable: "--font-lato",
   display: "swap",
+  preload: false,
 });
 
 export const montserrat = localFont({
   src: [{ path: "./fonts/montserrat/100-900.woff2", weight: "100 900", style: "normal" }],
   variable: "--font-montserrat",
   display: "swap",
+  preload: false,
 });
 
 export const sourceSans = localFont({
   src: [{ path: "./fonts/source-sans-3/200-800.woff2", weight: "200 800", style: "normal" }],
   variable: "--font-source-sans",
   display: "swap",
+  preload: false,
 });
 
 export const raleway = localFont({
   src: [{ path: "./fonts/raleway/100-900.woff2", weight: "100 900", style: "normal" }],
   variable: "--font-raleway",
   display: "swap",
+  preload: false,
 });
 
 export const workSans = localFont({
   src: [{ path: "./fonts/work-sans/100-900.woff2", weight: "100 900", style: "normal" }],
   variable: "--font-work-sans",
   display: "swap",
+  preload: false,
 });

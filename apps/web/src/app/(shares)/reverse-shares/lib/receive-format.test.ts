@@ -7,7 +7,6 @@ import {
   matchesSearch,
   parseFileTypes,
   positiveIntOrNull,
-  receivedCount,
   toDateTimeLocal,
 } from "./receive-format";
 
@@ -40,12 +39,6 @@ test("search matches the name case-insensitively and tolerates a missing name", 
   assert.equal(matchesSearch(link(), "acme"), true);
   assert.equal(matchesSearch(link(), "  "), true);
   assert.equal(matchesSearch(link({ name: null }), "acme"), false);
-});
-
-test("received count shows the limit only when there is one", () => {
-  assert.equal(receivedCount(link({ files: [1, 2, 3], maxFiles: 20 })), "3/20");
-  assert.equal(receivedCount(link({ files: [1] })), "1");
-  assert.equal(receivedCount(link({ files: undefined })), "0");
 });
 
 test("formatDay uses the given locale and adds the year only for other years", () => {

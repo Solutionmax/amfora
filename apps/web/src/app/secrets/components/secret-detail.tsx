@@ -1,59 +1,32 @@
 "use client";
 
-import type { ReactNode } from "react";
-import {
-  IconCopy,
-  IconExternalLink,
-  IconEye,
-  IconInfoCircle,
-  IconLock,
-  IconShieldLock,
-  IconTrash,
-} from "@tabler/icons-react";
+import { IconCopy } from "@tabler/icons-react";
 import { useFormatter, useTranslations } from "next-intl";
 import { toast } from "sonner";
 
-import { SecretTags } from "@/components/secrets/secret-tags";
+import { Ledger, QuietNote } from "@/components/calm/ledger";
+import { SectionHeading, TextButton } from "@/components/calm/section-heading";
 import { Button } from "@/components/ui/button";
-import { Fact, Facts } from "@/components/ui/facts";
-import { LineList, LineRow, SubHeading } from "@/components/ui/line-list";
 import type { Secret } from "@/http/endpoints/secrets";
 import { copyText } from "@/lib/clipboard";
-import { cn } from "@/lib/utils";
 
-function Note({ title, children, quiet }: { title: string; children: ReactNode; quiet?: boolean }) {
-  return (
-    <div
-      className={cn(
-        "mt-[22px] flex items-start gap-3 rounded-xl px-[15px] py-[13px] text-[13px] text-ink-2",
-        quiet ? "bg-surface-2 [&>svg]:text-ink-icon" : "bg-primary-soft [&>svg]:text-primary"
-      )}
-    >
-      <IconInfoCircle className="mt-0.5 size-[17px] shrink-0" stroke={1.8} aria-hidden="true" />
-      <p>
-        <b className="block font-semibold text-ink">{title}</b>
-        {children}
-      </p>
-    </div>
-  );
-}
-
-/** Right column: one secret. The link shows only right after making it, the text never. */
+/** The side column for one secret. The link shows only right after making it, the text never. */
 export function SecretDetail({
   secret,
   freshLink,
   onDelete,
+  onNew,
 }: {
   secret: Secret;
   /** Set only for the secret made in this tab a moment ago. */
   freshLink: string | null;
   onDelete: (secret: Secret) => void;
+  onNew: () => void;
 }) {
   const t = useTranslations("secrets");
   const format = useFormatter();
   const isWaiting = secret.status === "waiting";
 
-  const day = (value: string) => format.dateTime(new Date(value), { day: "numeric", month: "short" });
   const moment = (value: string) =>
     format.dateTime(new Date(value), { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
@@ -77,88 +50,64 @@ export function SecretDetail({
     return `${last} ${next}`;
   };
 
-  // Shown without its scheme, like the link of a share; the copy button takes the whole address.
-  const [linkBase, linkKey] = (freshLink ?? "").replace(/^https?:\/\//, "").split("#");
-
   return (
     <article>
-      <header>
-        <h2 className="break-words font-display text-[26px] font-bold leading-[1.15] tracking-[-0.02em] lg:text-[30px]">
-          {secret.label || t("untitled")}
-        </h2>
-        <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-ink-3">
-          <SecretTags secret={secret} />
-          <span>· {t("created", { date: day(secret.createdAt) })}</span>
-        </p>
-      </header>
+      <SectionHeading
+        as="h2"
+        title={secret.label || t("untitled")}
+        action={<TextButton onClick={onNew}>{t("newSecret")}</TextButton>}
+      />
 
       {freshLink ? (
         <>
-          <Note title={t("copyNowTitle")}>{t("copyNowText")}</Note>
-          <div className="mb-3 mt-3.5 flex items-center gap-1.5 rounded-xl border border-line-2 py-1.5 pl-4 pr-1.5">
+          <div className="mt-2 rounded-xl bg-primary-soft p-[18px]">
+            <p className="text-[13.5px] font-semibold">{t("copyNowTitle")}</p>
+            <p className="mt-1 text-[12.5px] text-ink-2">{t("copyNowText")}</p>
             <code
               data-testid="secret-link"
-              className="min-w-0 flex-1 truncate font-mono text-[13.5px] font-medium text-ink-3"
+              className="mt-3 block truncate rounded-[var(--radius)] border border-line-2 bg-surface px-3 py-2 font-mono text-[12.5px]"
             >
-              {linkBase}#<b className="font-medium text-ink">{linkKey}</b>
+              {freshLink.replace(/^https?:\/\//, "")}
             </code>
-            <Button variant="ghost" size="icon" aria-label={t("openPage")} asChild>
-              <a href={freshLink} target="_blank" rel="noopener noreferrer">
-                <IconExternalLink />
-              </a>
-            </Button>
-            <Button variant="outline" onClick={() => void copy()}>
+            <Button className="mt-2 w-full" onClick={() => void copy()}>
               <IconCopy />
-              <span className="max-sm:sr-only">{t("copyLink")}</span>
+              {t("copyLink")}
             </Button>
           </div>
+          <a
+            href={freshLink}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-4 inline-block rounded-sm text-[13px] font-semibold text-primary outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-primary/35"
+          >
+            {t("openPage")}
+          </a>
         </>
-      ) : isWaiting ? (
-        <Note title={t("linkGoneTitle")} quiet>
-          {t("linkGoneText")}
-        </Note>
       ) : (
-        <Note title={t("textGoneTitle")} quiet>
-          {t("textGoneText")}
-        </Note>
+        <QuietNote className="mt-2">
+          <b className="block font-semibold text-ink-2">{isWaiting ? t("linkGoneTitle") : t("textGoneTitle")}</b>
+          {isWaiting ? t("linkGoneText") : t("textGoneText")}
+        </QuietNote>
       )}
 
-      <Facts className="mb-[34px] mt-[30px] [&_dd.font-display]:text-[22px]">
-        <Fact label={t("facts.status")} value={t(`status.${secret.status}`)} />
-        <Fact
-          label={secret.status === "expired" ? t("facts.expired") : t("facts.expires")}
-          value={day(secret.expiresAt)}
-        />
-        <Fact label={t("facts.opened")} value={t("opensOf", { opens: secret.opens, max: secret.maxOpens })} />
-      </Facts>
+      <Ledger
+        gap
+        rows={[
+          { label: t("facts.status"), value: t(`status.${secret.status}`) },
+          { label: t("facts.opened"), value: t("opensOf", { opens: secret.opens, max: secret.maxOpens }) },
+          {
+            label: secret.status === "expired" ? t("facts.expired") : t("facts.expires"),
+            value: moment(secret.expiresAt),
+          },
+          { label: t("form.passphrase"), value: secret.hasPassphrase ? t("on") : t("off") },
+          { label: t("encryption"), value: t("inBrowser") },
+        ]}
+      />
+      <QuietNote className="mt-2">{openedText()}</QuietNote>
 
-      <section>
-        <SubHeading>{t("access")}</SubHeading>
-        <LineList top className="mt-1.5">
-          <LineRow
-            icon={<IconLock stroke={1.8} />}
-            title={t("form.passphrase")}
-            sub={secret.hasPassphrase ? t("passphraseOn") : t("passphraseOff")}
-          >
-            <span className="text-[13px] text-ink-2">{secret.hasPassphrase ? t("on") : t("off")}</span>
-          </LineRow>
-          <LineRow icon={<IconEye stroke={1.8} />} title={t("facts.opened")} sub={openedText()}>
-            <span className="text-[13px] tabular-nums text-ink-2">
-              {t("opensOf", { opens: secret.opens, max: secret.maxOpens })}
-            </span>
-          </LineRow>
-          <LineRow icon={<IconShieldLock stroke={1.8} />} title={t("encryption")} sub={t("encryptionText")}>
-            <span className="text-[13px] text-ink-2">{t("endToEnd")}</span>
-          </LineRow>
-        </LineList>
-      </section>
-
-      <div className="mt-10">
-        <Button variant="destructive" onClick={() => onDelete(secret)}>
-          <IconTrash />
-          {isWaiting ? t("delete") : t("deleteRecord")}
-        </Button>
-      </div>
+      <TextButton muted className="mt-5" onClick={() => onDelete(secret)}>
+        {isWaiting ? t("delete") : t("deleteRecord")}
+      </TextButton>
     </article>
   );
 }

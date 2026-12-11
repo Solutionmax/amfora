@@ -57,6 +57,8 @@ export interface Share {
   description: string | null;
   expiration: string | null;
   views: number;
+  /** Downloads the activity log still holds; only in the list of your own shares. */
+  downloads?: number;
   createdAt: string;
   updatedAt: string;
   creatorId: string;

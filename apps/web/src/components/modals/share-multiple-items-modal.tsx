@@ -296,7 +296,7 @@ export function ShareMultipleItemsModal({ files, folders, isOpen, onClose, onSuc
   ];
 
   const totalSize =
-    filesList.reduce((sum, file) => sum + file.size, 0) +
+    filesList.reduce((sum, file) => sum + Number(file.size || 0), 0) +
     foldersList.reduce((sum, folder) => sum + (folder.totalSize ? parseInt(folder.totalSize) : 0), 0);
   const host = typeof window === "undefined" ? "" : window.location.host;
 

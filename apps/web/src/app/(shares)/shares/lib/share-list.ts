@@ -105,3 +105,79 @@ export function parseViewLimit(raw: string): { ok: true; value: number | null } 
   const value = Number(trimmed);
   return value >= 1 ? { ok: true, value } : { ok: false };
 }
+
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+const startOfDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+
+export type ShareEnd = "none" | "ended" | "today" | "tomorrow" | "date";
+
+/** How the end of a share reads in the list: no end date, ended, today, tomorrow or a date. */
+export function shareEnd(expiration: string | null, now: Date): ShareEnd {
+  if (!expiration) return "none";
+  const ends = new Date(expiration);
+  if (ends.getTime() <= now.getTime()) return "ended";
+  const days = Math.round((startOfDay(ends) - startOfDay(now)) / MS_PER_DAY);
+  if (days === 0) return "today";
+  return days === 1 ? "tomorrow" : "date";
+}
+
+/** Open shares first, ended ones after them; each part keeps its order. */
+export function openFirst<T extends { expiration: string | null }>(shares: readonly T[], now: Date): T[] {
+  const ended = (share: T) => shareEnd(share.expiration, now) === "ended";
+  return [...shares.filter((share) => !ended(share)), ...shares.filter(ended)];
+}
+
+export interface ShareForm {
+  name: string;
+  description: string;
+  /** datetime-local value, empty for no end date. */
+  expiresAt: string;
+  maxViews: string;
+  groupId: string | null;
+  /** Empty keeps the password as it is. */
+  password: string;
+}
+
+export function formFromShare(share: {
+  name: string | null;
+  description: string | null;
+  expiration: string | null;
+  security?: { maxViews: number | null } | null;
+  groupId?: string | null;
+  group?: { id: string } | null;
+}): ShareForm {
+  return {
+    name: share.name ?? "",
+    description: share.description ?? "",
+    expiresAt: share.expiration ? toLocalInputValue(new Date(share.expiration)) : "",
+    maxViews: share.security?.maxViews ? String(share.security.maxViews) : "",
+    groupId: share.groupId ?? share.group?.id ?? null,
+    password: "",
+  };
+}
+
+export interface ShareChanges {
+  name?: string;
+  description?: string;
+  expiration?: string | null;
+  maxViews?: number | null;
+  groupId?: string | null;
+}
+
+/** Only what the form changed, ready for the update call; the view limit must be valid. */
+export function changedFields(
+  before: ShareForm,
+  after: ShareForm
+): { ok: true; changes: ShareChanges } | { ok: false } {
+  const limit = parseViewLimit(after.maxViews);
+  if (!limit.ok) return { ok: false };
+  const changes: ShareChanges = {};
+  if (after.name.trim() !== before.name.trim()) changes.name = after.name.trim();
+  if (after.description !== before.description) changes.description = after.description;
+  if (after.expiresAt !== before.expiresAt) {
+    changes.expiration = after.expiresAt ? new Date(after.expiresAt).toISOString() : null;
+  }
+  if (after.maxViews.trim() !== before.maxViews.trim()) changes.maxViews = limit.value;
+  if (after.groupId !== before.groupId) changes.groupId = after.groupId;
+  return { ok: true, changes };
+}

@@ -294,8 +294,10 @@ export function ReverseShareFormFields({
               render={({ field }) => (
                 <SwitchRow
                   id="receive-is-active"
-                  title={t("reverseShares.calm.form.isActive")}
-                  sub={t("reverseShares.calm.form.isActiveHint")}
+                  title={field.value ? t("reverseShares.calm.form.isActive") : t("reverseShares.calm.form.isPaused")}
+                  sub={
+                    field.value ? t("reverseShares.calm.form.isActiveHint") : t("reverseShares.calm.form.isPausedHint")
+                  }
                   checked={field.value}
                   onCheckedChange={field.onChange}
                 />

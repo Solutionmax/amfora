@@ -7,6 +7,8 @@ export const publicPaths = [
   "/register-with-invite",
   "/s/",
   "/r/",
+  // An embedded file opened as a page.
+  "/e/",
   // Reading a secret.
   "/x/",
 ];

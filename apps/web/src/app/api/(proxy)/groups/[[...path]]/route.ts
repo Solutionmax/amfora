@@ -8,7 +8,7 @@ const ID = "[A-Za-z0-9_-]{1,64}";
 
 /** The only shapes the API has under /groups, per method. Anything else is a 404 here. */
 const SHAPES: Record<string, RegExp[]> = {
-  GET: [/^$/, /^pickable$/],
+  GET: [/^$/, /^pickable$/, new RegExp(`^${ID}$`)],
   POST: [/^$/, new RegExp(`^${ID}/members$`)],
   PATCH: [new RegExp(`^${ID}$`)],
   DELETE: [new RegExp(`^${ID}$`), new RegExp(`^${ID}/members/${ID}$`)],

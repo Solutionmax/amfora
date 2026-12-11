@@ -38,6 +38,7 @@ import {
   UpdateFileSchema,
 } from "./dto";
 import { isPubliclyEmbeddable } from "./embed-access";
+import { embedKindOf } from "./embed-kind";
 import { MEDIA_PREVIEW_REFUSED, refusesMediaPreview } from "./media-preview";
 import { isOwnedMultipartObject } from "./multipart-access";
 import { isOwnObjectName } from "./object-name";
@@ -745,50 +746,58 @@ export class FileController {
     }
   }
 
-  async embedFile(request: FastifyRequest, reply: FastifyReply) {
-    try {
-      const { id } = request.params as { id: string };
+  /**
+   * The one gate of the public embed routes: the file behind an id when anybody may have it,
+   * or null after the refusal has been sent. The file itself and its details go through here,
+   * so the two can never answer differently.
+   */
+  private async findEmbeddable(request: FastifyRequest, reply: FastifyReply) {
+    const { id } = request.params as { id: string };
 
-      if (!id) {
-        return reply.status(400).send({ error: "File ID is required." });
-      }
+    if (!id) {
+      reply.status(400).send({ error: "File ID is required." });
+      return null;
+    }
 
-      const fileRecord = await prisma.file.findFirst({
-        where: { id, ...notDeleted },
-        include: {
-          shares: {
-            select: {
-              groupId: true,
-              expiration: true,
-              views: true,
-              security: { select: { password: true, maxViews: true } },
-            },
+    const fileRecord = await prisma.file.findFirst({
+      where: { id, ...notDeleted },
+      include: {
+        shares: {
+          select: {
+            groupId: true,
+            expiration: true,
+            views: true,
+            security: { select: { password: true, maxViews: true } },
           },
         },
-      });
+      },
+    });
 
-      if (!fileRecord) {
-        return reply.status(404).send({ error: "File not found." });
-      }
+    if (!fileRecord || !isPubliclyEmbeddable(fileRecord.shares)) {
+      reply.status(404).send({ error: "File not found." });
+      return null;
+    }
 
-      if (!isPubliclyEmbeddable(fileRecord.shares)) {
-        return reply.status(404).send({ error: "File not found." });
-      }
+    if (await isBlockedByScanNow(fileRecord)) {
+      sendFileBlocked(reply, fileRecord);
+      return null;
+    }
 
-      if (await isBlockedByScanNow(fileRecord)) return sendFileBlocked(reply, fileRecord);
+    const kind = embedKindOf(fileRecord.extension);
 
-      const extension = fileRecord.extension.toLowerCase();
-      const imageExts = ["jpg", "jpeg", "png", "gif", "webp", "svg", "bmp", "ico", "avif"];
-      const videoExts = ["mp4", "webm", "ogg", "mov", "avi", "mkv", "flv", "wmv"];
-      const audioExts = ["mp3", "wav", "ogg", "m4a", "flac", "aac", "wma"];
+    if (!kind) {
+      reply.status(403).send({ error: "Embed is only allowed for images, videos, and audio files." });
+      return null;
+    }
 
-      const isMedia = imageExts.includes(extension) || videoExts.includes(extension) || audioExts.includes(extension);
+    return { fileRecord, kind };
+  }
 
-      if (!isMedia) {
-        return reply.status(403).send({
-          error: "Embed is only allowed for images, videos, and audio files.",
-        });
-      }
+  async embedFile(request: FastifyRequest, reply: FastifyReply) {
+    try {
+      const embeddable = await this.findEmbeddable(request, reply);
+      if (!embeddable) return reply;
+      const { fileRecord } = embeddable;
 
       // Stream from S3/MinIO
       const stream = await this.fileService.getObjectStream(fileRecord.objectName);
@@ -804,6 +813,21 @@ export class FileController {
       return reply.send(stream);
     } catch (error) {
       console.error("Error in embedFile:", error);
+      return reply.status(500).send({ error: "Internal server error." });
+    }
+  }
+
+  /** What a page around an embedded file shows next to it. Never more than the file itself gives away. */
+  async embedInfo(request: FastifyRequest, reply: FastifyReply) {
+    try {
+      const embeddable = await this.findEmbeddable(request, reply);
+      if (!embeddable) return reply;
+      const { fileRecord, kind } = embeddable;
+
+      reply.header("Cache-Control", "no-store");
+      return reply.send({ name: fileRecord.name, size: Number(fileRecord.size), kind });
+    } catch (error) {
+      console.error("Error in embedInfo:", error);
       return reply.status(500).send({ error: "Internal server error." });
     }
   }

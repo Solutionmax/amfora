@@ -4,17 +4,15 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
-import { removeFiles, removeFolders, updateShare, updateSharePassword } from "@/http/endpoints";
+import { removeFiles, removeFolders, updateSharePassword } from "@/http/endpoints";
 import { updateShareNotifications, type ShareNotifications } from "@/http/endpoints/activity";
 import type { Share } from "@/http/endpoints/shares/types";
 import type { ShareItemRef } from "../components/share-detail-types";
 import { folderWithContents } from "../lib/share-list";
 
-/** Actions the detail column adds on top of the shared share manager. */
+/** Actions the share panel adds on top of the shared share manager. */
 export function useShareDetailActions(reload: () => Promise<void>) {
   const t = useTranslations();
-  const [shareForViewLimit, setShareForViewLimit] = useState<Share | null>(null);
-  const [shareForGroup, setShareForGroup] = useState<Share | null>(null);
   const [itemToRemove, setItemToRemove] = useState<{ share: Share; item: ShareItemRef } | null>(null);
 
   const removePassword = async (share: Share) => {
@@ -25,32 +23,6 @@ export function useShareDetailActions(reload: () => Promise<void>) {
     } catch (error) {
       console.error("Failed to remove share password:", error);
       toast.error(t("shares.calm.passwordError"));
-    }
-  };
-
-  const saveViewLimit = async (share: Share, maxViews: number | null) => {
-    try {
-      await updateShare({ id: share.id, maxViews });
-      toast.success(t("shares.calm.viewLimitSaved"));
-      await reload();
-      return true;
-    } catch (error) {
-      console.error("Failed to save view limit:", error);
-      toast.error(t("shares.calm.viewLimitError"));
-      return false;
-    }
-  };
-
-  const saveGroup = async (share: Share, groupId: string | null) => {
-    try {
-      await updateShare({ id: share.id, groupId });
-      toast.success(t("groups.access.saved"));
-      await reload();
-      return true;
-    } catch (error) {
-      console.error("Failed to save share group:", error);
-      toast.error(t("groups.access.error"));
-      return false;
     }
   };
 
@@ -88,15 +60,9 @@ export function useShareDetailActions(reload: () => Promise<void>) {
   };
 
   return {
-    shareForViewLimit,
-    setShareForViewLimit,
-    shareForGroup,
-    setShareForGroup,
-    saveGroup,
     itemToRemove,
     setItemToRemove,
     removePassword,
-    saveViewLimit,
     saveNotifications,
     confirmRemoveItem,
   };

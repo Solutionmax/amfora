@@ -1,4 +1,5 @@
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
+const MS_PER_MINUTE = 60 * 1000;
+const MS_PER_DAY = 24 * 60 * MS_PER_MINUTE;
 const pad = (n: number) => String(n).padStart(2, "0");
 
 /** Value for an <input type="datetime-local"> in the viewer's own time zone. */
@@ -28,15 +29,22 @@ export function maxExpiryValue(maxDays: number, now: Date): string | undefined {
   return maxDays > 0 ? toInputValue(aheadBy(maxDays, now)) : undefined;
 }
 
+/** The earliest end date the date picker offers: the next minute, the current one is already going. */
+export function minExpiryValue(now: Date): string {
+  return toInputValue(new Date(now.getTime() + MS_PER_MINUTE));
+}
+
 /** Why an end date is not accepted, or null. A date the link already has (`unchanged`) always is. */
 export function expiryProblem(input: {
   value: string;
   maxDays: number;
   now: Date;
   unchanged?: string;
-}): "required" | "tooLong" | null {
+}): "required" | "tooLong" | "past" | null {
   const { value, maxDays, now, unchanged } = input;
-  if (maxDays <= 0 || value === unchanged) return null;
+  if (value === unchanged) return null;
+  if (value && value < minExpiryValue(now)) return "past";
+  if (maxDays <= 0) return null;
   if (!value) return "required";
 
   const latest = maxExpiryValue(maxDays, now) as string;

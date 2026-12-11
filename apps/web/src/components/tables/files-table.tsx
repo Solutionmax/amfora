@@ -1,18 +1,19 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { IconDownload, IconShare } from "@tabler/icons-react";
 import { useTranslations } from "next-intl";
 
+import { DataRow, DataTable, DataTableHead, HeadCell, RowActions } from "@/components/calm/data-table";
+import { SelectionRow } from "@/components/calm/selection-row";
 import { FileTypeIcon, FolderIcon } from "@/components/files/file-type-icon";
 import { fileMenuEntries, folderMenuEntries, ItemMenu } from "@/components/files/item-menu";
 import { isScanBlocked, ScanLine, type ScanStatus } from "@/components/files/scan-status";
-import { SelectionBar } from "@/components/files/selection-bar";
+import { fileSelectionActions, selectedBytes } from "@/components/files/selection-actions";
 import { useAddedLabel } from "@/components/files/use-added-label";
 import { useItemSelection } from "@/components/files/use-item-selection";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useDragDrop } from "@/hooks/use-drag-drop";
 import { cn } from "@/lib/utils";
 import { formatFileSize } from "@/utils/format-file-size";
@@ -49,14 +50,17 @@ interface Folder {
   };
 }
 
+/** A share as the Shared column needs it. */
+export interface ItemShare {
+  id: string;
+  name: string | null;
+}
+
 interface FilesTableProps {
   files: File[];
   folders?: Folder[];
   onPreview?: (file: File) => void;
   onRename?: (file: File) => void;
-  /** Kept for callers; names and descriptions are edited in the edit dialog. */
-  onUpdateName?: (fileId: string, newName: string) => void;
-  onUpdateDescription?: (fileId: string, newDescription: string) => void;
   onDownload: (objectName: string, fileName: string) => void;
   onShare?: (file: File) => void;
   onDelete?: (file: File) => void;
@@ -72,27 +76,80 @@ interface FilesTableProps {
   onDownloadFolder?: (folderId: string, folderName: string) => Promise<void>;
   onMoveFolder?: (folder: Folder) => void;
   onMoveFile?: (file: File) => void;
-  onUpdateFolderName?: (folderId: string, newName: string) => void;
-  onUpdateFolderDescription?: (folderId: string, newDescription: string) => void;
   /** Enables dragging rows onto folder rows. */
   onImmediateUpdate?: (itemId: string, itemType: "file" | "folder", newParentId: string | null) => void;
   onRefresh?: () => Promise<void>;
-  showBulkActions?: boolean;
-  isShareMode?: boolean;
+  /** The shares each file or folder is in, for the Shared column. */
+  sharesByItem?: Map<string, ItemShare[]>;
+  /** The file open in the side panel: its row stays marked. */
+  openFileId?: string | null;
+  /** The side panel takes room: the Added column steps aside. */
+  isCompact?: boolean;
 }
 
-/** Row actions: hidden until hover or focus on desktop, always there on touch. */
-const ROW_ACTIONS =
-  "flex items-center justify-end gap-0.5 sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 sm:has-[[aria-expanded=true]]:opacity-100";
+/**
+ * Phone: name and menu. Small: tick, name, size, actions. Large: also Added and Shared;
+ * with the side panel open Added steps aside.
+ */
+// Fixed tracks: every row is its own grid, so only fixed widths keep the columns in line.
+const COLUMNS =
+  "[--file-cols:20px_minmax(0,1fr)_36px] sm:[--file-cols:20px_minmax(0,1fr)_84px_104px] lg:[--file-cols:20px_minmax(0,1fr)_84px_116px_190px_104px]";
+const COLUMNS_COMPACT =
+  "[--file-cols:20px_minmax(0,1fr)_36px] sm:[--file-cols:20px_minmax(0,1fr)_84px_104px] lg:[--file-cols:20px_minmax(0,1fr)_76px_160px_104px]";
 
-const NAME_BUTTON =
-  "block max-w-full cursor-pointer truncate text-left font-semibold outline-none hover:text-primary focus-visible:text-primary";
-
-function isFromControl(target: EventTarget) {
-  return !!(target as HTMLElement).closest("button, a, input, [role='checkbox'], [role='menuitem']");
+function sharedLabel(shares: ItemShare[] | undefined, t: ReturnType<typeof useTranslations>): string | null {
+  if (!shares || shares.length === 0) return null;
+  if (shares.length === 1) return shares[0].name || t("untitledShare");
+  return t("inShares", { count: shares.length });
 }
 
-/** Hairline file table: checkbox, grey type icon, name with muted meta, size, added, downloads, row actions. */
+/** "Brand kit for agencies" for one share, "In 2 shares" for more. */
+function SharedCell({ shares }: { shares: ItemShare[] | undefined }) {
+  const t = useTranslations("files.calm");
+  const label = sharedLabel(shares, t);
+  return (
+    <span role="cell" className={"row-cell hidden min-w-0 items-center gap-2 text-[13px] text-ink-2 lg:flex"}>
+      {label && (
+        <>
+          <IconShare aria-hidden="true" className="size-[13px] shrink-0 text-ink-icon" stroke={1.8} />
+          <span className="truncate">{label}</span>
+        </>
+      )}
+    </span>
+  );
+}
+
+function NameBlock({
+  icon,
+  title,
+  sub,
+  phoneSub,
+  extra,
+}: {
+  icon: ReactNode;
+  title: string;
+  sub?: ReactNode;
+  phoneSub: ReactNode;
+  extra?: ReactNode;
+}) {
+  return (
+    <span role="cell" className="flex min-w-0 items-center gap-3.5">
+      <span aria-hidden="true" className="grid shrink-0 place-items-center text-ink-icon">
+        {icon}
+      </span>
+      <span className="min-w-0">
+        <b className="row-title block truncate text-[14.5px] font-semibold" title={title}>
+          {title}
+        </b>
+        {sub && <small className="block truncate text-[12.5px] text-ink-3 max-sm:hidden">{sub}</small>}
+        <small className="block truncate text-[12.5px] text-ink-3 sm:hidden">{phoneSub}</small>
+        {extra}
+      </span>
+    </span>
+  );
+}
+
+/** The file list: tick, grey type icon, name with a quiet line, size, added, shared, and the row actions. */
 export function FilesTable({
   files,
   folders = [],
@@ -115,13 +172,14 @@ export function FilesTable({
   onMoveFile,
   onImmediateUpdate,
   onRefresh,
-  showBulkActions = true,
-  isShareMode = false,
+  sharesByItem,
+  openFileId,
+  isCompact = false,
 }: FilesTableProps) {
   const t = useTranslations();
   const added = useAddedLabel();
   const selection = useItemSelection(files, folders, setClearSelectionCallback);
-  const canDrag = !isShareMode && !!onImmediateUpdate;
+  const canDrag = !!onImmediateUpdate;
 
   const dnd = useDragDrop({
     onRefresh,
@@ -133,12 +191,15 @@ export function FilesTable({
   });
   const draggedIds = useMemo(() => new Set(dnd.draggedItems.map((item) => item.id)), [dnd.draggedItems]);
 
-  const fileHandlers = isShareMode
-    ? { onDownload }
-    : { onPreview, onRename, onMoveFile, onDownload, onShare, onDelete };
-  const folderHandlers = isShareMode
-    ? { onNavigateToFolder, onDownloadFolder }
-    : { onNavigateToFolder, onRenameFolder, onMoveFolder, onDownloadFolder, onShareFolder, onDeleteFolder };
+  const fileHandlers = { onPreview, onRename, onMoveFile, onDownload, onShare, onDelete };
+  const folderHandlers = {
+    onNavigateToFolder,
+    onRenameFolder,
+    onMoveFolder,
+    onDownloadFolder,
+    onShareFolder,
+    onDeleteFolder,
+  };
 
   const bulk = (action?: (files: File[], folders: Folder[]) => void, opts: { skipBlocked?: boolean } = {}) =>
     action
@@ -153,204 +214,178 @@ export function FilesTable({
 
   const itemsMeta = (folder: Folder) =>
     t("files.calm.folderItems", { count: (folder._count?.files ?? 0) + (folder._count?.children ?? 0) });
+  const phoneLine = (...parts: (string | null)[]) => parts.filter(Boolean).join(" · ");
+  const inShares = (id: string) => {
+    const count = sharesByItem?.get(id)?.length ?? 0;
+    return count > 0 ? t("files.calm.inSharesShort", { count }) : null;
+  };
 
   return (
-    <>
-      <Table aria-label={t("filesTable.ariaLabel")} className="table-fixed">
-        <TableHeader className="max-sm:hidden">
-          <TableRow className="hover:bg-transparent">
-            {showBulkActions && (
-              <TableHead className="w-10 pl-3 pr-0">
-                <Checkbox
-                  checked={selection.isAllSelected}
-                  onCheckedChange={(checked) => selection.selectAll(checked === true)}
-                  aria-label={t("filesTable.selectAll")}
-                />
-              </TableHead>
-            )}
-            <TableHead>{t("files.calm.columns.name")}</TableHead>
-            <TableHead className="w-[100px]">{t("files.calm.columns.size")}</TableHead>
-            <TableHead className="hidden w-[130px] md:table-cell">{t("files.calm.columns.added")}</TableHead>
-            <TableHead className="hidden w-[120px] lg:table-cell">{t("files.calm.columns.downloads")}</TableHead>
-            <TableHead className="w-[112px]">
-              <span className="sr-only">{t("filesTable.columns.actions")}</span>
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {folders.map((folder) => {
-            const isSelected = selection.selectedFolders.has(folder.id);
-            const target = { id: folder.id, type: "folder" as const, name: folder.name };
-            const isDropTarget = dnd.dragOverTarget?.id === folder.id && !draggedIds.has(folder.id);
-            const size = folder.totalSize ? formatFileSize(Number(folder.totalSize)) : "—";
-
-            return (
-              <TableRow
-                key={folder.id}
-                data-state={isSelected ? "selected" : undefined}
-                className={cn(
-                  "group cursor-pointer",
-                  isDropTarget && "bg-primary-soft",
-                  draggedIds.has(folder.id) && "opacity-50"
-                )}
-                onClick={(e) => !isFromControl(e.target) && onNavigateToFolder?.(folder.id)}
-                draggable={canDrag}
-                onDragStart={canDrag ? (e) => dnd.handleDragStart(e, target) : undefined}
-                onDragEnd={canDrag ? dnd.handleDragEnd : undefined}
-                onDragOver={canDrag ? (e) => dnd.handleDragOver(e, target) : undefined}
-                onDragLeave={canDrag ? dnd.handleDragLeave : undefined}
-                onDrop={canDrag ? (e) => dnd.handleDrop(e, target) : undefined}
-              >
-                {showBulkActions && (
-                  <TableCell className="pl-3 pr-0 max-sm:hidden">
-                    <Checkbox
-                      checked={isSelected}
-                      onCheckedChange={(checked) => selection.toggleFolder(folder.id, checked === true)}
-                      aria-label={t("files.calm.selectItem", { name: folder.name })}
-                    />
-                  </TableCell>
-                )}
-                <TableCell className="max-sm:pl-1">
-                  <div className="flex min-w-0 items-center gap-3.5">
-                    <FolderIcon />
-                    <div className="min-w-0">
-                      <button
-                        type="button"
-                        className={NAME_BUTTON}
-                        onClick={() => onNavigateToFolder?.(folder.id)}
-                        title={folder.name}
-                      >
-                        {folder.name}
-                      </button>
-                      <p className="truncate text-[12.5px] text-ink-3 max-sm:hidden">
-                        {folder.description || itemsMeta(folder)}
-                      </p>
-                      <p className="truncate text-[12.5px] text-ink-3 sm:hidden">
-                        {itemsMeta(folder)} · {size}
-                      </p>
-                    </div>
-                  </div>
-                </TableCell>
-                <TableCell className="text-[13px] text-ink-2 max-sm:hidden">{size}</TableCell>
-                <TableCell className="hidden text-[13px] text-ink-3 md:table-cell">{added(folder.createdAt)}</TableCell>
-                <TableCell className="hidden text-[13px] text-ink-3 lg:table-cell">—</TableCell>
-                <TableCell className="w-[112px] pr-2 max-sm:w-12 max-sm:px-0">
-                  <div className={ROW_ACTIONS}>
-                    <ItemMenu
-                      entries={folderMenuEntries(folder, folderHandlers, t)}
-                      label={t("files.calm.moreActions", { name: folder.name })}
-                    />
-                  </div>
-                </TableCell>
-              </TableRow>
-            );
+    <DataTable
+      columns="var(--file-cols)"
+      label={t("filesTable.ariaLabel")}
+      className={isCompact ? COLUMNS_COMPACT : COLUMNS}
+    >
+      {selection.count > 0 ? (
+        <SelectionRow
+          count={selection.count}
+          total={files.length + folders.length}
+          meta={formatFileSize(selectedBytes(selection.selected.files, selection.selected.folders))}
+          onToggleAll={selection.selectAll}
+          onClear={selection.clear}
+          actions={fileSelectionActions(t, {
+            onShare: bulk(onBulkShare, { skipBlocked: true }),
+            onDownload: bulk(onBulkDownload, { skipBlocked: true }),
+            onMove: bulk(onBulkMove),
+            onDelete: bulk(onBulkDelete),
           })}
+        />
+      ) : (
+        <DataTableHead className="max-sm:hidden">
+          <HeadCell sr>
+            <Checkbox
+              checked={false}
+              onCheckedChange={(checked) => selection.selectAll(checked === true)}
+              aria-label={t("filesTable.selectAll")}
+            />
+          </HeadCell>
+          <HeadCell>{t("files.calm.columns.name")}</HeadCell>
+          <HeadCell>{t("files.calm.columns.size")}</HeadCell>
+          <HeadCell className={isCompact ? "hidden" : "max-lg:hidden"}>{t("files.calm.columns.added")}</HeadCell>
+          <HeadCell className="max-lg:hidden">{t("files.calm.columns.shared")}</HeadCell>
+          <HeadCell sr>{t("filesTable.columns.actions")}</HeadCell>
+        </DataTableHead>
+      )}
 
-          {files.map((file) => {
-            const isSelected = selection.selectedFiles.has(file.id);
-            const item = { id: file.id, type: "file" as const, name: file.name };
-            const size = formatFileSize(Number(file.size));
-            const isBlocked = isScanBlocked(file);
+      {folders.map((folder) => {
+        const isSelected = selection.selectedFolders.has(folder.id);
+        const target = { id: folder.id, type: "folder" as const, name: folder.name };
+        const isDropTarget = dnd.dragOverTarget?.id === folder.id && !draggedIds.has(folder.id);
+        const size = folder.totalSize ? formatFileSize(Number(folder.totalSize)) : "-";
 
-            return (
-              <TableRow
-                key={file.id}
-                data-state={isSelected ? "selected" : undefined}
-                className={cn(
-                  "group",
-                  onPreview && !isBlocked && "cursor-pointer",
-                  draggedIds.has(file.id) && "opacity-50"
-                )}
-                onClick={(e) => !isBlocked && !isFromControl(e.target) && onPreview?.(file)}
-                draggable={canDrag}
-                onDragStart={canDrag ? (e) => dnd.handleDragStart(e, item) : undefined}
-                onDragEnd={canDrag ? dnd.handleDragEnd : undefined}
-              >
-                {showBulkActions && (
-                  <TableCell className="pl-3 pr-0 max-sm:hidden">
-                    <Checkbox
-                      checked={isSelected}
-                      onCheckedChange={(checked) => selection.toggleFile(file.id, checked === true)}
-                      aria-label={t("filesTable.selectFile", { fileName: file.name })}
-                    />
-                  </TableCell>
-                )}
-                <TableCell className="max-sm:pl-1">
-                  <div className="flex min-w-0 items-center gap-3.5">
-                    <FileTypeIcon name={file.name} />
-                    <div className="min-w-0">
-                      {onPreview && !isBlocked ? (
-                        <button type="button" className={NAME_BUTTON} onClick={() => onPreview(file)} title={file.name}>
-                          {file.name}
-                        </button>
-                      ) : (
-                        <p className="truncate font-semibold" title={file.name}>
-                          {file.name}
-                        </p>
-                      )}
-                      {file.description && (
-                        <p className="truncate text-[12.5px] text-ink-3 max-sm:hidden" title={file.description}>
-                          {file.description}
-                        </p>
-                      )}
-                      <p className="truncate text-[12.5px] text-ink-3 sm:hidden">
-                        {size} · {added(file.createdAt)}
-                      </p>
-                      <ScanLine file={file} />
-                    </div>
-                  </div>
-                </TableCell>
-                <TableCell className="text-[13px] text-ink-2 max-sm:hidden">{size}</TableCell>
-                <TableCell className="hidden text-[13px] text-ink-3 md:table-cell">{added(file.createdAt)}</TableCell>
-                <TableCell className="hidden text-[13px] text-ink-3 lg:table-cell">
-                  {file.downloads ? t("files.calm.downloadsCount", { count: file.downloads }) : "—"}
-                </TableCell>
-                <TableCell className="w-[112px] pr-2 max-sm:w-12 max-sm:px-0">
-                  <div className={ROW_ACTIONS}>
-                    {!isBlocked && (
+        return (
+          <DataRow
+            key={folder.id}
+            selected={isSelected}
+            onOpen={() => onNavigateToFolder?.(folder.id)}
+            openLabel={folder.name}
+            className={cn(isDropTarget && "bg-primary-soft", draggedIds.has(folder.id) && "opacity-50")}
+            draggable={canDrag}
+            onDragStart={canDrag ? (e) => dnd.handleDragStart(e, target) : undefined}
+            onDragEnd={canDrag ? dnd.handleDragEnd : undefined}
+            onDragOver={canDrag ? (e) => dnd.handleDragOver(e, target) : undefined}
+            onDragLeave={canDrag ? dnd.handleDragLeave : undefined}
+            onDrop={canDrag ? (e) => dnd.handleDrop(e, target) : undefined}
+          >
+            <span role="cell">
+              <Checkbox
+                checked={isSelected}
+                onCheckedChange={(checked) => selection.toggleFolder(folder.id, checked === true)}
+                aria-label={t("files.calm.selectItem", { name: folder.name })}
+              />
+            </span>
+            <NameBlock
+              icon={<FolderIcon />}
+              title={folder.name}
+              sub={folder.description || itemsMeta(folder)}
+              phoneSub={phoneLine(itemsMeta(folder), size, inShares(folder.id))}
+            />
+            <span role="cell" className="row-cell truncate text-[13px] tabular-nums text-ink-2 max-sm:hidden">
+              {size}
+            </span>
+            <span
+              role="cell"
+              className={cn("row-cell truncate text-[13px] text-ink-3", isCompact ? "hidden" : "max-lg:hidden")}
+            >
+              {added(folder.createdAt)}
+            </span>
+            <SharedCell shares={sharesByItem?.get(folder.id)} />
+            <RowActions>
+              <ItemMenu
+                entries={folderMenuEntries(folder, folderHandlers, t)}
+                label={t("files.calm.moreActions", { name: folder.name })}
+              />
+            </RowActions>
+          </DataRow>
+        );
+      })}
+
+      {files.map((file) => {
+        const isSelected = selection.selectedFiles.has(file.id);
+        const item = { id: file.id, type: "file" as const, name: file.name };
+        const size = formatFileSize(Number(file.size));
+        const isBlocked = isScanBlocked(file);
+
+        return (
+          <DataRow
+            key={file.id}
+            selected={isSelected}
+            active={openFileId === file.id}
+            onOpen={onPreview && !isBlocked ? () => onPreview(file) : undefined}
+            openLabel={file.name}
+            className={cn(draggedIds.has(file.id) && "opacity-50")}
+            draggable={canDrag}
+            onDragStart={canDrag ? (e) => dnd.handleDragStart(e, item) : undefined}
+            onDragEnd={canDrag ? dnd.handleDragEnd : undefined}
+          >
+            <span role="cell">
+              <Checkbox
+                checked={isSelected}
+                onCheckedChange={(checked) => selection.toggleFile(file.id, checked === true)}
+                aria-label={t("filesTable.selectFile", { fileName: file.name })}
+              />
+            </span>
+            <NameBlock
+              icon={<FileTypeIcon name={file.name} />}
+              title={file.name}
+              sub={file.description}
+              phoneSub={phoneLine(size, added(file.createdAt), inShares(file.id))}
+              extra={<ScanLine file={file} />}
+            />
+            <span role="cell" className="row-cell truncate text-[13px] tabular-nums text-ink-2 max-sm:hidden">
+              {size}
+            </span>
+            <span
+              role="cell"
+              className={cn("row-cell truncate text-[13px] text-ink-3", isCompact ? "hidden" : "max-lg:hidden")}
+            >
+              {added(file.createdAt)}
+            </span>
+            <SharedCell shares={sharesByItem?.get(file.id)} />
+            <RowActions
+              reveal={
+                !isBlocked && (
+                  <span className="flex gap-0.5 max-sm:hidden">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label={t("files.calm.downloadItem", { name: file.name })}
+                      onClick={() => onDownload(file.objectName, file.name)}
+                    >
+                      <IconDownload />
+                    </Button>
+                    {onShare && (
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="max-sm:hidden"
-                        aria-label={t("files.calm.downloadItem", { name: file.name })}
-                        onClick={() => onDownload(file.objectName, file.name)}
-                      >
-                        <IconDownload />
-                      </Button>
-                    )}
-                    {!isBlocked && !isShareMode && onShare && (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="max-sm:hidden"
                         aria-label={t("files.calm.shareItem", { name: file.name })}
                         onClick={() => onShare(file)}
                       >
                         <IconShare />
                       </Button>
                     )}
-                    <ItemMenu
-                      entries={fileMenuEntries(file, fileHandlers, t)}
-                      label={t("files.calm.moreActions", { name: file.name })}
-                    />
-                  </div>
-                </TableCell>
-              </TableRow>
-            );
-          })}
-        </TableBody>
-      </Table>
-
-      {showBulkActions && (
-        <SelectionBar
-          count={selection.count}
-          onShare={isShareMode ? undefined : bulk(onBulkShare, { skipBlocked: true })}
-          onDownload={bulk(onBulkDownload, { skipBlocked: true })}
-          onMove={isShareMode ? undefined : bulk(onBulkMove)}
-          onDelete={isShareMode ? undefined : bulk(onBulkDelete)}
-          onClear={selection.clear}
-        />
-      )}
-    </>
+                  </span>
+                )
+              }
+            >
+              <ItemMenu
+                entries={fileMenuEntries(file, fileHandlers, t)}
+                label={t("files.calm.moreActions", { name: file.name })}
+              />
+            </RowActions>
+          </DataRow>
+        );
+      })}
+    </DataTable>
   );
 }

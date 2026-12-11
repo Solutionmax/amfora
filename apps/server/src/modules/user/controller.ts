@@ -1,6 +1,6 @@
 import { FastifyReply, FastifyRequest } from "fastify";
 
-import { env } from "../../env";
+import { isSecureSite } from "../../env";
 import { prisma } from "../../shared/prisma";
 import { actorOf, recordRequestActivity } from "../activity/activity";
 import { issueSession, SessionClaims } from "../auth/session";
@@ -61,8 +61,8 @@ export class UserController {
         reply.setCookie("token", await issueSession(request, id, updatedUser.sessionVersion, claims.viaProvider), {
           httpOnly: true,
           path: "/",
-          sameSite: env.SECURE_SITE === "true" ? "lax" : "strict",
-          secure: env.SECURE_SITE === "true",
+          sameSite: isSecureSite() ? "lax" : "strict",
+          secure: isSecureSite(),
         });
       }
       return reply.send(updatedUser);
@@ -141,8 +141,8 @@ export class UserController {
         reply.setCookie("token", await issueSession(request, id, updatedUser.sessionVersion, claims.viaProvider), {
           httpOnly: true,
           path: "/",
-          sameSite: env.SECURE_SITE === "true" ? "lax" : "strict",
-          secure: env.SECURE_SITE === "true",
+          sameSite: isSecureSite() ? "lax" : "strict",
+          secure: isSecureSite(),
         });
       }
       return reply.send(updatedUser);

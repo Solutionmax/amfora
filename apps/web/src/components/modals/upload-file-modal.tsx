@@ -104,7 +104,7 @@ export function UploadFileModal({
             errorMessage = t(`uploadFile.${errorData.code}`, { maxsizemb: errorData.details || "0" });
           } else if (errorData.code === "insufficientStorage") {
             errorMessage = t(`uploadFile.${errorData.code}`, { availablespace: errorData.details || "0" });
-          } else if (errorData.code) {
+          } else if (errorData.code && t.has(`uploadFile.${errorData.code}`)) {
             errorMessage = t(`uploadFile.${errorData.code}`);
           }
 

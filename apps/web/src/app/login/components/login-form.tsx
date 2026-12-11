@@ -9,9 +9,8 @@ import { FormError, PublicCardFoot, PublicFormSkeleton } from "@/components/auth
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/form-section";
 import { Input } from "@/components/ui/input";
-import { getEnabledProviders } from "@/http/endpoints";
 import { createLoginSchema, type LoginFormValues } from "../schemas/schema";
-import { MultiProviderButtons } from "./multi-provider-buttons";
+import { enabledProviders, MultiProviderButtons } from "./multi-provider-buttons";
 
 interface PasswordLoginFormProps {
   error?: string;
@@ -124,7 +123,7 @@ export function LoginForm({
   useEffect(() => {
     const checkProviders = async () => {
       try {
-        const response = await getEnabledProviders();
+        const response = await enabledProviders.get();
         const data = response.data as any;
         setHasEnabledProviders(data.success && data.data && data.data.length > 0);
       } catch (error) {

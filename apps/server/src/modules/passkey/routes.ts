@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 
 import { credentialRateLimit } from "../../config/rate-limit.config";
-import { env } from "../../env";
+import { isSecureSite } from "../../env";
 import { prisma } from "../../shared/prisma";
 import { actorOf, recordRequestActivity, recordVisitorActivity } from "../activity/activity";
 import { countFailure } from "../auth/login-attempts";
@@ -165,7 +165,7 @@ export async function passkeyRoutes(app: FastifyInstance) {
           httpOnly: true,
           path: "/",
           sameSite: "strict",
-          secure: env.SECURE_SITE === "true",
+          secure: isSecureSite(),
           maxAge: 300,
         });
         return { success: true };
@@ -206,8 +206,8 @@ export async function passkeyRoutes(app: FastifyInstance) {
         reply.setCookie("token", token, {
           httpOnly: true,
           path: "/",
-          secure: env.SECURE_SITE === "true",
-          sameSite: env.SECURE_SITE === "true" ? "lax" : "strict",
+          secure: isSecureSite(),
+          sameSite: isSecureSite() ? "lax" : "strict",
         });
         await recordRequestActivity(request, {
           action: "account.signed_in",

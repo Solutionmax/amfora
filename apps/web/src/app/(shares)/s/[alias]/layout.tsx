@@ -62,6 +62,8 @@ export async function generateMetadata({ params }: { params: Promise<{ alias: st
   return {
     title,
     description,
+    // A link is for the people it is sent to, never for search engines.
+    robots: { index: false, follow: false },
     openGraph: {
       title,
       description,

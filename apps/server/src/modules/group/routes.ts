@@ -6,6 +6,7 @@ import { GroupController } from "./controller";
 import {
   AddMemberSchema,
   CreateGroupSchema,
+  GroupDetailSchema,
   GroupMemberParamsSchema,
   GroupParamsSchema,
   GroupResponseSchema,
@@ -40,6 +41,21 @@ export async function groupRoutes(app: FastifyInstance) {
       },
     },
     controller.list.bind(controller)
+  );
+
+  app.get(
+    "/groups/:id",
+    {
+      preValidation: adminOnly,
+      schema: {
+        tags: ["Group"],
+        operationId: "getGroup",
+        summary: "One group with its members' storage and the shares made for it (administrators)",
+        params: GroupParamsSchema,
+        response: { 200: z.object({ group: GroupDetailSchema }), 404: errorBody },
+      },
+    },
+    controller.detail.bind(controller)
   );
 
   app.post(

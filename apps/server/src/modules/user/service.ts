@@ -4,6 +4,7 @@ import { prisma } from "../../shared/prisma";
 import { BLOCKED_MESSAGE, countFailure, isBlocked } from "../auth/login-attempts";
 import { secretHash, SessionClaims } from "../auth/session";
 import { queueDeletion, queueReceiveDeletion, sweepStorageCleanup } from "../storage/cleanup";
+import { userListExtras } from "./admin-view";
 import { RegisterUserInput, UserResponseSchema } from "./dto";
 import { IUserRepository, PrismaUserRepository } from "./repository";
 
@@ -55,7 +56,12 @@ export class UserService {
 
   async listUsers() {
     const users = await this.userRepository.listUsers();
-    return users.map((user) => ({ ...UserResponseSchema.parse(user), twoFactorEnabled: user.twoFactorEnabled }));
+    const extras = await userListExtras(users);
+    return users.map((user) => ({
+      ...UserResponseSchema.parse(user),
+      twoFactorEnabled: user.twoFactorEnabled,
+      ...extras.get(user.id)!,
+    }));
   }
 
   async getUserById(id: string) {

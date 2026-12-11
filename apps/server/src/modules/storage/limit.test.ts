@@ -102,7 +102,7 @@ test("the storage figures of a member use the own limit", async () => {
   assert.equal(usage.json().limitBytes, 5 * MB);
   const { StorageService } = await import("./service");
   const space = await new StorageService().getDiskSpace("alice", false);
-  assert.equal(space.diskSizeGB, 0);
+  assert.ok(Math.abs(space.diskSizeGB - 5 / 1024) < 1e-9, "5 MB, not rounded away to 0 GB");
   assert.equal(space.uploadAllowed, true);
   const bob = await app.inject({ method: "GET", url: "/storage/usage", cookies: await session("bob") });
   assert.equal(bob.json().limitBytes, 100 * MB);

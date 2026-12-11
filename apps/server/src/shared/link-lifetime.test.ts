@@ -48,6 +48,21 @@ test("a changed end date is checked, also on a link that runs longer already", (
   assert.deepEqual(check(inDays(20), 30, inDays(90)), { ok: true });
 });
 
+test("an end date in the past is refused, with or without a maximum", () => {
+  for (const maxDays of [0, 30]) {
+    const result = check(inDays(-1), maxDays);
+    assert.equal(result.ok, false, String(maxDays));
+    assert.match(result.ok ? "" : result.reason, /past/);
+    assert.equal(check(now, maxDays).ok, false, "the very moment counts as past");
+  }
+  assert.equal(check(inDays(-1), 0, inDays(10)).ok, false, "also when a link changes its end date");
+});
+
+test("a past end date the link already has stays allowed, so an ended link can be renamed", () => {
+  assert.deepEqual(check(inDays(-1), 0, inDays(-1)), { ok: true });
+  assert.deepEqual(check(inDays(-1), 30, inDays(-1)), { ok: true });
+});
+
 test("a default longer than the maximum is refused in the settings, other values are fine", () => {
   assert.match(lifetimeSettingsError({ defaultDays: 31, maxDays: 30 }) ?? "", /30/);
   assert.equal(lifetimeSettingsError({ defaultDays: 30, maxDays: 30 }), null);

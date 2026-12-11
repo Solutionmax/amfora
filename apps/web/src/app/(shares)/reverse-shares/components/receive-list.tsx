@@ -1,21 +1,24 @@
 "use client";
 
-import { IconInbox, IconPlus, IconSearch } from "@tabler/icons-react";
+import { IconInbox } from "@tabler/icons-react";
 import { useTranslations } from "next-intl";
 
-import { LinkTags } from "@/components/general/share-tags";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { FilterTabs } from "@/components/calm/filter-tabs";
+import { ListRow } from "@/components/calm/list-row";
+import { SearchField } from "@/components/calm/search-field";
+import { linkStatus } from "@/components/general/share-tags";
 import { Skeleton } from "@/components/ui/skeleton";
-import { SplitListHeader, SplitListItem } from "@/components/ui/split-view";
-import { cn } from "@/lib/utils";
-import type { ReverseShare } from "../hooks/use-reverse-shares";
-import { RECEIVE_FILTERS, receivedCount, type ReceiveFilter } from "../lib/receive-format";
-import { LoadError, NoReceiveLinks } from "./receive-states";
+import { reverseShareUrl, type ReverseShare } from "../hooks/use-reverse-shares";
+import { matchesFilter, RECEIVE_FILTERS, type ReceiveFilter } from "../lib/receive-format";
+import { useReceiveState } from "./receive-detail";
+import { LoadError } from "./receive-states";
+
+/** More links than this and a search field shows up above them. */
+const SEARCH_FROM = 8;
 
 interface ReceiveListProps {
+  all: ReverseShare[];
   items: ReverseShare[];
-  total: number;
   selectedId: string | null;
   isLoading: boolean;
   error: string | null;
@@ -24,31 +27,13 @@ interface ReceiveListProps {
   onFilterChange: (filter: ReceiveFilter) => void;
   onSearchChange: (value: string) => void;
   onSelect: (id: string) => void;
-  onCreate: () => void;
   onRetry: () => void;
 }
 
-function ListSkeleton() {
-  return (
-    <div aria-hidden="true">
-      {[0, 1, 2].map((row) => (
-        <div key={row} className="flex items-center gap-3 px-3 py-[13px]">
-          <Skeleton className="size-[17px] rounded" />
-          <div className="flex-1 space-y-2">
-            <Skeleton className="h-3.5 w-2/3" />
-            <Skeleton className="h-4 w-1/2 rounded-full" />
-          </div>
-          <Skeleton className="h-3 w-8" />
-        </div>
-      ))}
-    </div>
-  );
-}
-
-/** Left column: title, New, text filters, search and the links. */
+/** The narrow column: All, Active, Inactive, and the links with how many files came in. */
 export function ReceiveList({
+  all,
   items,
-  total,
   selectedId,
   isLoading,
   error,
@@ -57,82 +42,68 @@ export function ReceiveList({
   onFilterChange,
   onSearchChange,
   onSelect,
-  onCreate,
   onRetry,
 }: ReceiveListProps) {
   const t = useTranslations();
-  const isEmpty = !isLoading && !error && total === 0;
+  const state = useReceiveState();
+
+  const sub = (item: ReverseShare) => {
+    const url = reverseShareUrl(item);
+    const isOpen = linkStatus({ expiration: item.expiration, isActive: item.isActive }) === "neverExpires";
+    if (isOpen && url) return <span className="font-mono text-[12px]">{url.replace(/^https?:\/\//, "")}</span>;
+    return state(item);
+  };
 
   return (
     <>
-      <SplitListHeader
-        title={t("reverseShares.pageTitle")}
-        action={
-          <Button onClick={onCreate}>
-            <IconPlus />
-            {t("reverseShares.calm.new")}
-          </Button>
-        }
+      <FilterTabs
+        className="mb-3"
+        label={t("reverseShares.calm.filterLabel")}
+        value={filter}
+        onChange={onFilterChange}
+        tabs={RECEIVE_FILTERS.map((option) => ({
+          id: option,
+          label: t(`reverseShares.calm.filters.${option}`),
+          count: isLoading ? undefined : all.filter((item) => matchesFilter(item, option)).length,
+        }))}
       />
-
-      <div
-        role="group"
-        aria-label={t("reverseShares.calm.filterLabel")}
-        className="flex gap-5 border-b border-line px-[22px] text-[13px]"
-      >
-        {RECEIVE_FILTERS.map((option) => (
-          <button
-            key={option}
-            type="button"
-            aria-pressed={filter === option}
-            onClick={() => onFilterChange(option)}
-            className={cn(
-              "-mb-px border-b-2 py-2.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/35",
-              filter === option
-                ? "border-ink font-semibold text-ink"
-                : "border-transparent font-medium text-ink-3 hover:text-ink"
-            )}
-          >
-            {t(`reverseShares.calm.filters.${option}`)}
-          </button>
-        ))}
-      </div>
-
-      <div className="relative mx-4 mb-1 mt-3">
-        <IconSearch className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-icon" />
-        <Input
-          type="search"
+      {all.length > SEARCH_FROM && (
+        <SearchField
+          className="mb-2"
           value={search}
-          onChange={(event) => onSearchChange(event.target.value)}
-          placeholder={t("common.search")}
-          aria-label={t("reverseShares.search.placeholder")}
-          className="h-9 pl-9"
+          onChange={onSearchChange}
+          placeholder={t("reverseShares.search.placeholder")}
         />
-      </div>
-
-      <div className="flex-1 overflow-y-auto px-2.5 pb-5 pt-1.5">
-        {isLoading ? (
-          <ListSkeleton />
-        ) : error ? (
-          <LoadError message={error} onRetry={onRetry} className="px-3" />
-        ) : isEmpty ? (
-          <NoReceiveLinks onCreate={onCreate} className="lg:hidden" />
-        ) : items.length === 0 ? (
-          <p className="px-3 py-6 text-[13px] text-ink-3">{t("reverseShares.calm.noMatches")}</p>
-        ) : (
-          items.map((item) => (
-            <SplitListItem
+      )}
+      {isLoading ? (
+        <div aria-hidden="true" className="grid gap-4 pt-3">
+          {[0, 1, 2].map((row) => (
+            <Skeleton key={row} className="h-9 w-full" />
+          ))}
+        </div>
+      ) : error ? (
+        <LoadError message={error} onRetry={onRetry} />
+      ) : items.length === 0 ? (
+        <p className="py-6 text-[13px] text-ink-3">{t("reverseShares.calm.noMatches")}</p>
+      ) : (
+        <nav aria-label={t("reverseShares.pageTitle")} className="[&>*:first-child]:before:hidden">
+          {items.map((item) => (
+            <ListRow
               key={item.id}
-              icon={<IconInbox stroke={1.8} />}
+              icon={<IconInbox />}
               title={item.name || t("reverseShares.card.untitled")}
-              meta={<LinkTags expiration={item.expiration} isActive={item.isActive} hasPassword={item.hasPassword} />}
-              aside={t("reverseShares.calm.inCount", { count: receivedCount(item) })}
+              sub={sub(item)}
+              end={
+                <span className="text-[13px] tabular-nums text-ink-2">
+                  {t("reverseShares.calm.inCount", { count: item.files?.length ?? 0 })}
+                </span>
+              }
               selected={item.id === selectedId}
               onSelect={() => onSelect(item.id)}
             />
-          ))
-        )}
-      </div>
+          ))}
+        </nav>
+      )}
     </>
   );
 }

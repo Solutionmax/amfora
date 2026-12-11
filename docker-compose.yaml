@@ -37,7 +37,7 @@ services:
       # ==============================================================================
       # - DEFAULT_LANGUAGE=en-US
       # - PRESIGNED_URL_EXPIRATION=3600
-      # - SECURE_SITE=true               # set when behind an HTTPS reverse proxy
+      # - SECURE_SITE=true               # optional: when unset it follows APP_URL (https:// gives secure cookies); true or false overrides that
       # - CORS_ORIGINS=https://app.example.com   # only if a browser calls the API directly
       #
       # Way out of a two step sign in lockout: "off", "admins" or "all" wins over the setting in Settings.

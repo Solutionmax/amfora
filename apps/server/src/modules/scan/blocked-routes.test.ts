@@ -180,6 +180,8 @@ const HANDS_OUT_CONTENT: Record<string, () => Promise<void>> = {
   "GET /files/download": async () =>
     assertBlocked(await get("/files/download?objectName=owner/infected.png", "owner"), "download"),
   "GET /embed/:id": async () => assertBlocked(await get(`/embed/${ids.infected}`), "embed"),
+  // No bytes, but the name and size of the file: refused in the same way as the file itself.
+  "GET /embed/:id/info": async () => assertBlocked(await get(`/embed/${ids.infected}/info`), "embed info"),
   "GET /reverse-shares/files/:fileId/download": async () =>
     assertBlocked(await get(`/reverse-shares/files/${received.rInfected}/download`, "owner"), "received download"),
   "POST /reverse-shares/files/:fileId/copy": async () =>
@@ -297,6 +299,7 @@ test("a pending or infected file is refused on every download route, for a visit
         assertBlocked(await get(url, who), `${who ?? "visitor"} ${url}`);
       }
       assertBlocked(await get(`/embed/${ids[key]}`), `embed ${key}`);
+      assertBlocked(await get(`/embed/${ids[key]}/info`), `embed info ${key}`);
     }
   }
 });
@@ -308,6 +311,7 @@ test("every other file still downloads, in each way", async () => {
     assert.equal((await get(`/files/download?objectName=${name}`)).statusCode, 200, key);
     assert.equal((await get(`/files/download-url?objectName=${name}`, "owner")).statusCode, 200, key);
     assert.equal((await get(`/embed/${ids[key]}`)).statusCode, 200, key);
+    assert.equal((await get(`/embed/${ids[key]}/info`)).statusCode, 200, key);
   }
 });
 

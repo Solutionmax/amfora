@@ -164,6 +164,34 @@ export async function fileRoutes(app: FastifyInstance) {
   );
 
   app.get(
+    "/embed/:id/info",
+    {
+      schema: {
+        tags: ["File"],
+        operationId: "embedFileInfo",
+        summary: "Embed File Info (Public Access)",
+        description:
+          "Returns the name, size and kind of a media file that can be embedded, without authentication. Answers exactly as the embed route does when the file may not be embedded.",
+        params: z.object({
+          id: z.string().min(1, "File ID is required").describe("The file ID"),
+        }),
+        response: {
+          200: z.object({
+            name: z.string().describe("The file name"),
+            size: z.number().describe("The file size in bytes"),
+            kind: z.enum(["image", "video", "audio"]).describe("The kind of media"),
+          }),
+          400: z.object({ error: z.string().describe("Error message") }),
+          403: z.object({ error: z.string().describe("Error message - not a media file") }),
+          404: z.object({ error: z.string().describe("Error message") }),
+          500: z.object({ error: z.string().describe("Error message") }),
+        },
+      },
+    },
+    fileController.embedInfo.bind(fileController)
+  );
+
+  app.get(
     "/files/download",
     {
       schema: {

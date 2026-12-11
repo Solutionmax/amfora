@@ -92,21 +92,22 @@ test("an empty, oversized, malformed or header-carrying logo gives no logo and n
   }
 });
 
-test("the header shows the logo, with the app name as alt, in front of the name", async () => {
+test("the seal shows the logo, with the app name as alt, above the name", async () => {
   const logo = await mailLogo(await storedWebp());
   const message = noticeMessage(notice, { appName: 'Ac"me', logo });
   assert.equal(message.attachments.length, 1);
   assert.ok(message.html.includes(`src="cid:${logo!.cid}"`));
   assert.ok(message.html.includes('alt="Ac&quot;me"'));
-  assert.match(message.html, /<img [^>]*height="32"[^>]*>Ac&quot;me<\/td>/);
+  assert.match(message.html, /<img [^>]*height="32"[^>]*>[\s\S]*>Ac&quot;me<\/p>/);
 });
 
-test("without a logo the header has neither attachment nor cid, only the name", () => {
+test("without a logo the mail has neither attachment nor cid, only the letter and the name", () => {
   const message = noticeMessage(notice, { appName: "Acme", logo: null });
   assert.equal(message.attachments.length, 0);
   assert.ok(!message.html.includes("cid:"));
   assert.ok(!message.html.includes("<img"));
-  assert.ok(message.html.includes(">Acme</td>"));
+  assert.ok(message.html.includes(">A</td>"));
+  assert.ok(message.html.includes(">Acme</p>"));
 });
 
 test("a logo that fails to convert is converted once, also for mails sent at the same time", async () => {

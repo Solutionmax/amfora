@@ -2,13 +2,17 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
+  changedFields,
   filesInFolder,
   filterShares,
   folderWithContents,
+  formFromShare,
   matchesFilter,
+  openFirst,
   parseViewLimit,
   pickedAmong,
   selectionState,
+  shareEnd,
   shareUrl,
   toggleAll,
   toLocalInputValue,
@@ -122,4 +126,46 @@ test("the selection bar acts only on picked shares that are listed now", () => {
   assert.deepEqual(pickedAmong(listed, new Set(["a", "z"])), [{ id: "a" }], "z is hidden by the filter or search");
   assert.deepEqual(pickedAmong(listed, new Set(["z"])), []);
   assert.deepEqual(pickedAmong([], new Set(["a"])), []);
+});
+
+test("the end of a share reads as none, ended, today, tomorrow or a date", () => {
+  const now = new Date(2026, 11, 11, 15, 0);
+  assert.equal(shareEnd(null, now), "none");
+  assert.equal(shareEnd(new Date(2026, 11, 11, 14, 0).toISOString(), now), "ended");
+  assert.equal(shareEnd(new Date(2026, 11, 11, 23, 0).toISOString(), now), "today");
+  assert.equal(shareEnd(new Date(2026, 11, 12, 9, 0).toISOString(), now), "tomorrow");
+  assert.equal(shareEnd(new Date(2026, 11, 18, 9, 0).toISOString(), now), "date");
+});
+
+test("ended shares go to the bottom and keep their order", () => {
+  const now = new Date(2026, 11, 11);
+  const list = [
+    { id: "a", expiration: new Date(2026, 11, 1).toISOString() },
+    { id: "b", expiration: null },
+    { id: "c", expiration: new Date(2026, 11, 5).toISOString() },
+    { id: "d", expiration: new Date(2026, 11, 20).toISOString() },
+  ];
+  assert.deepEqual(
+    openFirst(list, now).map((share) => share.id),
+    ["b", "d", "a", "c"]
+  );
+});
+
+test("the form sends only what changed, clears an end date with null, and refuses a bad view limit", () => {
+  const before = formFromShare({
+    name: "Q4",
+    description: "",
+    expiration: null,
+    security: { maxViews: 50 },
+    group: { id: "g1" },
+  });
+  assert.deepEqual(changedFields(before, { ...before }), { ok: true, changes: {} });
+  assert.deepEqual(changedFields(before, { ...before, name: " Q4 board ", maxViews: "", groupId: null }), {
+    ok: true,
+    changes: { name: "Q4 board", maxViews: null, groupId: null },
+  });
+  const dated = { ...before, expiresAt: "2026-12-18T12:00" };
+  const result = changedFields(dated, { ...dated, expiresAt: "" });
+  assert.deepEqual(result, { ok: true, changes: { expiration: null } });
+  assert.deepEqual(changedFields(before, { ...before, maxViews: "0" }), { ok: false });
 });

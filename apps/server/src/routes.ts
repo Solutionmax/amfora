@@ -8,6 +8,7 @@ import { appRoutes } from "./modules/app/routes";
 import { authProvidersRoutes } from "./modules/auth-providers/routes";
 import { authRoutes } from "./modules/auth/routes";
 import { registerSessionGuard } from "./modules/auth/session";
+import { mailPreviewRoutes } from "./modules/email/preview-routes";
 import { fileRoutes } from "./modules/file/routes";
 import { folderRoutes } from "./modules/folder/routes";
 import { groupRoutes } from "./modules/group/routes";
@@ -45,6 +46,7 @@ export function registerRoutes(app: FastifyInstance) {
   app.register(reverseShareRoutes);
   app.register(storageRoutes);
   app.register(appRoutes);
+  app.register(mailPreviewRoutes);
   app.register(healthRoutes);
   app.register(updateRoutes);
   app.register(apiKeyRoutes);

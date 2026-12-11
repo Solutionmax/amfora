@@ -225,3 +225,33 @@ test("an API key update of a share follows the lifetime rule too", async () => {
   assert.equal((await putShare(key, { id: share.id, name: "renamed by key" })).statusCode, 200);
   assert.equal((await putShare(key, { id: share.id, expiration: inDays(10) })).statusCode, 200);
 });
+
+test("an end date in the past is refused for a new or changed share and receive link", async () => {
+  await setMax(0);
+  const pastShare = await newShare(await asSession(), inDays(-1));
+  assert.equal(pastShare.statusCode, 400);
+  assert.match(pastShare.json().error, /in the past/);
+  const pastLink = await newLink(await asSession(), inDays(-1));
+  assert.equal(pastLink.statusCode, 400);
+  assert.match(pastLink.json().error, /in the past/);
+
+  const share = created(await newShare(await asSession(), inDays(5)));
+  const link = created(await newLink(await asSession(), inDays(5)));
+  assert.equal((await putShare(await asSession(), { id: share.id, expiration: inDays(-1) })).statusCode, 400);
+  assert.equal((await putLink(await asSession(), { id: link.id, expiration: inDays(-1) })).statusCode, 400);
+  const kept = await prisma.share.findUnique({ where: { id: share.id } });
+  assert.equal(kept!.expiration?.toISOString(), share.expiration);
+});
+
+test("a share that has ended keeps its end date when it is renamed", async () => {
+  await setMax(0);
+  const share = created(await newShare(await asSession(), inDays(5)));
+  const ended = new Date(Date.now() - DAY);
+  await prisma.share.update({ where: { id: share.id }, data: { expiration: ended } });
+  const renamed = await putShare(await asSession(), {
+    id: share.id,
+    name: "renamed after the end",
+    expiration: ended.toISOString(),
+  });
+  assert.equal(renamed.statusCode, 200, renamed.body);
+});

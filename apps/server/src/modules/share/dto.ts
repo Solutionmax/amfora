@@ -57,6 +57,10 @@ export const ShareResponseSchema = z.object({
   description: z.string().nullable().describe("The share description"),
   expiration: z.string().nullable().describe("The share expiration date"),
   views: z.number().describe("The number of views"),
+  downloads: z
+    .number()
+    .optional()
+    .describe("Downloads through this share that the activity log still holds; only in the list of your own shares"),
   createdAt: z.string().describe("The share creation date"),
   updatedAt: z.string().describe("The share update date"),
   creatorId: z.string().describe("The creator ID"),

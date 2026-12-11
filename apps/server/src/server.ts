@@ -70,12 +70,13 @@ async function startServer() {
     console.log("⚠️  WARNING: Storage not configured! Storage may not work.");
   }
 
+  const port = Number(process.env.API_PORT) || 3333;
   await app.listen({
-    port: 3333,
+    port,
     host: process.env.API_HOST || "127.0.0.1",
   });
 
-  console.log(`Amfora server running on port 3333`);
+  console.log(`Amfora server running on port ${port}`);
   startActivityJobs();
   startTrashJobs();
   startStorageCleanupJobs();

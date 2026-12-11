@@ -1,6 +1,5 @@
 export { QrCodeModal } from "./qr-code-modal";
 export { UploadFileModal } from "./upload-file-modal";
-export { CreateShareModal } from "./create-share-modal";
 export { ShareSecurityModal } from "./share-security-modal";
 export { ShareItemModal } from "./share-item-modal";
 export { ShareMultipleItemsModal } from "./share-multiple-items-modal";

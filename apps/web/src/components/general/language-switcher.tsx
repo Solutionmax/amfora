@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { IconLanguage } from "@tabler/icons-react";
 import Cookies from "js-cookie";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import ReactCountryFlag from "react-country-flag";
 
 import { Button } from "@/components/ui/button";
@@ -21,6 +21,7 @@ const COOKIE_MAX_AGE = 365 * 24 * 60 * 60;
 export function LanguageSwitcher() {
   const locale = useLocale();
   const router = useRouter();
+  const t = useTranslations();
 
   const changeLanguage = (fullLocale: string) => {
     Cookies.set(COOKIE_LANG_KEY, fullLocale, {
@@ -38,7 +39,7 @@ export function LanguageSwitcher() {
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon" className="h-9 w-9 p-0">
           <IconLanguage className="h-5 w-5" />
-          <span className="sr-only">Change language</span>
+          <span className="sr-only">{t("language.change")}</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">

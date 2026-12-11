@@ -18,12 +18,13 @@ import { useLogin } from "./hooks/use-login";
 export default function LoginPage() {
   const t = useTranslations();
   const login = useLogin();
-  const { firstAccess, appDescription, appName, refreshAppInfo } = useAppInfo();
+  const { firstAccess, appDescription, appName, loadAppInfo } = useAppInfo();
 
-  // The first-user state can change between visits; always ask the server again here.
+  // The first-user state can change between visits. The answer the app asked for a moment ago
+  // on its way here counts; creating the first user asks again itself.
   useEffect(() => {
-    void refreshAppInfo();
-  }, [refreshAppInfo]);
+    void loadAppInfo();
+  }, [loadAppInfo]);
 
   if (login.isAuthenticated === null || login.isAuthenticated === true) {
     return <LoadingScreen />;

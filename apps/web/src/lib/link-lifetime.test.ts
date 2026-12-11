@@ -7,6 +7,7 @@ import {
   lifetimeSettings,
   lifetimeSettingsProblem,
   maxExpiryValue,
+  minExpiryValue,
 } from "./link-lifetime";
 
 const now = new Date(2026, 9, 5, 10, 0, 0);
@@ -42,6 +43,22 @@ test("a date past the maximum, or none while a maximum is set, is a problem", ()
 test("a date that did not change is no problem, also on a link that runs longer already", () => {
   assert.equal(expiryProblem({ value: "2027-01-01T10:00", maxDays: 30, now, unchanged: "2027-01-01T10:00" }), null);
   assert.equal(expiryProblem({ value: "", maxDays: 30, now, unchanged: "" }), null);
+});
+
+test("an end date that has passed is a problem, with or without a maximum", () => {
+  for (const maxDays of [0, 30]) {
+    assert.equal(expiryProblem({ value: "2026-10-04T10:00", maxDays, now }), "past");
+    assert.equal(expiryProblem({ value: "2026-10-05T10:00", maxDays, now }), "past", "the current minute is gone");
+    assert.equal(expiryProblem({ value: "2026-10-05T10:01", maxDays, now }), null);
+  }
+});
+
+test("a past end date the link already has is no problem", () => {
+  assert.equal(expiryProblem({ value: "2026-10-01T10:00", maxDays: 30, now, unchanged: "2026-10-01T10:00" }), null);
+});
+
+test("the picker starts at the next minute", () => {
+  assert.equal(minExpiryValue(now), "2026-10-05T10:01");
 });
 
 test("a default longer than the maximum is a problem in the settings", () => {

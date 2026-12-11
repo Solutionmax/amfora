@@ -11,12 +11,9 @@
     "cleared": "El registro de actividad está vaciado.",
     "clearError": "No se pudo vaciar el registro.",
     "facts": {
-      "downloads": "Descargas esta semana",
       "opened": "Enlaces abiertos",
       "filesReceived": "Archivos recibidos",
-      "failedSignIns": "Inicios de sesión fallidos",
-      "same": "igual",
-      "versusLastWeek": "Comparado con la semana pasada"
+      "failedSignIns": "Inicios de sesión fallidos"
     },
     "filterLabel": "Mostrar",
     "filters": {
@@ -81,7 +78,558 @@
     "noResults": "Nada coincide.",
     "loadError": "No se pudo cargar la actividad.",
     "hint": "Un administrador ve a todos. Un usuario solo ve sus propios enlaces. El lugar es el país y la ciudad de la dirección, nunca la dirección misma.",
-    "credit": "IP geolocation by DB-IP"
+    "credit": "IP geolocation by DB-IP",
+    "sentences": {
+      "visitor": "Un visitante",
+      "someone": "Alguien",
+      "whoIn": "{who} en {place}",
+      "from": "de {share}",
+      "opening": "Apertura {opening} de {max}",
+      "withPasskey": "Con una passkey",
+      "shareCreated": "{self, select, true {Creaste la compartición {subject}} other {{actor} creó la compartición {subject}}}",
+      "shareDeleted": "{self, select, true {Eliminaste la compartición {subject}} other {{actor} eliminó la compartición {subject}}}",
+      "shareOpened": "Se abrió {subject}",
+      "shareDownloaded": "Se descargó {file}",
+      "sharePasswordFailed": "Contraseña incorrecta en {subject}",
+      "shareExpiring": "{subject} termina pronto",
+      "receiveCreated": "{self, select, true {Creaste el enlace de recepción {subject}} other {{actor} creó el enlace de recepción {subject}}}",
+      "receiveDeleted": "{self, select, true {Eliminaste el enlace de recepción {subject}} other {{actor} eliminó el enlace de recepción {subject}}}",
+      "receiveFilesReceived": "{actor} envió {count, plural, one {# archivo} other {# archivos}}",
+      "receiveExpiring": "{subject} se cierra pronto",
+      "secretCreated": "{self, select, true {Creaste el secreto {subject}} other {{actor} creó el secreto {subject}}}",
+      "secretDeleted": "{self, select, true {Eliminaste el secreto {subject}} other {{actor} eliminó el secreto {subject}}}",
+      "secretOpened": "Se abrió {subject}",
+      "secretDestroyed": "Se destruyó {subject}",
+      "accountSignedIn": "{self, select, true {Iniciaste sesión} other {{actor} inició sesión}}",
+      "accountSignInFailed": "Un inicio de sesión falló",
+      "accountTwoFactorReset": "Se restableció la verificación en dos pasos",
+      "accountStorageAlmostFull": "Tu almacenamiento está casi lleno",
+      "fileInfected": "Se bloqueó un archivo",
+      "activityCleared": "{actor} vació el registro"
+    },
+    "week": {
+      "title": "Esta semana",
+      "downloads": "{count, plural, one {descarga} other {descargas}}",
+      "lastWeek": "La semana pasada: {downloads} descargas y {opened} aperturas."
+    }
+  },
+  "admin": {
+    "nav": {
+      "groups": "Grupos"
+    },
+    "storage": {
+      "of": "de {size}",
+      "noLimit": "sin límite",
+      "usedOf": "{used} usados de {size}"
+    },
+    "limit": {
+      "inGb": "{what} en GB",
+      "invalid": "Escribe un tamaño en GB, mayor que 0."
+    },
+    "fields": {
+      "serverUrl": {
+        "title": "Dirección",
+        "description": "Aparece en cada enlace y cada correo. Se cambia en la configuración del servidor."
+      },
+      "hideVersion": {
+        "title": "Ocultar el número de versión",
+        "description": "Visitantes y miembros ya no ven qué versión funciona."
+      },
+      "maxFileSize": {
+        "title": "Archivo más grande",
+        "description": "Ninguna subida puede ser mayor."
+      },
+      "maxTotalStoragePerUser": {
+        "title": "Almacenamiento por persona",
+        "description": "Lo que cada uno puede guardar, salvo que un grupo o su propio límite diga otra cosa."
+      },
+      "shareDefaultExpiryDays": {
+        "title": "Los enlaces empiezan con una fecha de fin de",
+        "description": "Para nuevos compartidos y enlaces de recepción. 0 significa ninguna."
+      },
+      "shareMaxExpiryDays": {
+        "title": "Máximo que un enlace sigue abierto",
+        "description": "0 significa sin máximo."
+      },
+      "trashRetentionDays": {
+        "title": "Días en la papelera",
+        "description": "Después los archivos borrados desaparecen para siempre. Al menos 1."
+      },
+      "expiredLinkRetentionDays": {
+        "title": "Quitar enlaces terminados tras",
+        "description": "Los archivos nunca se quitan con ellos. 0 significa nunca."
+      },
+      "smtpEnabled": {
+        "title": "Enviar correo",
+        "description": "Para invitaciones, restablecer contraseñas y avisos."
+      },
+      "smtpHost": {
+        "title": "Servidor SMTP",
+        "description": "La dirección de tu servidor de correo."
+      },
+      "smtpPort": {
+        "title": "Puerto",
+        "description": "A menudo 587 o 465."
+      },
+      "smtpSecure": {
+        "title": "Seguridad de la conexión",
+        "description": "Auto elige la adecuada para el puerto."
+      },
+      "smtpNoAuth": {
+        "title": "El servidor no pide inicio de sesión",
+        "description": "Para un servidor de correo interno. Oculta usuario y contraseña."
+      },
+      "smtpUser": {
+        "title": "Usuario",
+        "description": "A menudo la dirección del remitente."
+      },
+      "smtpPass": {
+        "title": "Contraseña",
+        "description": "Se guarda en este servidor y no se vuelve a mostrar."
+      },
+      "smtpFromName": {
+        "title": "Nombre del remitente",
+        "description": "De quién dice venir el correo."
+      },
+      "smtpFromEmail": {
+        "title": "Dirección del remitente",
+        "description": "Las respuestas llegan aquí."
+      },
+      "smtpTrustSelfSigned": {
+        "title": "Confiar en certificados autofirmados",
+        "description": "Solo para un servidor de pruebas."
+      },
+      "passwordAuthEnabled": {
+        "title": "Entrar con contraseña",
+        "description": "Desactivado deja solo llaves de acceso e inicio externo."
+      },
+      "passwordMinLength": {
+        "title": "Contraseña más corta",
+        "description": "Para contraseñas nuevas."
+      },
+      "passwordResetTokenExpiration": {
+        "title": "El enlace de restablecer vale",
+        "description": "Después hace falta un enlace nuevo."
+      },
+      "twoFactorRequired": {
+        "title": "Quién tiene que configurarlo",
+        "description": "Una app de autenticación o una llave de acceso. No cierra la sesión de nadie: se aplica desde su próximo inicio. Las claves API y el inicio externo no cambian."
+      },
+      "maxLoginAttempts": {
+        "title": "Intentos fallidos antes de una pausa",
+        "description": "Contados por cuenta."
+      },
+      "loginBlockDuration": {
+        "title": "Pausa de",
+        "description": "Después pueden volver a intentarlo."
+      }
+    },
+    "settings": {
+      "subline": "Cómo se comporta este servidor. Una parte cada vez.",
+      "find": "Buscar un ajuste",
+      "findNothing": "Ningún ajuste con ese nombre.",
+      "updateDot": "Hay una actualización lista",
+      "open": "Abrir {part}",
+      "toLookAt": "Para revisar",
+      "goodToKnow": "Bueno saber",
+      "nothingToLookAt": "Ahora nada te necesita.",
+      "lineGoesAway": "Una línea desaparece sola en cuanto se resuelve.",
+      "everyPart": "Todas las partes",
+      "saved": "{part} guardado",
+      "sendTest": "Enviar un correo de prueba",
+      "movedToCustomization": "Nombre, lema, logo y el tema de las páginas públicas están en <link>Personalización</link>.",
+      "movedToExternal": "Entrar con Authentik, GitHub o Google está en <link>Inicio de sesión externo</link>.",
+      "sections": {
+        "server": "Servidor",
+        "access": "Acceso",
+        "look": "Aspecto"
+      },
+      "parts": {
+        "overview": {
+          "title": "Resumen",
+          "sub": "Lo que te necesita, y cada parte de un vistazo."
+        },
+        "general": {
+          "title": "General",
+          "sub": "La dirección de este servidor y la versión que funciona."
+        },
+        "storage": {
+          "title": "Almacenamiento",
+          "sub": "Cuánto puede guardar la gente, y por cuánto tiempo."
+        },
+        "email": {
+          "title": "Correo",
+          "sub": "Cómo envía correo Amfora, y qué correos envía."
+        },
+        "sign-in": {
+          "title": "Inicio de sesión",
+          "sub": "Cómo demuestra la gente que es quien dice."
+        },
+        "external-sign-in": {
+          "title": "Inicio de sesión externo",
+          "sub": "Entrar con una cuenta que la gente ya tiene en otro sitio."
+        },
+        "secrets": {
+          "title": "Secretos",
+          "sub": "Contraseñas y notas que se abren una vez."
+        },
+        "activity": {
+          "title": "Actividad y webhooks",
+          "sub": "Lo que queda en el registro, y qué otras herramientas se enteran."
+        },
+        "customization": {
+          "title": "Personalización",
+          "sub": "Lo que ve cada visitante, también en enlaces públicos y correos."
+        }
+      },
+      "server": {
+        "title": "Este servidor",
+        "description": "Dónde llega la gente a Amfora. Se fijó al instalarlo."
+      },
+      "version": {
+        "title": "Versión",
+        "description": "Qué versión funciona, y qué trae la siguiente.",
+        "runs": "Ahora funciona <b>{version}</b>",
+        "checked": "Comprobado {when}.",
+        "checkAgain": "Comprobar de nuevo",
+        "install": "Actualizar a {version}",
+        "newIn": "Novedades en {version}"
+      },
+      "blocks": {
+        "footer": {
+          "title": "Pie de página",
+          "description": "La pequeña línea bajo cada página."
+        },
+        "outgoing": {
+          "title": "Correo saliente",
+          "description": "Tu propio servidor de correo. Nada pasa por Amfora."
+        },
+        "notifications": {
+          "title": "Avisos",
+          "description": "Correos sobre enlaces. Necesitan correo saliente."
+        },
+        "passwords": {
+          "title": "Contraseñas",
+          "description": "Reglas para contraseñas nuevas y enlaces de restablecer."
+        },
+        "twoStep": {
+          "title": "Inicio en dos pasos",
+          "description": "Un segundo paso tras la contraseña."
+        },
+        "wrongPasswords": {
+          "title": "Contraseñas incorrectas",
+          "description": "Pausar una cuenta tras demasiados intentos fallidos."
+        }
+      },
+      "twoStep": {
+        "off": "Nadie",
+        "admins": "Administradores",
+        "all": "Todos"
+      },
+      "smtpSecure": {
+        "auto": "Auto",
+        "ssl": "SSL, puerto 465",
+        "tls": "STARTTLS, puerto 587",
+        "none": "Ninguna, no es seguro"
+      },
+      "units": {
+        "minutes": "minutos",
+        "characters": "caracteres",
+        "tries": "intentos"
+      },
+      "search": {
+        "address": "Dirección",
+        "version": "Versión",
+        "update": "Actualización",
+        "providers": "Proveedores",
+        "sso": "Inicio de sesión único",
+        "name": "Nombre",
+        "tagline": "Lema",
+        "logo": "Logo",
+        "accent": "Color de acento",
+        "corners": "Esquinas",
+        "font": "Fuente",
+        "theme": "Tema de páginas públicas",
+        "cover": "Imagen de portada",
+        "linkPreview": "Imagen de vista previa del enlace",
+        "credit": "Powered by Amfora",
+        "mailFooter": "Línea al pie de los correos",
+        "brandPack": "Paquete de marca",
+        "background": "Fondo de páginas públicas",
+        "customCss": "CSS propio"
+      },
+      "lines": {
+        "update": {
+          "title": "La versión {version} está lista",
+          "sub": "Usas {version}. La actualización tarda un minuto."
+        },
+        "twoStepNobody": {
+          "title": "Nadie tiene que entrar en dos pasos"
+        },
+        "twoStepAdmins": {
+          "title": "Solo los administradores tienen que entrar en dos pasos",
+          "sub": "{count, plural, one {# persona entra} other {# personas entran}} solo con contraseña."
+        },
+        "emailOff": {
+          "title": "El correo está apagado",
+          "sub": "No se pueden enviar invitaciones ni restablecer contraseñas."
+        },
+        "anonymousSecrets": {
+          "title": "Los visitantes pueden crear secretos sin cuenta",
+          "sub": "Cualquiera con la dirección /secret, {count} por hora cada uno."
+        },
+        "emailOn": {
+          "title": "El correo sale por {host}",
+          "sub": "Como {name}, {address}."
+        },
+        "webhook": {
+          "title": "Un webhook va a {host}",
+          "sub": "Otra herramienta se entera de lo que pasa aquí."
+        }
+      },
+      "summary": {
+        "version": "Versión {version}",
+        "updateReady": "{version} está lista",
+        "upToDate": "Al día",
+        "perPerson": "{size} por persona",
+        "noLimitPerPerson": "Sin límite",
+        "filesUpTo": "Archivos hasta {size}",
+        "anyFileSize": "Cualquier tamaño",
+        "sending": "Enviando",
+        "off": "Apagado",
+        "nothingSent": "No se envía nada",
+        "noPasswords": "Sin contraseñas",
+        "password": "Contraseña, {min}+",
+        "twoStep": {
+          "off": "Sin dos pasos",
+          "admins": "Dos pasos para admins",
+          "all": "Dos pasos para todos"
+        },
+        "providers": "{name}{more, plural, =0 {} other { y # más}}",
+        "noneOn": "Ninguno activo",
+        "providersOn": "{on} de {total} activos",
+        "upToDays": "Hasta {days, plural, one {# día} other {# días}}",
+        "openToVisitors": "Abierto a visitantes",
+        "membersOnly": "Solo miembros",
+        "keptDays": "Se guarda {days, plural, one {# día} other {# días}}",
+        "oneWebhook": "Un webhook",
+        "noWebhook": "Sin webhook",
+        "raw": "{text}"
+      }
+    },
+    "users": {
+      "subline": "{total, plural, one {# persona} other {# personas}}, {admins, plural, one {# administrador} other {# administradores}}{deactivated, plural, =0 {} other {, # desactivadas}}",
+      "search": "Buscar nombre, correo o grupo",
+      "you": "tú",
+      "noGroup": "Sin grupo",
+      "columns": {
+        "name": "Nombre",
+        "email": "Correo",
+        "groups": "Grupos",
+        "storage": "Almacenamiento usado",
+        "lastSignIn": "Último inicio"
+      },
+      "sections": {
+        "admins": "Administradores",
+        "users": "Usuarios",
+        "deactivated": "Desactivados"
+      },
+      "when": {
+        "never": "Nunca",
+        "now": "Ahora",
+        "today": "Hoy {time}",
+        "yesterday": "Ayer"
+      },
+      "detail": {
+        "subline": "{email}, {role}",
+        "sublineGroups": "{email}, {role} en {groups}",
+        "roleWord": {
+          "user": "usuario",
+          "admin": "administrador",
+          "deactivated": "desactivado"
+        },
+        "missing": "No encontrado",
+        "missingText": "Esta persona ya no existe.",
+        "resetLink": {
+          "button": "Enviar enlace para restablecer",
+          "sent": "Un enlace para restablecer va de camino a {email}.",
+          "passwordOff": "Entrar con contraseña está apagado. Actívalo en Configuración, Inicio de sesión.",
+          "emailOff": "El correo está apagado. Configura el correo saliente en Configuración, Correo.",
+          "inactive": "Esta cuenta está desactivada.",
+          "failed": "No se pudo enviar el enlace para restablecer."
+        },
+        "profile": {
+          "title": "Perfil",
+          "description": "Lo que ven los demás.",
+          "name": "Nombre",
+          "username": "Usuario",
+          "email": "Correo",
+          "edit": "Editar perfil"
+        },
+        "role": {
+          "title": "Rol",
+          "description": "Lo que puede gestionar.",
+          "user": "Usuario",
+          "userHint": "Usa Amfora para sus propios archivos, compartidos y secretos.",
+          "admin": "Administrador",
+          "adminHint": "También gestiona usuarios, grupos y ajustes.",
+          "self": "No puedes cambiar tu propio rol."
+        },
+        "limit": {
+          "title": "Límite de almacenamiento",
+          "description": "Cuánto puede guardar.",
+          "same": "Igual que todos",
+          "fromSettings": "{size}, de Configuración, Almacenamiento.",
+          "fromGroups": "{size}, de sus grupos.",
+          "noDefault": "Sin límite, de Configuración, Almacenamiento.",
+          "own": "Su propio límite",
+          "ownHint": "Manda sobre el valor por defecto y sus grupos."
+        },
+        "groups": {
+          "title": "Grupos",
+          "description": "Lo compartido con un grupo también le llega.",
+          "none": "No está en ningún grupo.",
+          "add": "Añadir a un grupo",
+          "added": "Añadido al grupo",
+          "removed": "Sacado del grupo",
+          "takeOutOf": "Sacar de {group}"
+        },
+        "signIn": {
+          "title": "Inicio de sesión",
+          "description": "Cómo demuestra que es quien dice.",
+          "password": "Contraseña",
+          "passwordSet": "Definida",
+          "passwordNone": "Sin contraseña, entra de otra forma",
+          "newPassword": "Poner una nueva",
+          "twoStep": "Inicio en dos pasos",
+          "twoStepOn": "Activo",
+          "twoStepOff": "Apagado",
+          "reset": "Restablecer",
+          "passkeys": "Llaves de acceso",
+          "external": "Inicio de sesión externo",
+          "none": "Ninguno",
+          "used": "usada {when}",
+          "linked": "{name}, vinculado {day}"
+        },
+        "account": {
+          "title": "Cuenta",
+          "description": "Pausar o quitar la cuenta.",
+          "deactivate": "Desactivar",
+          "deactivateHint": "Ya no puede entrar. Archivos y enlaces se quedan.",
+          "activate": "Activar",
+          "activateHint": "Puede volver a entrar.",
+          "delete": "Eliminar a {name}",
+          "deleteHint": "Quita sus archivos, compartidos y enlaces de recepción para siempre.",
+          "self": "No puedes pausar ni quitar tu propia cuenta."
+        },
+        "stored": {
+          "title": "Guardado",
+          "noLimit": "{used} guardados, sin límite",
+          "own": "Archivos propios",
+          "shared": "En compartidos",
+          "received": "Recibidos",
+          "free": "Libre",
+          "files": "Archivos",
+          "filesIn": "{files} en {folders, plural, one {# carpeta} other {# carpetas}}",
+          "shares": "Compartidos abiertos",
+          "receiveLinks": "Enlaces de recepción",
+          "open": "{count} abiertos",
+          "secrets": "Secretos",
+          "lastSignIn": "Último inicio",
+          "from": "Desde",
+          "since": "Miembro desde"
+        }
+      }
+    },
+    "groups": {
+      "subline": "{groups, plural, one {# grupo} other {# grupos}}, {people, plural, one {# persona} other {# personas}} en ellos",
+      "memberCount": "{count, plural, one {# miembro} other {# miembros}}",
+      "columns": {
+        "group": "Grupo",
+        "members": "Miembros",
+        "storage": "Almacenamiento cada uno",
+        "shares": "Compartidos"
+      },
+      "default": "Por defecto",
+      "each": "{size} cada uno",
+      "takeOut": "Sacar",
+      "empty": "Aún no hay grupos",
+      "note": "Lo compartido con un grupo solo se abre para sus miembros, quien lo creó y los administradores.",
+      "detail": {
+        "missing": "No encontrado",
+        "missingText": "Este grupo ya no existe.",
+        "members": {
+          "title": "Miembros",
+          "description": "{count, plural, one {# persona} other {# personas}}. Un cambio se aplica al momento.",
+          "none": "Aún no hay nadie en este grupo.",
+          "addSomeone": "Añadir a alguien",
+          "add": "Añadir",
+          "added": "Añadido al grupo",
+          "removed": "Sacado del grupo",
+          "takeOut": "Sacar a {name}"
+        },
+        "storage": {
+          "title": "Almacenamiento",
+          "description": "Cuánto puede guardar cada miembro.",
+          "same": "Igual que todos",
+          "sameHint": "{size} cada uno, de Configuración, Almacenamiento.",
+          "sameNoLimit": "Sin límite, de Configuración, Almacenamiento.",
+          "own": "Un límite para este grupo",
+          "ownHint": "Cada miembro recibe esto, salvo que tenga el suyo propio."
+        },
+        "about": {
+          "title": "Acerca de",
+          "description": "Se ve cuando alguien comparte con el grupo.",
+          "delete": "Eliminar {name}",
+          "deleteInUse": "Primero mueve o termina {count, plural, one {el compartido} other {los # compartidos}} de este grupo.",
+          "deleteHint": "Los miembros conservan sus propios archivos y compartidos."
+        },
+        "glance": "De un vistazo",
+        "membersLabel": "Miembros",
+        "storedTogether": "Guardado en total",
+        "made": "Creado",
+        "shares": "Compartidos para este grupo",
+        "noShares": "Aún no hay compartidos para este grupo.",
+        "someone": "Alguien",
+        "unnamed": "Compartido sin nombre",
+        "shareEnds": "{maker}, termina {day}",
+        "shareNoEnd": "{maker}, sin fecha de fin"
+      }
+    },
+    "customization": {
+      "brand": {
+        "title": "Marca",
+        "description": "Nombre y logo en el menú, los correos y la pestaña del navegador."
+      },
+      "look": {
+        "title": "Color y forma",
+        "description": "Un acento, las esquinas y la fuente.",
+        "accentHint": "Botones, enlaces y el elemento activo del menú lo siguen, también en los correos."
+      },
+      "public": {
+        "title": "Páginas públicas",
+        "description": "Páginas de inicio, descarga y recepción."
+      },
+      "emails": {
+        "title": "Correos",
+        "description": "Cómo se ven las invitaciones y los avisos.",
+        "hint": "Los correos usan tu nombre, logo y acento de arriba.",
+        "footer": "Línea al pie",
+        "footerHint": "Bajo cada correo, encima de Powered by Amfora.",
+        "footerPlaceholder": "Tu empresa, calle y ciudad"
+      },
+      "mail": {
+        "title": "{name} ha compartido 3 archivos contigo",
+        "text": "Informe trimestral para la junta.",
+        "button": "Abrir el compartido",
+        "credit": "Powered by Amfora",
+        "failed": "No se pudo crear la vista previa del correo."
+      },
+      "preview": {
+        "email": "Correo",
+        "hint": "Los cambios se ven aquí primero. Los visitantes los ven tras Guardar."
+      }
+    }
   },
   "auth": {
     "errors": {
@@ -533,6 +1081,31 @@
         "received": "Recibidos",
         "receivedNote": "Cuenta para tu límite."
       }
+    },
+    "overview": {
+      "today": "Hoy",
+      "allActivity": "Toda la actividad",
+      "quietToday": "Hoy, de momento, todo tranquilo.",
+      "todayError": "No se pudo cargar la actividad de hoy.",
+      "comingUp": "Próximamente",
+      "shareEnds": "{name} {when, select, today {termina hoy} tomorrow {termina mañana} other {termina el {date}}}",
+      "linkCloses": "{name} {when, select, today {se cierra hoy} tomorrow {se cierra mañana} other {se cierra el {date}}}",
+      "shareMeta": "Compartición · {count, plural, =0 {aún sin vistas} one {# vista hasta ahora} other {# vistas hasta ahora}}",
+      "linkMeta": "Enlace de recepción · {count, plural, =0 {aún sin archivos} one {# archivo hasta ahora} other {# archivos hasta ahora}}",
+      "changeDate": "Cambiar fecha",
+      "changeDateFor": "Cambiar la fecha de fin de {name}",
+      "untitledShare": "Compartición sin nombre",
+      "untitledLink": "Enlace de recepción",
+      "stored": "Guardado",
+      "myFiles": "Mis archivos",
+      "free": "Libre",
+      "used": "Usado",
+      "storageUnknown": "No se pudo leer el almacenamiento.",
+      "files": "Archivos",
+      "filesValue": "{folders, plural, =0 {{files, plural, =0 {Ninguno aún} other {{files}}}} one {{files} en 1 carpeta} other {{files} en # carpetas}}",
+      "openShares": "Comparticiones abiertas",
+      "receiveLinks": "Enlaces de recepción",
+      "receiveLinksValue": "{count} abiertos"
     }
   },
   "deleteConfirmation": {
@@ -715,7 +1288,8 @@
         "name": "Nombre",
         "size": "Tamaño",
         "added": "Añadido",
-        "downloads": "Descargas"
+        "downloads": "Descargas",
+        "shared": "Compartido"
       },
       "today": "Hoy, {time}",
       "yesterday": "Ayer",
@@ -772,7 +1346,16 @@
       "zoomOut": "Alejar",
       "trashHint": "Va a la papelera y permanece allí {days} días. Puedes restaurarlo hasta entonces.",
       "trashFolderHint": "La carpeta y todo lo que contiene van a la papelera y permanecen allí {days} días. Puedes restaurarlos hasta entonces.",
-      "trashBulkHint": "Van a la papelera y permanecen allí {days} días. Puedes restaurarlos hasta entonces."
+      "trashBulkHint": "Van a la papelera y permanecen allí {days} días. Puedes restaurarlos hasta entonces.",
+      "inShares": "En {count, plural, one {# compartición} other {# comparticiones}}",
+      "inSharesShort": "en {count, plural, one {# compartición} other {# comparticiones}}",
+      "untitledShare": "Compartición sin nombre",
+      "editShort": "Editar detalles",
+      "folder": "Carpeta",
+      "previewOf": "Vista previa de {name}",
+      "shareViews": "{count, plural, =0 {Aún sin vistas} one {# vista} other {# vistas}}",
+      "shareEnds": "termina el {date}",
+      "copyLinkOf": "Copiar el enlace de {name}"
     }
   },
   "filesTable": {
@@ -967,6 +1550,9 @@
     "zoom": "Zoom",
     "cropInstructions": "Arrastra para reubicar, ajusta las esquinas para ajustar el área de recorte"
   },
+  "language": {
+    "change": "Cambiar idioma"
+  },
   "login": {
     "welcome": "Bienvenido a",
     "signInToContinue": "Inicia sesión para continuar",
@@ -1054,7 +1640,8 @@
       "accountStorageAlmostFull": "Tu almacenamiento está lleno al {percent}%",
       "other": "Ha pasado algo",
       "fileInfected": "{subject} fue bloqueado por el análisis antivirus"
-    }
+    },
+    "earlier": "Antes"
   },
   "notifications": {
     "permissionGranted": "Notificaciones de descarga habilitadas",
@@ -1221,11 +1808,11 @@
     },
     "verification": {
       "password": "Current password",
-      "hint": "Changing your password or email requires your current password, or a new verification below. Provider verification returns here; enter your change after returning. Verification expires after five minutes and works once.",
       "ready": "Verified. Save your password or email change within five minutes.",
       "failed": "Verification failed. Try again.",
-      "passkey": "Verify with a passkey",
-      "provider": "Verify with {name}"
+      "provider": "Verify with {name}",
+      "hintShort": "Solo hace falta para cambiar el correo o la contraseña.",
+      "passkeyInstead": "Verificar con una llave de acceso"
     }
   },
   "public": {
@@ -1267,9 +1854,14 @@
     "kind": {
       "video": "Vídeo",
       "image": "Imagen",
+      "audio": "Audio",
       "document": "Documento",
       "archive": "Comprimido",
       "other": "Archivo"
+    },
+    "embed": {
+      "gone": "Este archivo ya no está. Su propietario lo eliminó, o el enlace ha caducado.",
+      "fullSize": "Haz clic en la imagen para verla a tamaño completo"
     },
     "receive": {
       "eyebrow": "Enlace de recepción",
@@ -1978,8 +2570,6 @@
       "notFoundTitle": "Este enlace de recepción no existe",
       "notFoundText": "Puede que se haya eliminado o que la dirección sea incorrecta.",
       "backToList": "Volver a Recibir archivos",
-      "receivedCount": "{count} recibidos",
-      "openUntil": "abierto hasta el {date}",
       "noLinkHint": "Aún no hay enlace. Crea uno para que te puedan encontrar.",
       "noLinkYet": "Aún no hay enlace",
       "copyLink": "Copiar enlace",
@@ -1990,10 +2580,9 @@
       "facts": {
         "received": "Recibidos",
         "maxPerFile": "Tamaño máximo por archivo",
-        "expires": "Caduca"
+        "expires": "Caduca",
+        "ends": "Termina"
       },
-      "ofMax": "de {max}",
-      "never": "Nunca",
       "unlimited": "Ilimitado",
       "receivedFiles": "Archivos recibidos",
       "manageFiles": "Gestionar archivos",
@@ -2062,7 +2651,9 @@
         "expiryRequired": "Elige una fecha final.",
         "passwordKeep": "Déjalo vacío para mantener la contraseña actual.",
         "isActive": "Enlace activado",
-        "isActiveHint": "Desactívalo para pausar las subidas sin eliminar nada."
+        "isActiveHint": "Desactívalo para pausar las subidas sin eliminar nada.",
+        "isPaused": "Enlace en pausa",
+        "isPausedHint": "Actívalo para volver a aceptar subidas."
       },
       "deleteSomeFailed": "{count, plural, =1 {No se pudo eliminar 1 archivo.} other {No se pudieron eliminar # archivos.}}",
       "typesPlaceholder": "pdf jpg png",
@@ -2074,7 +2665,36 @@
         "noEndDate": "Este enlace no tiene fecha final.",
         "offByAdmin": "El administrador ha desactivado estos correos.",
         "error": "No se pudo guardar. Inténtalo de nuevo."
-      }
+      },
+      "newLink": "Nuevo enlace de recepción",
+      "subline": "{open, plural, =1 {1 enlace abierto} other {# enlaces abiertos}} · {files, plural, =1 {1 archivo recibido} other {# archivos recibidos}}",
+      "createdOn": "Creado el {date}",
+      "state": {
+        "open": "Abierto, sin fecha de fin",
+        "openUntil": "Abierto hasta el {date}",
+        "paused": "En pausa",
+        "ended": "Terminó el {date}"
+      },
+      "sentence": {
+        "name": {
+          "REQUIRED": "Quien envía da su nombre",
+          "OPTIONAL": "Quien envía puede dar su nombre",
+          "HIDDEN": "No se pide el nombre"
+        },
+        "email": {
+          "REQUIRED": "el correo es obligatorio",
+          "OPTIONAL": "el correo es opcional",
+          "HIDDEN": "no se pide correo"
+        },
+        "types": "Solo {types}.",
+        "anyType": "Cualquier tipo de archivo.",
+        "password": "Hace falta contraseña.",
+        "noPassword": "Sin contraseña."
+      },
+      "ofMaxFiles": "de {max} archivos",
+      "filesWord": "{count, plural, =1 {archivo} other {archivos}}",
+      "noEndDate": "Sin fecha de fin",
+      "cameIn": "Recibido"
     }
   },
   "scan": {
@@ -2092,7 +2712,6 @@
   },
   "secrets": {
     "pageTitle": "Secretos",
-    "new": "Nuevo",
     "newSecret": "Nuevo secreto",
     "filterLabel": "Filtrar secretos",
     "filters": {
@@ -2115,10 +2734,6 @@
     "noResults": "No hay secretos aquí.",
     "loadError": "No se pudieron cargar los secretos.",
     "retry": "Reintentar",
-    "notFoundTitle": "Este secreto no existe",
-    "notFoundText": "Puede que se haya eliminado.",
-    "showAll": "Mostrar todos los secretos",
-    "created": "creado el {date}",
     "copyNowTitle": "Copia este enlace ahora.",
     "copyNowText": "La clave forma parte del enlace y nunca llega al servidor, así que no se puede volver a mostrar.",
     "copyLink": "Copiar enlace",
@@ -2138,9 +2753,6 @@
       "expired": "Caducado",
       "opened": "Abierto"
     },
-    "access": "Acceso",
-    "passphraseOn": "El destinatario debe introducir una frase de acceso.",
-    "passphraseOff": "Cualquiera con el enlace puede abrirlo.",
     "on": "Sí",
     "off": "No",
     "burnedText": "Destruido tras tres frases de acceso incorrectas.",
@@ -2150,8 +2762,6 @@
     "leftThenDestroyed": "{count, plural, one {Queda # vez} other {Quedan # veces}}, después se destruye.",
     "destroyedAfterLast": "Destruido después de la última vez.",
     "encryption": "Cifrado",
-    "encryptionText": "AES 256, hecho en el navegador. El servidor solo guarda el texto sellado.",
-    "endToEnd": "De extremo a extremo",
     "delete": "Eliminar secreto",
     "deleteRecord": "Eliminar registro",
     "deleteTitle": "¿Eliminar este secreto?",
@@ -2162,7 +2772,6 @@
     "times": "{count, plural, one {# vez} other {# veces}}",
     "form": {
       "title": "Nuevo secreto",
-      "description": "Una contraseña o clave que se destruye después de leerla.",
       "secret": "Secreto",
       "secretHint": "Cifrado en tu navegador. El servidor nunca ve este texto.",
       "secretPlaceholder": "Pega aquí la contraseña, la clave o la nota",
@@ -2226,7 +2835,16 @@
       "shareTitle": "Comparte un secreto",
       "shareLine": "Se destruye después de leerlo",
       "waitingNow": "{count, plural, =0 {Ahora no hay secretos creados sin cuenta en espera.} one {Ahora hay # secreto creado sin cuenta en espera.} other {Ahora hay # secretos creados sin cuenta en espera.}}"
-    }
+    },
+    "columns": {
+      "label": "Etiqueta",
+      "actions": "Acciones"
+    },
+    "madeToday": "creado hoy",
+    "madeOn": "creado el {date}",
+    "gone": "Eliminado el {date}",
+    "moreActionsFor": "Más acciones para {name}",
+    "inBrowser": "AES 256, en el navegador"
   },
   "settings": {
     "groups": {
@@ -2809,7 +3427,6 @@
     },
     "pageTitle": "Comparticiones",
     "calm": {
-      "new": "Nueva",
       "newShare": "Nueva compartición",
       "filterLabel": "Filtrar comparticiones",
       "filters": {
@@ -2820,12 +3437,9 @@
       "search": "Buscar",
       "fileCount": "{count, plural, =0 {Sin archivos} =1 {1 archivo} other {# archivos}}",
       "moreActions": "Más acciones",
-      "selectShares": "Seleccionar comparticiones",
       "selectAll": "Seleccionar todo",
-      "selectedCount": "{count} seleccionadas",
       "downloadSelected": "Descargar",
       "deleteSelected": "Eliminar",
-      "doneSelecting": "Hecho",
       "emptyTitle": "Aún no hay comparticiones",
       "emptyDescription": "Elige archivos, obtén un enlace y decide quién puede abrirlo.",
       "noResultsTitle": "Ninguna compartición coincide",
@@ -2833,12 +3447,7 @@
       "clearSearch": "Borrar búsqueda",
       "loadError": "No se pudieron cargar tus comparticiones.",
       "retry": "Reintentar",
-      "notFoundTitle": "Compartición no encontrada",
-      "notFoundDescription": "Puede que se haya eliminado. Elige otra compartición de la lista.",
-      "showAll": "Ver todas las comparticiones",
       "created": "creada el {date}",
-      "expiresOn": "caduca el {date}",
-      "expiredOn": "caducó el {date}",
       "qrCode": "Código QR",
       "copyLink": "Copiar enlace",
       "openLink": "Abrir enlace",
@@ -2852,10 +3461,8 @@
       "viewsOf": "de {max}",
       "files": "Archivos",
       "expires": "Caduca",
-      "never": "Nunca",
       "message": "Mensaje",
       "noFiles": "Aún no hay archivos en esta compartición.",
-      "folder": "Carpeta",
       "folderFiles": "Carpeta, {count, plural, =0 {vacía} =1 {1 archivo} other {# archivos}}",
       "remove": "Quitar",
       "removeLabel": "Quitar {name} de esta compartición",
@@ -2870,34 +3477,21 @@
       "passwordRemoved": "Contraseña eliminada",
       "passwordError": "No se pudo cambiar la contraseña",
       "change": "Cambiar",
-      "changePassword": "Cambiar contraseña",
-      "changeExpiry": "Cambiar fecha de caducidad",
-      "changeViewLimit": "Cambiar límite de visitas",
       "changeLink": "Cambiar enlace",
       "neverExpires": "No caduca nunca",
       "viewLimit": "Límite de visitas",
       "viewLimitValue": "{count, plural, =1 {1 visita} other {# visitas}}",
       "noLimit": "Sin límite",
       "customLink": "Enlace",
-      "noRecipients": "Aún no has añadido a nadie. Añade personas para enviarles el enlace por correo.",
-      "manage": "Gestionar",
       "notifyAll": "Enviar por correo",
       "smtpOff": "El correo no está configurado, así que el enlace no se puede enviar desde aquí.",
       "deleteShare": "Eliminar compartición",
       "deleteTitle": "¿Eliminar «{name}»?",
       "deleteText": "El enlace dejará de funcionar. Tus archivos se quedan en Mis archivos.",
       "untitled": "Compartición sin título",
-      "viewLimitTitle": "Límite de visitas",
-      "viewLimitDescription": "Cierra el enlace tras un número de visitas.",
-      "viewLimitLabel": "Máximo de visitas",
       "viewLimitHint": "Déjalo vacío para no poner límite. Visto {count, plural, =1 {1 vez} other {# veces}} hasta ahora.",
       "viewLimitInvalid": "Introduce un número entero igual o mayor que 1.",
-      "viewLimitSaved": "Límite de visitas guardado",
-      "viewLimitError": "No se pudo guardar el límite de visitas",
       "modals": {
-        "stepDetails": "Paso 1 de 2. Pon nombre a la compartición y elige quién puede abrirla.",
-        "stepFiles": "Paso 2 de 2. Elige los archivos y carpetas que quieres compartir.",
-        "next": "Siguiente",
         "nameLabel": "Nombre",
         "descriptionLabel": "Mensaje",
         "descriptionHint": "Se muestra en la página de descarga.",
@@ -2926,7 +3520,6 @@
         "shareMultipleDescription": "Un solo enlace para todo lo que has seleccionado.",
         "linkStepDescription": "Elige la última parte del enlace.",
         "createAndLink": "Crear compartición",
-        "deleteList": "Se eliminarán estos elementos",
         "defaultMultiName": "{count} elementos compartidos"
       },
       "notify": {
@@ -2945,11 +3538,49 @@
         "none": "Todavía no ha pasado nada con esta compartición.",
         "loadError": "No se pudo cargar la actividad.",
         "retry": "Reintentar"
+      },
+      "subline": "{open} abiertos y {ended} terminados",
+      "folderCount": "{count, plural, =1 {1 carpeta} other {# carpetas}}",
+      "viewsCount": "{count, plural, =1 {1 visita} other {# visitas}}",
+      "onlyGroup": "solo {name}",
+      "withPassword": "contraseña",
+      "copyLinkOf": "Copiar enlace de {name}",
+      "moreActionsFor": "Más acciones para {name}",
+      "columns": {
+        "name": "Nombre",
+        "downloads": "Descargas",
+        "ends": "Termina"
+      },
+      "ends": {
+        "none": "Sin fecha de fin",
+        "ended": "Terminó el {date}",
+        "today": "Hoy",
+        "tomorrow": "Mañana"
+      },
+      "panel": {
+        "details": "Detalles",
+        "limits": "Límites",
+        "passwordKeep": "Hay una contraseña. Déjalo vacío para mantenerla.",
+        "removePassword": "Quitar",
+        "saved": "Enlace guardado",
+        "saveError": "No se pudo guardar. Inténtalo de nuevo.",
+        "created": "Creado el {date}",
+        "downloads": "{count, plural, =1 {1 descarga} other {# descargas}}",
+        "save": "Guardar cambios",
+        "emailsForYou": "Correos para ti",
+        "newDescription": "Elige archivos y decide quién puede abrirlos y durante cuánto tiempo.",
+        "recipientError": "No se pudieron cambiar los destinatarios. Inténtalo de nuevo.",
+        "invalidEmail": "Escribe un correo válido.",
+        "addEmail": "Añadir un correo",
+        "add": "Añadir",
+        "removeRecipient": "Quitar {email}",
+        "sendHint": "Todos los de arriba reciben el enlace por correo."
       }
     },
     "lifetime": {
       "maxHint": "{days, plural, one {Como máximo # día, fijado por el administrador} other {Como máximo # días, fijado por el administrador}}",
       "tooLong": "Esa fecha está a más de {days, plural, one {# día} other {# días}}. Elige una anterior.",
+      "past": "Esa fecha ya ha pasado. Elige una posterior.",
       "required": "Hace falta una fecha de fin, como máximo dentro de {days, plural, one {# día} other {# días}}."
     }
   },
@@ -3025,7 +3656,6 @@
   },
   "trash": {
     "pageTitle": "Papelera",
-    "subline": "Los elementos eliminados permanecen aquí {days} días y después se eliminan definitivamente. La papelera contiene {size} y cuenta para tu almacenamiento.",
     "sublineEmpty": "Los elementos eliminados permanecen aquí {days} días y después se eliminan definitivamente.",
     "emptyTrash": "Vaciar la papelera",
     "emptyTitle": "La papelera está vacía",
@@ -3036,19 +3666,15 @@
     "selectItem": "Seleccionar {name}",
     "columns": {
       "name": "Nombre",
-      "place": "Estaba en",
       "deleted": "Eliminado",
       "timeLeft": "Tiempo restante",
       "size": "Tamaño",
       "actions": "Acciones"
     },
-    "topLevel": "Nivel superior",
     "daysLeft": "{count, plural, =0 {Hoy} =1 {1 día} other {# días}}",
     "folderMeta": "Carpeta, {count, plural, =1 {1 archivo} other {# archivos}}",
     "restore": "Restaurar",
-    "restoreItem": "Restaurar {name}",
     "deleteForGood": "Eliminar definitivamente",
-    "deleteItem": "Eliminar {name} definitivamente",
     "restored": "{count, plural, =1 {1 elemento restaurado} other {# elementos restaurados}}",
     "restorePartial": "{failed} de {total, plural, =1 {1 elemento} other {# elementos}} no se pudieron restaurar",
     "purged": "{count, plural, =1 {1 elemento eliminado definitivamente} other {# elementos eliminados definitivamente}}",
@@ -3061,7 +3687,21 @@
     "purgeBulkTitle": "¿Eliminar {count} elementos definitivamente?",
     "purgeHint": "Se quita del almacenamiento y no se puede restaurar.",
     "emptyConfirmTitle": "¿Vaciar la papelera?",
-    "emptyConfirm": "{count, plural, =1 {1 elemento} other {# elementos}} ({size}) se quitarán del almacenamiento. Esta acción no se puede deshacer."
+    "emptyConfirm": "{count, plural, =1 {1 elemento} other {# elementos}} ({size}) se quitarán del almacenamiento. Esta acción no se puede deshacer.",
+    "wasIn": "Estaba en {place}",
+    "wasInShort": "estaba en {place}",
+    "moreActions": "Más acciones para {name}",
+    "side": {
+      "title": "En la papelera",
+      "items": "en {count, plural, one {# elemento} other {# elementos}}",
+      "files": "Archivos",
+      "folders": "Carpetas",
+      "foldersValue": "{count}, con {files, plural, one {# archivo} other {# archivos}}",
+      "keptFor": "Se guarda",
+      "days": "{count, plural, one {# día} other {# días}}",
+      "counts": "La papelera cuenta para tu almacenamiento.",
+      "first": "{name} se va primero, {count, plural, =0 {hoy} one {en # día} other {en # días}}."
+    }
   },
   "twoFactor": {
     "title": "Autenticación de dos factores",

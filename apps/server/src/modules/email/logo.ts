@@ -72,6 +72,6 @@ export async function mailLogo(stored: string | null | undefined): Promise<MailL
 /** The image tag in front of the name in the header; empty without a logo. */
 export function logoImg(logo: MailLogo | null, alt: string): string {
   return logo
-    ? `<img src="cid:${logo.cid}" alt="${escapeHtml(alt)}" width="${logo.width}" height="${logo.height}" style="display: inline-block; vertical-align: middle; margin: 0 10px 0 0; border: 0;">`
+    ? `<img src="cid:${logo.cid}" alt="${escapeHtml(alt)}" width="${logo.width}" height="${logo.height}" style="display: block; margin: 0 auto; border: 0;">`
     : "";
 }

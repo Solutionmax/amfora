@@ -26,12 +26,6 @@ export function matchesSearch(link: ReceiveLinkLike, query: string): boolean {
   return (link.name ?? "").toLowerCase().includes(needle);
 }
 
-/** "3/20" when there is a file limit, otherwise just the count. */
-export function receivedCount(link: ReceiveLinkLike): string {
-  const count = link.files?.length ?? 0;
-  return link.maxFiles ? `${count}/${link.maxFiles}` : String(count);
-}
-
 function toDate(value: string | Date): Date | null {
   const date = value instanceof Date ? value : new Date(value);
   return Number.isNaN(date.getTime()) ? null : date;

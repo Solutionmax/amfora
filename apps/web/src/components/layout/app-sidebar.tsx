@@ -12,11 +12,11 @@ import {
   IconKey,
   IconLayoutGrid,
   IconLogout,
-  IconPalette,
   IconSettings,
   IconShare,
   IconTrash,
   IconUsers,
+  IconUsersGroup,
 } from "@tabler/icons-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -103,8 +103,8 @@ export function AppSidebar({ onNavigate }: { onNavigate?: () => void }) {
 
   const admin: NavEntry[] = isAdmin
     ? [
-        { href: "/users-management", label: t("users.calm.title"), icon: IconUsers },
-        { href: "/customization", label: t("customization.pageTitle"), icon: IconPalette },
+        { href: "/users", label: t("users.calm.title"), icon: IconUsers },
+        { href: "/groups", label: t("admin.nav.groups"), icon: IconUsersGroup },
         { href: "/settings", label: t("settings.pageTitle"), icon: IconSettings },
       ]
     : [];
@@ -239,21 +239,20 @@ export function AppSidebar({ onNavigate }: { onNavigate?: () => void }) {
 
         {isAdmin && update?.updateAvailable && !update.applying && (
           <Link
-            href="/settings"
+            href="/settings/general"
             onClick={onNavigate}
             data-testid="sidebar-update"
-            className="group flex h-[38px] min-w-0 items-center gap-[11px] rounded-[10px] bg-surface pl-[13px] pr-2 shadow-[0_0_0_1px_var(--line),0_1px_2px_rgba(14,32,54,.06)] transition-shadow duration-150 hover:shadow-[0_0_0_1px_color-mix(in_oklab,var(--primary)_45%,var(--line)),0_1px_2px_rgba(14,32,54,.06)]"
+            className="group flex h-[38px] min-w-0 items-center gap-[11px] rounded-[10px] bg-surface pl-[13px] pr-3.5 shadow-[0_0_0_1px_var(--line),0_1px_2px_rgba(14,32,54,.06)] transition-shadow duration-150 hover:shadow-[0_0_0_1px_color-mix(in_oklab,var(--primary)_45%,var(--line)),0_1px_2px_rgba(14,32,54,.06)]"
           >
             <span className="update-pulse relative size-2 shrink-0 rounded-full bg-primary" aria-hidden="true" />
             <span className="min-w-0 flex-1 truncate text-[13px] font-semibold">{t("navbar.updateAvailable")}</span>
-            <span className="mono shrink-0 rounded-full bg-primary-soft px-2 py-[3px] text-[11.5px] font-semibold text-primary transition-colors duration-150 group-hover:bg-primary group-hover:text-primary-foreground">
-              {update.latestVersion}
-            </span>
+            <span className="mono shrink-0 text-[11.5px] text-primary">{update.latestVersion}</span>
           </Link>
         )}
 
-        {/* No gaps: four tools and a version such as v2.4.0-beta.4 have to fit on one line. */}
-        <div className="flex items-center [&_button]:size-[30px] [&_button]:shrink-0 [&_button]:text-ink-icon [&_button:hover]:text-ink">
+        {/* Four tools and the version on one line; a long version such as v2.5.0-beta.12 moves whole
+            to its own line on the right instead of being cut off. */}
+        <div className="flex flex-wrap items-center [&_button]:size-[30px] [&_button]:shrink-0 [&_button]:text-ink-icon [&_button:hover]:text-ink">
           <LanguageSwitcher />
           <ModeToggle />
           {!onNavigate && <NotificationBell />}
@@ -261,9 +260,7 @@ export function AppSidebar({ onNavigate }: { onNavigate?: () => void }) {
             <IconLogout className="size-[17px]" />
           </Button>
           {hideVersion !== "true" && (
-            <span className="mono ml-auto min-w-0 truncate pl-1 pr-0.5 text-[11px] text-ink-3" title={`v${version}`}>
-              v{version}
-            </span>
+            <span className="mono ml-auto whitespace-nowrap pl-1 pr-0.5 text-[11px] text-ink-3">v{version}</span>
           )}
         </div>
       </div>

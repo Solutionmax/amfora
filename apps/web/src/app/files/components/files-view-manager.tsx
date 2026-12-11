@@ -75,6 +75,12 @@ interface FilesViewManagerProps {
   onBulkDownload?: (files: File[], folders: Folder[]) => void;
   onBulkMove?: (files: File[], folders: Folder[]) => void;
   setClearSelectionCallback?: (callback: () => void) => void;
+  /** The shares each item is in, for the Shared column. */
+  sharesByItem?: Map<string, { id: string; name: string | null }[]>;
+  /** The file open next to the list. */
+  openFileId?: string | null;
+  /** The open file, shown beside the list on a large screen. */
+  aside?: ReactNode;
 }
 
 export type ViewMode = "table" | "grid";
@@ -102,6 +108,7 @@ export function FilesViewManager({
   isInFolder = false,
   onUpload,
   onCreateFolder,
+  aside,
   ...itemProps
 }: FilesViewManagerProps) {
   const t = useTranslations();
@@ -159,14 +166,14 @@ export function FilesViewManager({
     return (
       <>
         {loadError && <InlineError message={loadError} onRetry={onRetry} className="mb-4" />}
-        {viewMode === "table" ? <FilesTable {...listProps} /> : <FilesGrid {...listProps} />}
+        {viewMode === "table" ? <FilesTable {...listProps} isCompact={!!aside} /> : <FilesGrid {...listProps} />}
       </>
     );
   };
 
   return (
     <div>
-      <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-3 pb-1">
+      <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-3">
         <div className="min-w-0 flex-1">{breadcrumbs}</div>
 
         <div className="flex w-full items-center gap-2 sm:w-auto">
@@ -216,7 +223,14 @@ export function FilesViewManager({
         </div>
       </div>
 
-      {renderBody()}
+      {aside ? (
+        <div className="grid grid-cols-[minmax(0,1fr)_366px] gap-x-8">
+          <div className="min-w-0">{renderBody()}</div>
+          {aside}
+        </div>
+      ) : (
+        renderBody()
+      )}
     </div>
   );
 }

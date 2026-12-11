@@ -521,11 +521,14 @@ model ActivityEvent {
 }
 
 model Group {
-  id          String   @id @default(cuid())
-  name        String   @unique
-  description String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id                String   @id @default(cuid())
+  name              String   @unique
+  description       String?
+  /// Bytes each member may keep. Null: the installation default. An own limit of the user wins; a user
+  /// in several groups gets the highest.
+  storageLimitBytes BigInt?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
 
   members GroupMembership[]
   shares  Share[]

@@ -21,6 +21,7 @@ import {
   getPresignedUrlForUploadByAlias,
   registerFileUploadByAlias,
 } from "@/http/endpoints";
+import { exceedsMaxFiles } from "@/lib/receive-slots";
 import { formatFileSize } from "@/utils/format-file-size";
 import { UPLOAD_CONFIG } from "../constants";
 import { FileUploadSectionProps } from "../types";
@@ -62,8 +63,13 @@ export function FileUploadSection({
       }
 
       if (reverseShare.maxFiles) {
-        const totalFiles = fileUploads.length + 1 + reverseShare.currentFileCount;
-        if (totalFiles > reverseShare.maxFiles) {
+        const tooMany = exceedsMaxFiles({
+          file,
+          queue: fileUploads,
+          alreadyReceived: reverseShare.currentFileCount,
+          maxFiles: reverseShare.maxFiles,
+        });
+        if (tooMany) {
           const error = t("reverseShares.upload.errors.maxFilesExceeded", {
             maxFiles: reverseShare.maxFiles,
           });

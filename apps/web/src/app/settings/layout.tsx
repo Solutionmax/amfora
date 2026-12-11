@@ -1,9 +1,7 @@
 import { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 
-interface LayoutProps {
-  children: React.ReactNode;
-}
+import { SettingsShell } from "./components/settings-shell";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations();
@@ -13,6 +11,6 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default function SettingsLayout({ children }: LayoutProps) {
-  return <>{children}</>;
+export default function SettingsLayout({ children }: { children: React.ReactNode }) {
+  return <SettingsShell>{children}</SettingsShell>;
 }

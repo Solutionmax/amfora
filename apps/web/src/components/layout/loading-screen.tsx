@@ -7,7 +7,10 @@ import { useTranslations } from "next-intl";
 import { BrandMark } from "@/components/brand/brand-mark";
 import { useAppInfo } from "@/contexts/app-info-context";
 
-/** Full-screen wait while the app decides where to go: the mark and one quiet line. */
+/**
+ * Full-screen wait while the app decides where to go. A normal load is over before anything
+ * shows; only a wait longer than a second brings in the mark and one quiet line.
+ */
 export function LoadingScreen({ label }: { label?: string } = {}) {
   const t = useTranslations();
   return (
@@ -16,7 +19,7 @@ export function LoadingScreen({ label }: { label?: string } = {}) {
       role="status"
       aria-live="polite"
     >
-      <div className="flex flex-col items-center gap-3">
+      <div className="wait-reveal flex flex-col items-center gap-3">
         <BrandMark className="size-9 animate-pulse text-primary motion-reduce:animate-none" />
         <span className="text-[13px] text-ink-3">{label ?? t("common.loading")}</span>
       </div>

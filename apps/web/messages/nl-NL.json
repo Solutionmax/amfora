@@ -11,12 +11,9 @@
     "cleared": "Het activiteitenlogboek is leeggemaakt.",
     "clearError": "Het logboek kon niet worden leeggemaakt.",
     "facts": {
-      "downloads": "Downloads deze week",
       "opened": "Links geopend",
       "filesReceived": "Bestanden ontvangen",
-      "failedSignIns": "Mislukte inlogpogingen",
-      "same": "gelijk",
-      "versusLastWeek": "Vergeleken met vorige week"
+      "failedSignIns": "Mislukte inlogpogingen"
     },
     "filterLabel": "Toon",
     "filters": {
@@ -81,7 +78,558 @@
     "noResults": "Niets gevonden.",
     "loadError": "De activiteit kon niet worden geladen.",
     "hint": "Een beheerder ziet iedereen. Een gebruiker ziet alleen de eigen links. Waar is het land en de stad van het adres, nooit het adres zelf.",
-    "credit": "IP geolocation by DB-IP"
+    "credit": "IP geolocation by DB-IP",
+    "sentences": {
+      "visitor": "Een bezoeker",
+      "someone": "Iemand",
+      "whoIn": "{who} in {place}",
+      "from": "uit {share}",
+      "opening": "Opening {opening} van {max}",
+      "withPasskey": "Met een passkey",
+      "shareCreated": "{self, select, true {Je maakte de deling {subject}} other {{actor} maakte de deling {subject}}}",
+      "shareDeleted": "{self, select, true {Je verwijderde de deling {subject}} other {{actor} verwijderde de deling {subject}}}",
+      "shareOpened": "{subject} is geopend",
+      "shareDownloaded": "{file} is gedownload",
+      "sharePasswordFailed": "Verkeerd wachtwoord bij {subject}",
+      "shareExpiring": "{subject} loopt bijna af",
+      "receiveCreated": "{self, select, true {Je maakte de ontvangstlink {subject}} other {{actor} maakte de ontvangstlink {subject}}}",
+      "receiveDeleted": "{self, select, true {Je verwijderde de ontvangstlink {subject}} other {{actor} verwijderde de ontvangstlink {subject}}}",
+      "receiveFilesReceived": "{actor} stuurde {count, plural, one {# bestand} other {# bestanden}}",
+      "receiveExpiring": "{subject} sluit bijna",
+      "secretCreated": "{self, select, true {Je maakte het geheim {subject}} other {{actor} maakte het geheim {subject}}}",
+      "secretDeleted": "{self, select, true {Je verwijderde het geheim {subject}} other {{actor} verwijderde het geheim {subject}}}",
+      "secretOpened": "{subject} is geopend",
+      "secretDestroyed": "{subject} is vernietigd",
+      "accountSignedIn": "{self, select, true {Je bent ingelogd} other {{actor} is ingelogd}}",
+      "accountSignInFailed": "Een inlogpoging mislukte",
+      "accountTwoFactorReset": "Tweestapsverificatie is teruggezet",
+      "accountStorageAlmostFull": "Je opslag is bijna vol",
+      "fileInfected": "Een bestand is geblokkeerd",
+      "activityCleared": "{actor} heeft het logboek gewist"
+    },
+    "week": {
+      "title": "Deze week",
+      "downloads": "{count, plural, one {download} other {downloads}}",
+      "lastWeek": "Vorige week: {downloads} downloads en {opened} keer geopend."
+    }
+  },
+  "admin": {
+    "nav": {
+      "groups": "Groepen"
+    },
+    "storage": {
+      "of": "van {size}",
+      "noLimit": "geen limiet",
+      "usedOf": "{used} gebruikt van {size}"
+    },
+    "limit": {
+      "inGb": "{what} in GB",
+      "invalid": "Typ een grootte in GB, meer dan 0."
+    },
+    "fields": {
+      "serverUrl": {
+        "title": "Adres",
+        "description": "Staat in elke link en elke mail. Wijzig het in de serverconfiguratie."
+      },
+      "hideVersion": {
+        "title": "Versienummer verbergen",
+        "description": "Bezoekers en leden zien niet meer welke versie draait."
+      },
+      "maxFileSize": {
+        "title": "Grootste bestand",
+        "description": "Geen enkele upload mag groter zijn."
+      },
+      "maxTotalStoragePerUser": {
+        "title": "Opslag per persoon",
+        "description": "Wat iedereen mag bewaren, tenzij een groep of een eigen limiet iets anders zegt."
+      },
+      "shareDefaultExpiryDays": {
+        "title": "Links krijgen een einddatum van",
+        "description": "Voor nieuwe shares en ontvangstlinks. 0 betekent geen."
+      },
+      "shareMaxExpiryDays": {
+        "title": "Langst dat een link open blijft",
+        "description": "0 betekent geen maximum."
+      },
+      "trashRetentionDays": {
+        "title": "Dagen in de prullenbak",
+        "description": "Daarna zijn verwijderde bestanden echt weg. Minstens 1."
+      },
+      "expiredLinkRetentionDays": {
+        "title": "Verlopen links weghalen na",
+        "description": "Bestanden gaan nooit mee weg. 0 betekent nooit."
+      },
+      "smtpEnabled": {
+        "title": "Mail versturen",
+        "description": "Voor uitnodigingen, wachtwoordherstel en meldingen."
+      },
+      "smtpHost": {
+        "title": "SMTP server",
+        "description": "Het adres van je mailserver."
+      },
+      "smtpPort": {
+        "title": "Poort",
+        "description": "Vaak 587 of 465."
+      },
+      "smtpSecure": {
+        "title": "Beveiliging van de verbinding",
+        "description": "Auto kiest de juiste bij de poort."
+      },
+      "smtpNoAuth": {
+        "title": "Server vraagt geen aanmelding",
+        "description": "Voor een interne mailserver. Verbergt gebruikersnaam en wachtwoord."
+      },
+      "smtpUser": {
+        "title": "Gebruikersnaam",
+        "description": "Vaak het afzenderadres."
+      },
+      "smtpPass": {
+        "title": "Wachtwoord",
+        "description": "Blijft op deze server en wordt nooit meer getoond."
+      },
+      "smtpFromName": {
+        "title": "Naam afzender",
+        "description": "Van wie de mail zegt te komen."
+      },
+      "smtpFromEmail": {
+        "title": "Adres afzender",
+        "description": "Antwoorden komen hier binnen."
+      },
+      "smtpTrustSelfSigned": {
+        "title": "Zelf ondertekende certificaten vertrouwen",
+        "description": "Alleen voor een testserver."
+      },
+      "passwordAuthEnabled": {
+        "title": "Aanmelden met een wachtwoord",
+        "description": "Uit laat alleen passkeys en externe aanmelding over."
+      },
+      "passwordMinLength": {
+        "title": "Kortste wachtwoord",
+        "description": "Voor nieuwe wachtwoorden."
+      },
+      "passwordResetTokenExpiration": {
+        "title": "Herstellink werkt",
+        "description": "Daarna is een nieuwe link nodig."
+      },
+      "twoFactorRequired": {
+        "title": "Wie moet het instellen",
+        "description": "Een authenticator app of een passkey. Meldt niemand af: het geldt vanaf de volgende aanmelding. API sleutels en externe aanmelding vallen erbuiten."
+      },
+      "maxLoginAttempts": {
+        "title": "Foute pogingen voor een pauze",
+        "description": "Geteld per account."
+      },
+      "loginBlockDuration": {
+        "title": "Pauze van",
+        "description": "Daarna mogen ze het opnieuw proberen."
+      }
+    },
+    "settings": {
+      "subline": "Hoe deze server zich gedraagt. Eén onderdeel tegelijk.",
+      "find": "Instelling zoeken",
+      "findNothing": "Geen instelling met die naam.",
+      "updateDot": "Er staat een update klaar",
+      "open": "{part} openen",
+      "toLookAt": "Om naar te kijken",
+      "goodToKnow": "Goed om te weten",
+      "nothingToLookAt": "Er wacht nu niets op je.",
+      "lineGoesAway": "Een regel verdwijnt vanzelf zodra het geregeld is.",
+      "everyPart": "Alle onderdelen",
+      "saved": "{part} opgeslagen",
+      "sendTest": "Testmail sturen",
+      "movedToCustomization": "Naam, slogan, logo en het thema van publieke pagina's staan onder <link>Aanpassing</link>.",
+      "movedToExternal": "Aanmelden met Authentik, GitHub of Google staat onder <link>Externe aanmelding</link>.",
+      "sections": {
+        "server": "Server",
+        "access": "Toegang",
+        "look": "Uiterlijk"
+      },
+      "parts": {
+        "overview": {
+          "title": "Overzicht",
+          "sub": "Wat op je wacht, en elk onderdeel in één blik."
+        },
+        "general": {
+          "title": "Algemeen",
+          "sub": "Het adres van deze server en de versie die draait."
+        },
+        "storage": {
+          "title": "Opslag",
+          "sub": "Hoeveel mensen mogen bewaren, en hoe lang."
+        },
+        "email": {
+          "title": "Mail",
+          "sub": "Hoe Amfora mailt, en welke mails het stuurt."
+        },
+        "sign-in": {
+          "title": "Aanmelden",
+          "sub": "Hoe mensen laten zien dat zij het zijn."
+        },
+        "external-sign-in": {
+          "title": "Externe aanmelding",
+          "sub": "Aanmelden met een account dat mensen elders al hebben."
+        },
+        "secrets": {
+          "title": "Geheimen",
+          "sub": "Wachtwoorden en notities die één keer opengaan."
+        },
+        "activity": {
+          "title": "Activiteit en webhooks",
+          "sub": "Wat in het logboek blijft, en welke andere tools ervan horen."
+        },
+        "customization": {
+          "title": "Aanpassing",
+          "sub": "Wat elke bezoeker ziet, ook in publieke links en mails."
+        }
+      },
+      "server": {
+        "title": "Deze server",
+        "description": "Waar mensen Amfora bereiken. Ingesteld bij de installatie."
+      },
+      "version": {
+        "title": "Versie",
+        "description": "Welke versie draait, en wat de volgende brengt.",
+        "runs": "<b>{version}</b> draait nu",
+        "checked": "Gecontroleerd {when}.",
+        "checkAgain": "Opnieuw controleren",
+        "install": "Bijwerken naar {version}",
+        "newIn": "Nieuw in {version}"
+      },
+      "blocks": {
+        "footer": {
+          "title": "Voettekst",
+          "description": "De kleine regel onder elke pagina."
+        },
+        "outgoing": {
+          "title": "Uitgaande mail",
+          "description": "Je eigen mailserver. Niets gaat via Amfora."
+        },
+        "notifications": {
+          "title": "Meldingen",
+          "description": "Mails over links. Hebben uitgaande mail nodig."
+        },
+        "passwords": {
+          "title": "Wachtwoorden",
+          "description": "Regels voor nieuwe wachtwoorden en herstellinks."
+        },
+        "twoStep": {
+          "title": "Aanmelden in twee stappen",
+          "description": "Een tweede stap na het wachtwoord."
+        },
+        "wrongPasswords": {
+          "title": "Foute wachtwoorden",
+          "description": "Een account pauzeren na te veel foute pogingen."
+        }
+      },
+      "twoStep": {
+        "off": "Niemand",
+        "admins": "Beheerders",
+        "all": "Iedereen"
+      },
+      "smtpSecure": {
+        "auto": "Auto",
+        "ssl": "SSL, poort 465",
+        "tls": "STARTTLS, poort 587",
+        "none": "Geen, niet veilig"
+      },
+      "units": {
+        "minutes": "minuten",
+        "characters": "tekens",
+        "tries": "pogingen"
+      },
+      "search": {
+        "address": "Adres",
+        "version": "Versie",
+        "update": "Update",
+        "providers": "Providers",
+        "sso": "Eenmalige aanmelding",
+        "name": "Naam",
+        "tagline": "Slogan",
+        "logo": "Logo",
+        "accent": "Accentkleur",
+        "corners": "Hoeken",
+        "font": "Lettertype",
+        "theme": "Thema publieke pagina's",
+        "cover": "Omslagafbeelding",
+        "linkPreview": "Afbeelding bij gedeelde link",
+        "credit": "Powered by Amfora",
+        "mailFooter": "Voetregel in mails",
+        "brandPack": "Merkpakket",
+        "background": "Achtergrond publieke pagina's",
+        "customCss": "Eigen CSS"
+      },
+      "lines": {
+        "update": {
+          "title": "Versie {version} staat klaar",
+          "sub": "Je draait {version}. Bijwerken duurt ongeveer een minuut."
+        },
+        "twoStepNobody": {
+          "title": "Niemand hoeft in twee stappen aan te melden"
+        },
+        "twoStepAdmins": {
+          "title": "Alleen beheerders moeten in twee stappen aanmelden",
+          "sub": "{count, plural, one {# persoon meldt} other {# mensen melden}} zich aan met alleen een wachtwoord."
+        },
+        "emailOff": {
+          "title": "Mail staat uit",
+          "sub": "Uitnodigingen en wachtwoordherstel kunnen niet verstuurd worden."
+        },
+        "anonymousSecrets": {
+          "title": "Bezoekers kunnen geheimen maken zonder account",
+          "sub": "Iedereen met het adres /secret, {count} per uur elk."
+        },
+        "emailOn": {
+          "title": "Mail gaat uit via {host}",
+          "sub": "Als {name}, {address}."
+        },
+        "webhook": {
+          "title": "Een webhook gaat naar {host}",
+          "sub": "Een andere tool hoort wat hier gebeurt."
+        }
+      },
+      "summary": {
+        "version": "Versie {version}",
+        "updateReady": "{version} staat klaar",
+        "upToDate": "Bijgewerkt",
+        "perPerson": "{size} per persoon",
+        "noLimitPerPerson": "Geen limiet",
+        "filesUpTo": "Bestanden tot {size}",
+        "anyFileSize": "Elke bestandsgrootte",
+        "sending": "Verstuurt",
+        "off": "Uit",
+        "nothingSent": "Er gaat niets uit",
+        "noPasswords": "Geen wachtwoorden",
+        "password": "Wachtwoord, {min}+",
+        "twoStep": {
+          "off": "Geen twee stappen",
+          "admins": "Twee stappen voor beheerders",
+          "all": "Twee stappen voor iedereen"
+        },
+        "providers": "{name}{more, plural, =0 {} other { en nog #}}",
+        "noneOn": "Geen aan",
+        "providersOn": "{on} van {total} aan",
+        "upToDays": "Tot {days, plural, one {# dag} other {# dagen}}",
+        "openToVisitors": "Open voor bezoekers",
+        "membersOnly": "Alleen leden",
+        "keptDays": "{days, plural, one {# dag} other {# dagen}} bewaard",
+        "oneWebhook": "Eén webhook",
+        "noWebhook": "Geen webhook",
+        "raw": "{text}"
+      }
+    },
+    "users": {
+      "subline": "{total, plural, one {# persoon} other {# mensen}}, {admins, plural, one {# beheerder} other {# beheerders}}{deactivated, plural, =0 {} other {, # gedeactiveerd}}",
+      "search": "Zoek op naam, mail of groep",
+      "you": "jij",
+      "noGroup": "Geen groep",
+      "columns": {
+        "name": "Naam",
+        "email": "Mail",
+        "groups": "Groepen",
+        "storage": "Opslag gebruikt",
+        "lastSignIn": "Laatst aangemeld"
+      },
+      "sections": {
+        "admins": "Beheerders",
+        "users": "Gebruikers",
+        "deactivated": "Gedeactiveerd"
+      },
+      "when": {
+        "never": "Nooit",
+        "now": "Nu",
+        "today": "Vandaag {time}",
+        "yesterday": "Gisteren"
+      },
+      "detail": {
+        "subline": "{email}, {role}",
+        "sublineGroups": "{email}, {role} in {groups}",
+        "roleWord": {
+          "user": "gebruiker",
+          "admin": "beheerder",
+          "deactivated": "gedeactiveerd"
+        },
+        "missing": "Niet gevonden",
+        "missingText": "Deze persoon bestaat niet meer.",
+        "resetLink": {
+          "button": "Herstellink sturen",
+          "sent": "Er is een herstellink onderweg naar {email}.",
+          "passwordOff": "Aanmelden met een wachtwoord staat uit. Zet het aan onder Instellingen, Aanmelden.",
+          "emailOff": "Mail staat uit. Stel uitgaande mail in onder Instellingen, Mail.",
+          "inactive": "Dit account is gedeactiveerd.",
+          "failed": "De herstellink kon niet verstuurd worden."
+        },
+        "profile": {
+          "title": "Profiel",
+          "description": "Wat anderen zien.",
+          "name": "Naam",
+          "username": "Gebruikersnaam",
+          "email": "Mail",
+          "edit": "Profiel bewerken"
+        },
+        "role": {
+          "title": "Rol",
+          "description": "Wat deze persoon mag beheren.",
+          "user": "Gebruiker",
+          "userHint": "Gebruikt Amfora voor eigen bestanden, shares en geheimen.",
+          "admin": "Beheerder",
+          "adminHint": "Beheert ook gebruikers, groepen en instellingen.",
+          "self": "Je kunt je eigen rol niet wijzigen."
+        },
+        "limit": {
+          "title": "Opslaglimiet",
+          "description": "Hoeveel deze persoon mag bewaren.",
+          "same": "Zoals iedereen",
+          "fromSettings": "{size}, uit Instellingen, Opslag.",
+          "fromGroups": "{size}, uit de groepen.",
+          "noDefault": "Geen limiet, uit Instellingen, Opslag.",
+          "own": "Eigen limiet",
+          "ownHint": "Gaat voor de standaard en de groepen."
+        },
+        "groups": {
+          "title": "Groepen",
+          "description": "Shares voor een groep komen ook hier aan.",
+          "none": "Zit niet in een groep.",
+          "add": "Aan een groep toevoegen",
+          "added": "Aan de groep toegevoegd",
+          "removed": "Uit de groep gehaald",
+          "takeOutOf": "Uit {group} halen"
+        },
+        "signIn": {
+          "title": "Aanmelden",
+          "description": "Hoe deze persoon laat zien wie het is.",
+          "password": "Wachtwoord",
+          "passwordSet": "Ingesteld",
+          "passwordNone": "Geen wachtwoord, meldt zich op een andere manier aan",
+          "newPassword": "Nieuw instellen",
+          "twoStep": "Aanmelden in twee stappen",
+          "twoStepOn": "Aan",
+          "twoStepOff": "Uit",
+          "reset": "Resetten",
+          "passkeys": "Passkeys",
+          "external": "Externe aanmelding",
+          "none": "Geen",
+          "used": "gebruikt {when}",
+          "linked": "{name}, gekoppeld {day}"
+        },
+        "account": {
+          "title": "Account",
+          "description": "Het account pauzeren of verwijderen.",
+          "deactivate": "Deactiveren",
+          "deactivateHint": "Kan zich niet meer aanmelden. Bestanden en links blijven.",
+          "activate": "Activeren",
+          "activateHint": "Kan zich weer aanmelden.",
+          "delete": "{name} verwijderen",
+          "deleteHint": "Verwijdert bestanden, shares en ontvangstlinks voorgoed.",
+          "self": "Je kunt je eigen account niet pauzeren of verwijderen."
+        },
+        "stored": {
+          "title": "Opgeslagen",
+          "noLimit": "{used} opgeslagen, geen limiet",
+          "own": "Eigen bestanden",
+          "shared": "In shares",
+          "received": "Ontvangen",
+          "free": "Vrij",
+          "files": "Bestanden",
+          "filesIn": "{files} in {folders, plural, one {# map} other {# mappen}}",
+          "shares": "Open shares",
+          "receiveLinks": "Ontvangstlinks",
+          "open": "{count} open",
+          "secrets": "Geheimen",
+          "lastSignIn": "Laatst aangemeld",
+          "from": "Vanuit",
+          "since": "Lid sinds"
+        }
+      }
+    },
+    "groups": {
+      "subline": "{groups, plural, one {# groep} other {# groepen}}, {people, plural, one {# persoon} other {# mensen}} erin",
+      "memberCount": "{count, plural, one {# lid} other {# leden}}",
+      "columns": {
+        "group": "Groep",
+        "members": "Leden",
+        "storage": "Opslag elk",
+        "shares": "Shares"
+      },
+      "default": "Standaard",
+      "each": "{size} elk",
+      "takeOut": "Eruit halen",
+      "empty": "Nog geen groepen",
+      "note": "Een share voor een groep gaat alleen open voor de leden, de maker en beheerders.",
+      "detail": {
+        "missing": "Niet gevonden",
+        "missingText": "Deze groep bestaat niet meer.",
+        "members": {
+          "title": "Leden",
+          "description": "{count, plural, one {# persoon} other {# mensen}}. Een wijziging geldt meteen.",
+          "none": "Er zit nog niemand in deze groep.",
+          "addSomeone": "Iemand toevoegen",
+          "add": "Toevoegen",
+          "added": "Aan de groep toegevoegd",
+          "removed": "Uit de groep gehaald",
+          "takeOut": "{name} eruit halen"
+        },
+        "storage": {
+          "title": "Opslag",
+          "description": "Hoeveel elk lid mag bewaren.",
+          "same": "Zoals iedereen",
+          "sameHint": "{size} elk, uit Instellingen, Opslag.",
+          "sameNoLimit": "Geen limiet, uit Instellingen, Opslag.",
+          "own": "Een limiet voor deze groep",
+          "ownHint": "Elk lid krijgt dit, tenzij iemand een eigen limiet heeft."
+        },
+        "about": {
+          "title": "Over",
+          "description": "Te zien als iemand met de groep deelt.",
+          "delete": "{name} verwijderen",
+          "deleteInUse": "Verplaats of beëindig eerst {count, plural, one {de share} other {de # shares}} voor deze groep.",
+          "deleteHint": "Leden houden hun eigen bestanden en shares."
+        },
+        "glance": "In één blik",
+        "membersLabel": "Leden",
+        "storedTogether": "Samen opgeslagen",
+        "made": "Gemaakt",
+        "shares": "Shares voor deze groep",
+        "noShares": "Nog geen shares voor deze groep.",
+        "someone": "Iemand",
+        "unnamed": "Share zonder naam",
+        "shareEnds": "{maker}, eindigt {day}",
+        "shareNoEnd": "{maker}, geen einddatum"
+      }
+    },
+    "customization": {
+      "brand": {
+        "title": "Merk",
+        "description": "Naam en logo in het menu, mails en het browsertabblad."
+      },
+      "look": {
+        "title": "Kleur en vorm",
+        "description": "Eén accent, de hoeken en het lettertype.",
+        "accentHint": "Knoppen, links en het actieve menu volgen het, ook in mails."
+      },
+      "public": {
+        "title": "Publieke pagina's",
+        "description": "Aanmeld, download en ontvangstpagina's."
+      },
+      "emails": {
+        "title": "Mails",
+        "description": "Hoe uitnodigingen en meldingen eruitzien.",
+        "hint": "Mails gebruiken je naam, logo en accent van hierboven.",
+        "footer": "Voetregel",
+        "footerHint": "Onder elke mail, boven Powered by Amfora.",
+        "footerPlaceholder": "Je bedrijf, straat en plaats"
+      },
+      "mail": {
+        "title": "{name} heeft 3 bestanden met je gedeeld",
+        "text": "Kwartaalcijfers voor het bestuur.",
+        "button": "Share openen",
+        "credit": "Powered by Amfora",
+        "failed": "Het voorbeeld van de mail kon niet gemaakt worden."
+      },
+      "preview": {
+        "email": "Mail",
+        "hint": "Wijzigingen zie je hier eerst. Bezoekers zien ze na Opslaan."
+      }
+    }
   },
   "auth": {
     "errors": {
@@ -533,6 +1081,31 @@
         "received": "Ontvangen",
         "receivedNote": "Telt mee voor je limiet."
       }
+    },
+    "overview": {
+      "today": "Vandaag",
+      "allActivity": "Alle activiteit",
+      "quietToday": "Tot nu toe rustig vandaag.",
+      "todayError": "De activiteit van vandaag kon niet worden geladen.",
+      "comingUp": "Binnenkort",
+      "shareEnds": "{name} {when, select, today {loopt vandaag af} tomorrow {loopt morgen af} other {loopt af op {date}}}",
+      "linkCloses": "{name} {when, select, today {sluit vandaag} tomorrow {sluit morgen} other {sluit op {date}}}",
+      "shareMeta": "Deling · {count, plural, =0 {nog niet bekeken} one {tot nu toe # keer bekeken} other {tot nu toe # keer bekeken}}",
+      "linkMeta": "Ontvangstlink · {count, plural, =0 {nog geen bestanden} one {tot nu toe # bestand} other {tot nu toe # bestanden}}",
+      "changeDate": "Datum wijzigen",
+      "changeDateFor": "Einddatum van {name} wijzigen",
+      "untitledShare": "Deling zonder naam",
+      "untitledLink": "Ontvangstlink",
+      "stored": "Opgeslagen",
+      "myFiles": "Mijn bestanden",
+      "free": "Vrij",
+      "used": "Gebruikt",
+      "storageUnknown": "De opslag kon niet worden gelezen.",
+      "files": "Bestanden",
+      "filesValue": "{folders, plural, =0 {{files, plural, =0 {Nog niets} other {{files}}}} one {{files} in 1 map} other {{files} in # mappen}}",
+      "openShares": "Open delingen",
+      "receiveLinks": "Ontvangstlinks",
+      "receiveLinksValue": "{count} open"
     }
   },
   "deleteConfirmation": {
@@ -715,7 +1288,8 @@
         "name": "Naam",
         "size": "Grootte",
         "added": "Toegevoegd",
-        "downloads": "Downloads"
+        "downloads": "Downloads",
+        "shared": "Gedeeld"
       },
       "today": "Vandaag, {time}",
       "yesterday": "Gisteren",
@@ -772,7 +1346,16 @@
       "zoomOut": "Uitzoomen",
       "trashHint": "Het gaat naar de prullenbak en blijft daar {days} dagen staan. Tot dan kun je het terugzetten.",
       "trashFolderHint": "De map en alles erin gaan naar de prullenbak en blijven daar {days} dagen staan. Tot dan kun je ze terugzetten.",
-      "trashBulkHint": "Ze gaan naar de prullenbak en blijven daar {days} dagen staan. Tot dan kun je ze terugzetten."
+      "trashBulkHint": "Ze gaan naar de prullenbak en blijven daar {days} dagen staan. Tot dan kun je ze terugzetten.",
+      "inShares": "In {count, plural, one {# deling} other {# delingen}}",
+      "inSharesShort": "in {count, plural, one {# deling} other {# delingen}}",
+      "untitledShare": "Deling zonder naam",
+      "editShort": "Gegevens wijzigen",
+      "folder": "Map",
+      "previewOf": "Voorbeeld van {name}",
+      "shareViews": "{count, plural, =0 {Nog niet bekeken} one {# keer bekeken} other {# keer bekeken}}",
+      "shareEnds": "loopt af op {date}",
+      "copyLinkOf": "Link van {name} kopiëren"
     }
   },
   "filesTable": {
@@ -967,6 +1550,9 @@
     "zoom": "Vergroot",
     "cropInstructions": "Sleep om te herpositioneren, verander de grootte van de hoeken om de uitsnijdgebied aan te passen"
   },
+  "language": {
+    "change": "Taal wijzigen"
+  },
   "login": {
     "welcome": "Welkom bij",
     "signInToContinue": "Log in om door te gaan",
@@ -1054,7 +1640,8 @@
       "accountStorageAlmostFull": "Je opslag is voor {percent}% vol",
       "other": "Er is iets gebeurd",
       "fileInfected": "{subject} is geblokkeerd door de virusscan"
-    }
+    },
+    "earlier": "Eerder"
   },
   "notifications": {
     "permissionGranted": "Download meldingen ingeschakeld",
@@ -1221,11 +1808,11 @@
     },
     "verification": {
       "password": "Current password",
-      "hint": "Changing your password or email requires your current password, or a new verification below. Provider verification returns here; enter your change after returning. Verification expires after five minutes and works once.",
       "ready": "Verified. Save your password or email change within five minutes.",
       "failed": "Verification failed. Try again.",
-      "passkey": "Verify with a passkey",
-      "provider": "Verify with {name}"
+      "provider": "Verify with {name}",
+      "hintShort": "Alleen nodig om je mailadres of wachtwoord te wijzigen.",
+      "passkeyInstead": "Bevestig liever met een passkey"
     }
   },
   "public": {
@@ -1267,9 +1854,14 @@
     "kind": {
       "video": "Video",
       "image": "Afbeelding",
+      "audio": "Audio",
       "document": "Document",
       "archive": "Archief",
       "other": "Bestand"
+    },
+    "embed": {
+      "gone": "Dit bestand is weg. De eigenaar heeft het verwijderd, of de link is verlopen.",
+      "fullSize": "Klik op de afbeelding voor volledige grootte"
     },
     "receive": {
       "eyebrow": "Ontvangstlink",
@@ -1978,8 +2570,6 @@
       "notFoundTitle": "Deze ontvangstlink bestaat niet",
       "notFoundText": "Hij is mogelijk verwijderd, of het adres klopt niet.",
       "backToList": "Terug naar Bestanden ontvangen",
-      "receivedCount": "{count} ontvangen",
-      "openUntil": "open tot {date}",
       "noLinkHint": "Nog geen link. Maak er een zodat afzenders je kunnen bereiken.",
       "noLinkYet": "Nog geen link",
       "copyLink": "Link kopiëren",
@@ -1990,10 +2580,9 @@
       "facts": {
         "received": "Ontvangen",
         "maxPerFile": "Max. grootte per bestand",
-        "expires": "Verloopt"
+        "expires": "Verloopt",
+        "ends": "Eindigt"
       },
-      "ofMax": "van {max}",
-      "never": "Nooit",
       "unlimited": "Onbeperkt",
       "receivedFiles": "Ontvangen bestanden",
       "manageFiles": "Bestanden beheren",
@@ -2062,7 +2651,9 @@
         "expiryRequired": "Kies een einddatum.",
         "passwordKeep": "Laat leeg om het huidige wachtwoord te behouden.",
         "isActive": "Link staat aan",
-        "isActiveHint": "Zet uit om uploads te pauzeren zonder iets te verwijderen."
+        "isActiveHint": "Zet uit om uploads te pauzeren zonder iets te verwijderen.",
+        "isPaused": "Link is gepauzeerd",
+        "isPausedHint": "Zet aan om weer uploads te ontvangen."
       },
       "deleteSomeFailed": "{count, plural, =1 {1 bestand kon niet worden verwijderd.} other {# bestanden konden niet worden verwijderd.}}",
       "typesPlaceholder": "pdf jpg png",
@@ -2074,7 +2665,36 @@
         "noEndDate": "Deze link heeft geen einddatum.",
         "offByAdmin": "De beheerder heeft deze e-mails uitgezet.",
         "error": "Opslaan lukte niet. Probeer het opnieuw."
-      }
+      },
+      "newLink": "Nieuwe ontvanglink",
+      "subline": "{open, plural, =1 {1 open ontvanglink} other {# open ontvanglinks}} · {files, plural, =1 {1 bestand ontvangen} other {# bestanden ontvangen}}",
+      "createdOn": "Gemaakt op {date}",
+      "state": {
+        "open": "Open, geen einddatum",
+        "openUntil": "Open tot {date}",
+        "paused": "Gepauzeerd",
+        "ended": "Afgelopen {date}"
+      },
+      "sentence": {
+        "name": {
+          "REQUIRED": "Afzenders geven hun naam",
+          "OPTIONAL": "Afzenders mogen hun naam geven",
+          "HIDDEN": "Afzenders krijgen geen vraag naar hun naam"
+        },
+        "email": {
+          "REQUIRED": "mailadres is verplicht",
+          "OPTIONAL": "mailadres is optioneel",
+          "HIDDEN": "mailadres wordt niet gevraagd"
+        },
+        "types": "Alleen {types}.",
+        "anyType": "Elk bestandstype.",
+        "password": "Wachtwoord nodig.",
+        "noPassword": "Geen wachtwoord."
+      },
+      "ofMaxFiles": "van {max} bestanden",
+      "filesWord": "{count, plural, =1 {bestand} other {bestanden}}",
+      "noEndDate": "Geen einddatum",
+      "cameIn": "Binnengekomen"
     }
   },
   "scan": {
@@ -2092,7 +2712,6 @@
   },
   "secrets": {
     "pageTitle": "Geheimen",
-    "new": "Nieuw",
     "newSecret": "Nieuw geheim",
     "filterLabel": "Geheimen filteren",
     "filters": {
@@ -2115,10 +2734,6 @@
     "noResults": "Geen geheimen hier.",
     "loadError": "De geheimen konden niet worden geladen.",
     "retry": "Opnieuw proberen",
-    "notFoundTitle": "Dit geheim bestaat niet",
-    "notFoundText": "Het is mogelijk verwijderd.",
-    "showAll": "Alle geheimen tonen",
-    "created": "gemaakt op {date}",
     "copyNowTitle": "Kopieer deze link nu.",
     "copyNowText": "De sleutel zit in de link en bereikt de server nooit, dus de link kan niet opnieuw worden getoond.",
     "copyLink": "Link kopiëren",
@@ -2138,9 +2753,6 @@
       "expired": "Verlopen",
       "opened": "Geopend"
     },
-    "access": "Toegang",
-    "passphraseOn": "De ontvanger moet een wachtzin invoeren.",
-    "passphraseOff": "Iedereen met de link kan het openen.",
     "on": "Aan",
     "off": "Uit",
     "burnedText": "Vernietigd na drie foute wachtzinnen.",
@@ -2150,8 +2762,6 @@
     "leftThenDestroyed": "Nog {count, plural, one {# keer} other {# keer}}, daarna wordt het vernietigd.",
     "destroyedAfterLast": "Vernietigd na de laatste keer.",
     "encryption": "Versleuteling",
-    "encryptionText": "AES 256, uitgevoerd in de browser. De server bewaart alleen de verzegelde tekst.",
-    "endToEnd": "End to end",
     "delete": "Geheim verwijderen",
     "deleteRecord": "Regel verwijderen",
     "deleteTitle": "Dit geheim verwijderen?",
@@ -2162,7 +2772,6 @@
     "times": "{count} keer",
     "form": {
       "title": "Nieuw geheim",
-      "description": "Een wachtwoord of sleutel die zichzelf vernietigt na het lezen.",
       "secret": "Geheim",
       "secretHint": "Versleuteld in je browser. De server ziet deze tekst nooit.",
       "secretPlaceholder": "Plak hier het wachtwoord, de sleutel of de notitie",
@@ -2226,7 +2835,16 @@
       "shareTitle": "Deel een geheim",
       "shareLine": "Vernietigt zichzelf na het lezen",
       "waitingNow": "{count, plural, =0 {Er wachten nu geen geheimen die zonder account zijn gemaakt.} one {Er wacht nu # geheim dat zonder account is gemaakt.} other {Er wachten nu # geheimen die zonder account zijn gemaakt.}}"
-    }
+    },
+    "columns": {
+      "label": "Label",
+      "actions": "Acties"
+    },
+    "madeToday": "vandaag gemaakt",
+    "madeOn": "gemaakt op {date}",
+    "gone": "Weg sinds {date}",
+    "moreActionsFor": "Meer acties voor {name}",
+    "inBrowser": "AES 256, in de browser"
   },
   "settings": {
     "groups": {
@@ -2809,7 +3427,6 @@
     },
     "pageTitle": "Delingen",
     "calm": {
-      "new": "Nieuw",
       "newShare": "Nieuwe deling",
       "filterLabel": "Delingen filteren",
       "filters": {
@@ -2820,12 +3437,9 @@
       "search": "Zoeken",
       "fileCount": "{count, plural, =0 {Geen bestanden} =1 {1 bestand} other {# bestanden}}",
       "moreActions": "Meer acties",
-      "selectShares": "Delingen selecteren",
       "selectAll": "Alles selecteren",
-      "selectedCount": "{count} geselecteerd",
       "downloadSelected": "Downloaden",
       "deleteSelected": "Verwijderen",
-      "doneSelecting": "Klaar",
       "emptyTitle": "Nog geen delingen",
       "emptyDescription": "Kies bestanden, krijg een link en bepaal wie hem mag openen.",
       "noResultsTitle": "Geen delingen gevonden",
@@ -2833,12 +3447,7 @@
       "clearSearch": "Zoekopdracht wissen",
       "loadError": "Je delingen konden niet worden geladen.",
       "retry": "Opnieuw proberen",
-      "notFoundTitle": "Deling niet gevonden",
-      "notFoundDescription": "Het is mogelijk verwijderd. Kies een andere deling uit de lijst.",
-      "showAll": "Alle delingen tonen",
       "created": "aangemaakt op {date}",
-      "expiresOn": "verloopt op {date}",
-      "expiredOn": "verlopen op {date}",
       "qrCode": "QR-code",
       "copyLink": "Link kopiëren",
       "openLink": "Link openen",
@@ -2852,10 +3461,8 @@
       "viewsOf": "van {max}",
       "files": "Bestanden",
       "expires": "Verloopt",
-      "never": "Nooit",
       "message": "Bericht",
       "noFiles": "Nog geen bestanden in deze deling.",
-      "folder": "Map",
       "folderFiles": "Map, {count, plural, =0 {leeg} =1 {1 bestand} other {# bestanden}}",
       "remove": "Verwijderen",
       "removeLabel": "{name} uit deze deling verwijderen",
@@ -2870,34 +3477,21 @@
       "passwordRemoved": "Wachtwoord verwijderd",
       "passwordError": "Kon het wachtwoord niet wijzigen",
       "change": "Wijzigen",
-      "changePassword": "Wachtwoord wijzigen",
-      "changeExpiry": "Vervaldatum wijzigen",
-      "changeViewLimit": "Weergavelimiet wijzigen",
       "changeLink": "Link wijzigen",
       "neverExpires": "Verloopt nooit",
       "viewLimit": "Weergavelimiet",
       "viewLimitValue": "{count, plural, =1 {1 weergave} other {# weergaven}}",
       "noLimit": "Geen limiet",
       "customLink": "Link",
-      "noRecipients": "Nog niemand toegevoegd. Voeg mensen toe om ze de link per e-mail te sturen.",
-      "manage": "Beheren",
       "notifyAll": "Per e-mail versturen",
       "smtpOff": "E-mail is niet ingesteld, dus de link kan hier niet worden verstuurd.",
       "deleteShare": "Deling verwijderen",
       "deleteTitle": "“{name}” verwijderen?",
       "deleteText": "De link werkt niet meer. Je bestanden blijven staan in Mijn bestanden.",
       "untitled": "Deling zonder titel",
-      "viewLimitTitle": "Weergavelimiet",
-      "viewLimitDescription": "Sluit de link na een aantal weergaven.",
-      "viewLimitLabel": "Maximaal aantal weergaven",
       "viewLimitHint": "Laat leeg voor geen limiet. Tot nu toe {count, plural, =1 {1 keer} other {# keer}} bekeken.",
       "viewLimitInvalid": "Vul een geheel getal van 1 of hoger in.",
-      "viewLimitSaved": "Weergavelimiet opgeslagen",
-      "viewLimitError": "Kon de weergavelimiet niet opslaan",
       "modals": {
-        "stepDetails": "Stap 1 van 2. Geef de deling een naam en kies wie hem mag openen.",
-        "stepFiles": "Stap 2 van 2. Kies de bestanden en mappen om te delen.",
-        "next": "Volgende",
         "nameLabel": "Naam",
         "descriptionLabel": "Bericht",
         "descriptionHint": "Wordt getoond op de downloadpagina.",
@@ -2926,7 +3520,6 @@
         "shareMultipleDescription": "Eén link voor alles wat je hebt geselecteerd.",
         "linkStepDescription": "Kies het laatste deel van de link.",
         "createAndLink": "Deling maken",
-        "deleteList": "Deze worden verwijderd",
         "defaultMultiName": "{count} items gedeeld"
       },
       "notify": {
@@ -2945,11 +3538,49 @@
         "none": "Er is nog niets met deze deling gebeurd.",
         "loadError": "De activiteit kon niet worden geladen.",
         "retry": "Opnieuw proberen"
+      },
+      "subline": "{open} open en {ended} afgelopen",
+      "folderCount": "{count, plural, =1 {1 map} other {# mappen}}",
+      "viewsCount": "{count, plural, =1 {1 keer bekeken} other {# keer bekeken}}",
+      "onlyGroup": "alleen {name}",
+      "withPassword": "wachtwoord",
+      "copyLinkOf": "Link van {name} kopiëren",
+      "moreActionsFor": "Meer acties voor {name}",
+      "columns": {
+        "name": "Naam",
+        "downloads": "Downloads",
+        "ends": "Eindigt"
+      },
+      "ends": {
+        "none": "Geen einddatum",
+        "ended": "Afgelopen {date}",
+        "today": "Vandaag",
+        "tomorrow": "Morgen"
+      },
+      "panel": {
+        "details": "Gegevens",
+        "limits": "Grenzen",
+        "passwordKeep": "Er staat een wachtwoord op. Laat leeg om het te houden.",
+        "removePassword": "Weghalen",
+        "saved": "Share opgeslagen",
+        "saveError": "Opslaan lukte niet. Probeer het opnieuw.",
+        "created": "Gemaakt op {date}",
+        "downloads": "{count, plural, =1 {1 download} other {# downloads}}",
+        "save": "Wijzigingen opslaan",
+        "emailsForYou": "Mails voor jou",
+        "newDescription": "Kies bestanden en bepaal wie ze mag openen en hoe lang.",
+        "recipientError": "Ontvangers aanpassen lukte niet. Probeer het opnieuw.",
+        "invalidEmail": "Vul een geldig mailadres in.",
+        "addEmail": "Mailadres toevoegen",
+        "add": "Toevoegen",
+        "removeRecipient": "{email} weghalen",
+        "sendHint": "Iedereen hierboven krijgt de link per mail."
       }
     },
     "lifetime": {
       "maxHint": "{days, plural, one {Hoogstens # dag, ingesteld door de beheerder} other {Hoogstens # dagen, ingesteld door de beheerder}}",
       "tooLong": "Die datum ligt meer dan {days, plural, one {# dag} other {# dagen}} vooruit. Kies een eerdere.",
+      "past": "Die datum is al voorbij. Kies een latere.",
       "required": "Een einddatum is nodig, hoogstens {days, plural, one {# dag} other {# dagen}} vooruit."
     }
   },
@@ -3025,7 +3656,6 @@
   },
   "trash": {
     "pageTitle": "Prullenbak",
-    "subline": "Verwijderde items blijven hier {days} dagen staan en worden daarna definitief verwijderd. De prullenbak bevat {size} en telt mee voor je opslag.",
     "sublineEmpty": "Verwijderde items blijven hier {days} dagen staan en worden daarna definitief verwijderd.",
     "emptyTrash": "Prullenbak legen",
     "emptyTitle": "De prullenbak is leeg",
@@ -3036,19 +3666,15 @@
     "selectItem": "{name} selecteren",
     "columns": {
       "name": "Naam",
-      "place": "Stond in",
       "deleted": "Verwijderd",
       "timeLeft": "Resterend",
       "size": "Grootte",
       "actions": "Acties"
     },
-    "topLevel": "Hoofdniveau",
     "daysLeft": "{count, plural, =0 {Vandaag} =1 {1 dag} other {# dagen}}",
     "folderMeta": "Map, {count, plural, =1 {1 bestand} other {# bestanden}}",
     "restore": "Terugzetten",
-    "restoreItem": "{name} terugzetten",
     "deleteForGood": "Definitief verwijderen",
-    "deleteItem": "{name} definitief verwijderen",
     "restored": "{count, plural, =1 {1 item teruggezet} other {# items teruggezet}}",
     "restorePartial": "{failed} van {total, plural, =1 {1 item} other {# items}} kon niet worden teruggezet",
     "purged": "{count, plural, =1 {1 item definitief verwijderd} other {# items definitief verwijderd}}",
@@ -3061,7 +3687,21 @@
     "purgeBulkTitle": "{count} items definitief verwijderen?",
     "purgeHint": "Het wordt uit de opslag gehaald en kan niet meer worden teruggezet.",
     "emptyConfirmTitle": "Prullenbak legen?",
-    "emptyConfirm": "{count, plural, =1 {1 item} other {# items}} ({size}) worden uit de opslag gehaald. Dit kan niet ongedaan worden gemaakt."
+    "emptyConfirm": "{count, plural, =1 {1 item} other {# items}} ({size}) worden uit de opslag gehaald. Dit kan niet ongedaan worden gemaakt.",
+    "wasIn": "Stond in {place}",
+    "wasInShort": "stond in {place}",
+    "moreActions": "Meer acties voor {name}",
+    "side": {
+      "title": "In de prullenbak",
+      "items": "in {count, plural, one {# item} other {# items}}",
+      "files": "Bestanden",
+      "folders": "Mappen",
+      "foldersValue": "{count}, met {files, plural, one {# bestand} other {# bestanden}}",
+      "keptFor": "Bewaard",
+      "days": "{count, plural, one {# dag} other {# dagen}}",
+      "counts": "De prullenbak telt mee voor je opslag.",
+      "first": "{name} gaat als eerste weg, {count, plural, =0 {vandaag} one {over # dag} other {over # dagen}}."
+    }
   },
   "twoFactor": {
     "title": "Twee-Factor Authenticatie",

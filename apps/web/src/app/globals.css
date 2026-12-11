@@ -297,7 +297,8 @@
     color: var(--primary);
   }
   .mono {
-    font-family: var(--font-mono);
+    /* The font variable itself: Tailwind leaves --font-mono out of the CSS while no utility uses it. */
+    font-family: var(--font-jetbrains), ui-monospace, monospace;
     font-variant-numeric: tabular-nums;
   }
   /* Download and receive pages: the cover (or accent) fills the screen and drifts slowly. */
@@ -480,6 +481,20 @@
   .bench-float {
     animation: bench-float 7s ease-in-out infinite;
   }
+  /* A shared picture or video lying on the bench. */
+  .bench-media {
+    border-radius: calc(var(--radius) + 2px);
+    background: var(--surface);
+    box-shadow:
+      0 0 0 1px rgba(12, 22, 38, 0.1),
+      0 40px 70px -34px rgba(12, 22, 38, 0.55),
+      0 12px 26px -16px rgba(12, 22, 38, 0.3);
+  }
+  .dark .bench-media {
+    box-shadow:
+      0 0 0 1px rgba(255, 255, 255, 0.08),
+      0 40px 70px -34px rgba(0, 0, 0, 0.9);
+  }
   /* Public theme "seal": dots fading in toward the edges. */
   .seal::before {
     content: "";
@@ -555,6 +570,16 @@
   from {
     opacity: 0;
     transform: translateY(14px);
+  }
+}
+
+/* The wait screen stays empty on a normal load; the mark only shows once the wait gets long. */
+.wait-reveal {
+  animation: wait-reveal 0.3s ease-out 1s both;
+}
+@keyframes wait-reveal {
+  from {
+    opacity: 0;
   }
 }
 

@@ -68,6 +68,7 @@ export async function afterShareDownload(input: {
     if (downloadEmails.isRepeat(share.id)) return;
     await mail(share.creatorId, {
       subject: `Your share was downloaded: ${name}`,
+      kicker: "Download",
       title: "Your share was downloaded",
       text: `Someone downloaded a file from ${name}.`,
       rows: [
@@ -119,6 +120,7 @@ export async function afterSecretOpened(input: {
     if (!secret.creatorId || !(await switchedOn("notifySecretOpenedEnabled"))) return;
     await mail(secret.creatorId, {
       subject: `Your secret was opened: ${name}`,
+      kicker: "Secrets",
       title: "Your secret was opened",
       text: `${name} was opened. The text itself is never in an email.`,
       rows: [
@@ -166,6 +168,7 @@ export async function sendExpiryReminders(now = new Date()): Promise<number> {
     await mark();
     await mail(item.creatorId, {
       subject: `Expires in ${days} ${days === 1 ? "day" : "days"}: ${name}`,
+      kicker: "Reminder",
       title: `This link expires in ${days} ${days === 1 ? "day" : "days"}`,
       text: `The ${kind} ${name} stops working on ${when(item.expiration)}.`,
       rows: [...facts, ["Expires", when(item.expiration)]],

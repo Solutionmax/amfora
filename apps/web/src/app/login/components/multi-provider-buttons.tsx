@@ -10,6 +10,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAppInfo } from "@/contexts/app-info-context";
 import { getEnabledProviders } from "@/http/endpoints";
 import type { EnabledAuthProvider } from "@/http/endpoints/auth/types";
+import { sharedRequest } from "@/lib/shared-request";
+
+/** The sign in form and these buttons both need the list: one request for the two. */
+export const enabledProviders = sharedRequest(() => getEnabledProviders());
 
 interface MultiProviderButtonsProps {
   /** A hairline with "or with email" under the buttons, when a password form follows. */
@@ -25,7 +29,7 @@ export function MultiProviderButtons({ showSeparator = true }: MultiProviderButt
   const loadProviders = async () => {
     try {
       setLoading(true);
-      const response = await getEnabledProviders();
+      const response = await enabledProviders.get();
       const data = response.data;
 
       if (data.success) {

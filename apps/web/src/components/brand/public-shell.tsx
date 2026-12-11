@@ -44,7 +44,8 @@ interface ShellProps {
 // Delphic maxims, decoration only: sign in, download, receive.
 const MAXIMS = ["ΓΝΩΘΙ ΣΑΥΤΟΝ", "ΜΗΔΕΝ ΑΓΑΝ", "ΚΑΙΡΟΝ ΓΝΩΘΙ"];
 
-function Tools({ className }: { className?: string }) {
+/** Language and light or dark, in one pill. */
+export function Tools({ className }: { className?: string }) {
   return (
     <div
       className={cn("flex shrink-0 items-center gap-0.5 rounded-full border border-line bg-surface px-1", className)}
@@ -55,7 +56,8 @@ function Tools({ className }: { className?: string }) {
   );
 }
 
-function Brand({ className }: { className?: string }) {
+/** The installation's mark and name, as a link to the start page. */
+export function Brand({ className }: { className?: string }) {
   const { appName } = useAppInfo();
   const name = usePublicPreview()?.name ?? appName;
   return (
