@@ -1,150 +1,121 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/title-dark.webp">
+  <img src="docs/readme/title-light.webp" alt="Amfora. Self hosted file sharing: send files, receive files and keep them on storage you control. Apache 2.0, Docker on amd64 and arm64, bundled MinIO or your own S3 bucket." width="100%">
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/story-dark.webp">
+  <img src="docs/readme/story-light.webp" alt="One morning at a small studio, in four steps. 09:02: two video files are picked in My Files. 09:04: one share is made with a password, an end date and a limit of 20 views. 09:29: the client opens the download page in a browser, enters the password and needs no account. 10:34: Activity lists three downloads, from Amsterdam, London and Madrid." width="100%">
+</picture>
+
+<br>
+
 <p align="center">
-  <a href="https://amfora.solutionmax.net"><img src="docs/images/amfora-logo.svg" alt="Amfora: self hosted file sharing" width="300"></a>
+  <a href="https://amfora.solutionmax.net"><b>Website</b></a>
+  &nbsp;·&nbsp; <a href="https://amfora.solutionmax.net/docs/">Documentation</a>
+  &nbsp;·&nbsp; <a href="#install-amfora">Install</a>
+  &nbsp;·&nbsp; <a href="#what-is-in-the-box">Features</a>
+  &nbsp;·&nbsp; <a href="https://github.com/Solutionmax/amfora/releases">Releases</a>
+  &nbsp;·&nbsp; <a href="#licence-and-attribution">Licence</a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/Solutionmax/amfora/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/badge/CI-GitHub_Actions-2088ff?logo=githubactions&amp;logoColor=white"></a>
-  <a href="LICENSE"><img alt="Licence: Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-0079d2"></a>
+  <a href="https://github.com/Solutionmax/amfora/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Solutionmax/amfora/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="LICENSE"><img alt="Licence: Apache 2.0" src="https://img.shields.io/badge/licence-Apache--2.0-0079d2"></a>
   <img alt="Node.js 24" src="https://img.shields.io/badge/Node.js-24-339933">
-  <img alt="SQLite" src="https://img.shields.io/badge/database-SQLite-0079d2">
-  <img alt="S3 compatible storage" src="https://img.shields.io/badge/storage-S3%20compatible-0e1726">
   <img alt="Runs on Docker" src="https://img.shields.io/badge/runs%20on-Docker-475467">
-  <a href="https://buymeacoffee.com/solutionmax"><img alt="Buy me a coffee" src="https://img.shields.io/badge/Buy%20me%20a%20coffee-ffdd00?logo=buymeacoffee&amp;logoColor=000"></a>
+  <a href="https://buymeacoffee.com/solutionmax"><img alt="Buy me a coffee" src="https://img.shields.io/badge/Buy%20me%20a%20coffee-ffdd00?logo=buymeacoffee&logoColor=000"></a>
 </p>
 
-<p align="center">
-  <a href="https://amfora.solutionmax.net">Website</a> ·
-  <a href="https://amfora.solutionmax.net/docs/">Documentation</a> ·
-  <a href="https://amfora.solutionmax.net/#install">Install</a> ·
-  <a href="#what-is-in-the-box">Features</a> ·
-  <a href="LICENSE">Licence</a> ·
-  <a href="https://amfora.solutionmax.net/legal.html">Legal &amp; privacy</a>
-</p>
-
-# Amfora
-
-**Self hosted file sharing. Send, receive and keep control.**
+<br>
 
 Amfora is a self hosted workspace for sending and receiving files. Upload files
 to storage you control, turn them into a guarded share, or give someone a
 browser link where they can send files back without creating an account.
 
-<p align="center">
-  <img src="site/assets/screenshots/2.4/dashboard.webp" alt="Amfora workspace dashboard" width="100%" />
-</p>
+It runs as one Docker container with SQLite and a bundled MinIO, or with your
+own S3 compatible bucket. Recipients and senders only need a browser.
 
-## The workflow
+### One link, with the rules you set
 
-### 1. Keep files in one workspace
+Select files in **My Files** and choose **Share**. Give the share a name and a
+message for the download page, then add what fits the handoff: a password, an
+end date, a view limit, recipients who get it by email, or a group so that only
+its members can open it. Everything stays editable afterwards, including the
+files, and the link comes with a QR code.
 
-Open **My Files** to upload files, create folders, and see what is stored. The
-workspace tracks uploads and makes the same files available when you create a
-share. Deleting a file or folder moves it to the **Trash**, where it stays for
-30 days (an administrator can change that) and can be restored. Only deleting
-it there, or emptying the trash, removes it from storage.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/share-dark.webp">
+  <img src="docs/readme/share-light.webp" alt="The Shares page with the share Launch video final open beside the list: its link files.example.com/s/launch-video, the two video files, the name and message, a password that is set, who can open it, and the end date and view limit of 20." width="100%">
+</picture>
 
-### 2. Send a controlled link
+### Files come back without an account
 
-Select files and choose **Create share**. Give the share a name, then choose
-the restrictions that fit the handoff:
+A receive link is a page where clients and partners upload to you. Set how many
+files, how large, which types, a password and an end date, and ask for a name or
+an email address. What comes in waits under **Receive Files**, with who sent it,
+until you download it or copy it to **My Files**.
 
-- password protection;
-- expiration date;
-- maximum views;
-- recipient email notifications; and
-- a group, so that only its members can open the link.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/receive-dark.webp">
+  <img src="docs/readme/receive-light.webp" alt="The Receive Files page: three receive links on the left, and Harbor Coffee: shop photos open on the right with 3 of 20 files received, 500 MB per file, an end date, the rules for senders and the three photos Jonas Weber sent." width="100%">
+</picture>
 
-Amfora creates an `/s/<alias>` link. Recipients open it in a browser and do not
-need an Amfora account, unless the share is limited to a group: then they sign
-in first. Members see such shares under **Shared with me**. The owner can later
-edit the share, its files, and its restrictions. An administrator can set a
-default and a maximum lifetime for links, and can have ended links removed
-automatically.
+### The page your recipient sees
 
-### 3. Receive files from outside
+A download page says who shared it, what is in it and how long it stays, with
+one button to download everything. It carries your name, logo and colour. This
+is the Stage layout; Workbench and Seal are the other two.
 
-Open **Receive files**, set optional file count, size, type, password, and
-expiration limits, then copy the `/r/<alias>` link. A sender uploads through
-the public page and can be asked for a name or email address. The owner reviews
-those uploads in **Reverse shares**, downloads them, or copies them into the
-workspace.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/download-dark.webp">
+  <img src="docs/readme/download-light.webp" alt="The public download page of Launch video final in the Stage layout: a large message on a blue background, the time left, the total size, and a card with the two video files and a Download All button, after the password was accepted." width="100%">
+</picture>
 
-### 4. Share a secret
+### Secrets that destroy themselves
 
-Open **Secrets** to send a password or a key. The text is encrypted in your
-browser; the key is part of the `/x/<id>#<key>` link and never reaches the
-server. You choose how long the link lives and how often it may be opened.
-After the last opening the text is destroyed.
+Send a password or a key as a link that works a set number of times. The text is
+encrypted in your browser and the key stays in the part of the link after `#`,
+so the server never sees it. The list shows every secret you made and how often
+it was opened, never the text.
 
-### 5. See what happened
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/secrets-dark.webp">
+  <img src="docs/readme/secrets-light.webp" alt="The Secrets page: five secrets with their status, how often each was opened and when it expires, beside the form for a new secret with its lifetime, how many times it can be opened and an optional passphrase." width="100%">
+</picture>
 
-**Activity** lists what happened to your links: opened, downloaded, a wrong
-password, files received, a secret opened, and where the visitor was. You can
-ask for an email when a share is downloaded or a reminder before a link ends.
-The bell in the menu shows what is new for you: a download, files received, a
-secret opened, a link that ends soon, storage almost full, or a file found
-infected by the virus scan. Administrators can clear the log.
+### See what happened to every link
 
-## Product tour
+**Activity** lists per day what happened to your links: opened, downloaded, a
+wrong password, files received, a secret opened, and where the visitor was. A
+user sees their own links, an administrator sees everyone. Amfora keeps the city
+and country an address points to, never the address itself.
 
-The screenshots show the English interface with demonstration data.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/activity-dark.webp">
+  <img src="docs/readme/activity-light.webp" alt="The Activity page for one morning: downloads and openings of Launch video final from Madrid, London and Amsterdam, a wrong password, files received from two senders and a secret that was opened, with a side panel counting 7 downloads this week." width="100%">
+</picture>
 
-![Amfora shares](site/assets/screenshots/2.4/share-detail.webp)
+The same events can reach you by email, as a signed webhook, as a CSV export, or
+through the bell in the menu. Recipients you add to a share get a mail like the
+one below, with your name, logo and colour.
 
-Shares are a list on the left and the one you picked on the right: its link,
-its files, and the password, end date and view limit you can change at any time.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/mail-dark.webp">
+  <img src="docs/readme/mail-light.webp" alt="The mail a recipient gets for a share: the Amfora logo, Maya Lindqvist shared files with you, the share name, the number of files, the size and the end date, and an Open the files button." width="100%">
+</picture>
 
-![A share limited to a group](site/assets/screenshots/2.4/share-group.webp)
+<sub>The pictures show the English interface with demonstration data.</sub>
 
-Under "Who can open it" a share can be limited to a group. Only its members,
-once signed in, can open it.
+## Why it exists
 
-![Amfora download page](site/assets/screenshots/2.4/download-stage.webp)
+Sending large files to clients usually means putting them on someone else's
+service. Amfora keeps them on a server and bucket you run, and still gives the
+people on the other side a link that works in any browser. The same server
+handles the other direction: receive links for files coming in, and secrets for
+the passwords that go with them.
 
-A download page says who shared it and what is in it, with one button to
-download it all. This is the Stage theme; Workbench and Seal are the other two.
-
-![Amfora receive page](site/assets/screenshots/2.4/upload-stage.webp)
-
-A receive link gives outside collaborators a simple upload form with the limits
-set by its owner.
-
-![Amfora secrets](site/assets/screenshots/2.4/secrets.webp)
-
-Secrets keep a record of every link you made: waiting, used up or expired, and
-how often it was opened. The text itself is never in the list.
-
-![Opening a secret](site/assets/screenshots/2.4/secret-open-stage.webp)
-
-The reader presses one button to see the secret. Loading the page costs
-nothing, so a chat app that fetches the link for a preview cannot use it up.
-
-![Amfora activity](site/assets/screenshots/2.4/activity.webp)
-
-Activity groups what happened per day. A user sees their own links, an
-administrator sees everyone. The address of a visitor is never stored, only the
-place it points to.
-
-![The Trash page](site/assets/screenshots/2.4/trash.webp)
-
-Deleted files and folders wait in the Trash with the days they have left. Restore
-them, or delete them for good.
-
-![Notifications](site/assets/screenshots/2.4/notifications.webp)
-
-The bell in the menu lists what is new for you, such as a download or a link
-that ends soon.
-
-![Amfora sign in](site/assets/screenshots/2.4/login-workbench.webp)
-
-The sign in screen supports password authentication, password recovery, and
-two factor authentication when it is enabled for the account. Users can also
-sign in with a passkey.
-
-![Passkeys on the profile page](site/assets/screenshots/2.4/passkeys.webp)
-
-Passkeys and two step sign in are set up on the profile page. An administrator
-can ask for them from everyone.
+---
 
 ## What is in the box
 
@@ -152,8 +123,8 @@ can ask for them from everyone.
 |---|---|
 | **Workspace** | Files, folders, downloads and shares, with a dashboard for recent activity and storage usage. |
 | **Trash** | Deleted files and folders wait in a trash for 30 days by default, then go for good. Restore puts them back where they were. |
-| **Send files** | Download links with optional passwords, expiry dates, view limits, recipient email notifications and QR codes. |
-| **Collect files** | Upload requests with optional password, expiry, file count, size and type limits. Senders do not need an account. |
+| **Send files** | Download links with optional passwords, end dates, view limits, recipient email notifications and QR codes. |
+| **Collect files** | Receive links with optional password, end date, file count, size and type limits. Senders do not need an account. |
 | **Limits and lifetime** | A storage limit for the installation and one per user. A default and a maximum lifetime for links. Ended links can be removed by themselves after a number of days. |
 | **Groups** | Administrators make groups of users. A share can be limited to one group, and members find such shares under "Shared with me". |
 | **Secrets** | Passwords and keys behind a link that destroys itself. Encrypted in the browser, opened a set number of times, optional passphrase. Optionally open to visitors without an account. See [docs/SECRETS.md](docs/SECRETS.md). |
@@ -163,10 +134,78 @@ can ask for them from everyone.
 | **API** | API keys with read or full access for other tools. See [docs/API.md](docs/API.md). |
 | **Monitoring** | Figures in the Prometheus format for Prometheus and Zabbix, readable with the API key of an administrator. See [docs/MONITORING.md](docs/MONITORING.md). |
 | **Storage** | Bundled MinIO or an external S3 compatible provider, on infrastructure you control. |
-| **Branding** | Application name, description, logo, accent colour, font, corner radius and default language, all stored on the server. The preview shows the real download, sign in and receive pages, and emails carry your logo. A [brandpack](https://amfora.solutionmax.net/brandpack/) removes the "Powered by Amfora" credit and unlocks a background image and custom CSS. |
-| **Access** | User invitations, roles, deactivation, trusted devices and TOTP two factor authentication with backup codes. Optional OAuth2/OIDC sign in. |
+| **Branding** | Application name, description, logo, accent colour, font, corner radius, default language and the layout of the public pages (Stage, Workbench or Seal), all stored on the server. The preview shows the real download, sign in and receive pages and the share mail, and emails carry your logo. A [brandpack](https://amfora.solutionmax.net/brandpack/) removes the "Powered by Amfora" credit and unlocks a background image and custom CSS. |
+| **Access** | User invitations, roles, deactivation, trusted devices and TOTP two factor authentication with backup codes. Optional OAuth2 and OIDC sign in. |
 | **Sign in security** | Passkeys, an optional requirement that administrators or everyone set up two step sign in or a passkey, and a reset of the two step sign in of another user. |
 | **Languages** | English, Dutch, German, French, Spanish, Italian, Portuguese of Brazil and Polish. Italian, Portuguese and Polish were translated without review by a native speaker. |
+
+## More screens
+
+<details>
+<summary><b>The workspace, the public pages and the settings, full size</b></summary>
+
+<br>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/screen-dashboard-dark.webp">
+  <img src="docs/readme/screen-dashboard-light.webp" alt="The dashboard greeting Maya on a Thursday morning: today's downloads, openings and received files, a share that ends soon, and the storage used." width="100%">
+</picture>
+
+<em>Dashboard. What happened today, what ends soon, and how much storage is used.</em>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/screen-files-open-dark.webp">
+  <img src="docs/readme/screen-files-open-light.webp" alt="My Files inside the folder Photography: six campaign photos in a list, and the panel of campaign-02.jpg with a preview, Download and Share buttons, its size, date, folder and number of downloads." width="100%">
+</picture>
+
+<em>My Files. Pick a file for its panel: a preview, its size, folder and downloads.</em>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/screen-pub-receive-dark.webp">
+  <img src="docs/readme/screen-pub-receive-light.webp" alt="The public receive page Harbor Coffee: shop photos in the Stage layout: a drop zone, fields for name, email and a description, and the limits of 500 MB per file and 20 files." width="100%">
+</picture>
+
+<em>A receive link as the sender sees it, with the limits its owner set.</em>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/screen-pub-secret-dark.webp">
+  <img src="docs/readme/screen-pub-secret-light.webp" alt="The public page of a secret: A secret is waiting for you, with one button to show it, and notes that it opens a limited number of times, is encrypted in the browser and expires by itself." width="100%">
+</picture>
+
+<em>A secret waits for one press of a button. Loading the page costs nothing, so a chat
+app that fetches the link for a preview cannot use it up.</em>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/screen-pub-signin-dark.webp">
+  <img src="docs/readme/screen-pub-signin-light.webp" alt="The sign in page: Welcome back, with fields for email or username and password and a link for a forgotten password." width="100%">
+</picture>
+
+<em>Sign in, with password recovery, two step sign in and passkeys.</em>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/screen-users-dark.webp">
+  <img src="docs/readme/screen-users-light.webp" alt="The Users page: one administrator and five users with their email, groups, storage used against a limit of 10 GB, and their last sign in." width="100%">
+</picture>
+
+<em>Users, with their groups, storage and last sign in. Groups have their own page in the menu.</em>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/screen-settings-dark.webp">
+  <img src="docs/readme/screen-settings-light.webp" alt="The Settings overview: a rail with Server, Access and Look parts, a list of things to look at such as two step sign in and outgoing email, and a summary of every part." width="100%">
+</picture>
+
+<em>Settings, one part at a time. The overview says what still needs a look.</em>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/screen-customization-dark.webp">
+  <img src="docs/readme/screen-customization-light.webp" alt="Settings, Customization: name, tagline, logo, accent colour, corner radius, font and the layout of the public pages, beside a live preview of the download page." width="100%">
+</picture>
+
+<em>Customization. Changes show in the preview first; visitors see them after Save.</em>
+
+</details>
+
+---
 
 ## Make it yours
 
@@ -177,7 +216,7 @@ free version shows "Powered by Amfora" on the public pages. A
 removes that credit and unlocks a background image for the public pages and
 custom CSS. It is issued to one organisation, works on every installation that
 organisation runs, never expires, and is verified locally with an Ed25519
-signature: nothing phones home. Paste it under **Customization → Brandpack**.
+signature: nothing phones home. Paste it under **Settings → Customization → Brandpack**.
 Details for operators are in [docs/BRANDPACK.md](docs/BRANDPACK.md).
 
 ## Install Amfora
@@ -292,13 +331,13 @@ removed (`expiredLinkRetentionDays`, 0 by default, which means never). Only the
 link goes: the files it pointed to stay. A limit for one user is set in the
 user form on the Users page; empty means the default.
 
-**Users and groups.** The Users page has a Groups tab to make groups and add or
-remove members. An administrator can also switch off the two step sign in of
-another user there, for example after a lost phone. Passkeys stay.
+**Users and groups.** The Groups page in the menu makes groups and adds or
+removes members. On the Users page an administrator can also switch off the two
+step sign in of another user, for example after a lost phone. Passkeys stay.
 
 **Two step sign in.** Each user can enable TOTP two factor authentication,
 download backup codes, remove trusted devices and add passkeys on the profile
-page. Under Settings, Security, an administrator can require two step sign in or
+page. Under Settings, Sign in, an administrator can require two step sign in or
 a passkey from administrators or from everyone (`twoFactorRequired`, off by
 default). Turning it on signs nobody out. API keys and external providers are not
 affected. If it locks you out, see [Locked out of two step sign in](#locked-out-of-two-step-sign-in).
@@ -411,7 +450,7 @@ modification notices are in [NOTICE](NOTICE).
 ## Licence and attribution
 
 Amfora is licensed under the Apache License 2.0; see [LICENSE](LICENSE). The
-bundled `minio` and `mc` programs are separate, unmodified AGPL-3.0 programs
+bundled `minio` and `mc` programs are separate, unmodified AGPL 3.0 programs
 redistributed with the image. See [NOTICE](NOTICE) and
 [`LICENSES/AGPL-3.0.txt`](LICENSES/AGPL-3.0.txt) for attribution and source
 information.
