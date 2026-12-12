@@ -2066,10 +2066,10 @@
   },
   "releaseNotes": {
     "items": {
-      "security": "Uscita, recupero password e disattivazione revocano i vecchi accessi. Inviti e codici di recupero sono monouso. Cambiare password o email richiede una nuova verifica.",
-      "storage": "I caricamenti sono finalizzati con contenuto fisso. File ricevuti e caricamenti in corso contano nel limite del proprietario, anche con operazioni simultanee. Le eliminazioni fallite restano recuperabili.",
-      "externalSignIn": "L’accesso esterno verifica browser e provider iniziali. La stessa email non collega più gli account. OIDC richiede un issuer individuabile e il callback sicuro configurato.",
-      "repairs": "La capacità usa lo spazio di archiviazione reale. I backup di aggiornamento creano una copia coerente del database. Sono inclusi aggiornamenti di sicurezza; le passkey richiedono un contesto browser sicuro."
+      "look": "Un nuovo layout tranquillo su ogni pagina: una dashboard di oggi, I miei file con un pannello laterale, tutte le condivisioni in un unico elenco con i download per condivisione e l'attività per giorno.",
+      "admin": "Utenti, gruppi e impostazioni hanno il loro posto nel menu. Le impostazioni hanno una pagina per sezione, un gruppo può avere un proprio limite di spazio e dalla pagina di un utente invii un link per reimpostare la password.",
+      "mails": "Email con un nuovo layout che mostra i file, la dimensione e la data di fine della condivisione, e una riga facoltativa in fondo per il tuo indirizzo o il nome dell'azienda.",
+      "fixes": "Le pagine si aprono senza schermata di attesa. Corretti: caricamento trascinando, cartelle dentro una condivisione, dimensioni di file piccoli e file condivisi singolarmente da una cartella. Il cookie di sessione è sicuro su https."
     }
   },
   "resetPassword": {

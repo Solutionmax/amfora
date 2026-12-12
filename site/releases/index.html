@@ -58,13 +58,13 @@
             <p class="eyebrow">
               <span class="status-dot" aria-hidden="true"></span> LATEST RELEASE
             </p>
-            <h2 id="latest-title">Amfora 2.4.1</h2>
+            <h2 id="latest-title">Amfora 2.5.0</h2>
             <p class="release-date">
-              Released <time datetime="2026-11-23">23 November 2026</time>
+              Released <time datetime="2026-12-12">12 December 2026</time>
             </p>
             <p>
-              A security release after a full review of signing in and of file
-              storage. Please update soon; everybody signs in once more.
+              A new look for the whole app, mails in a new layout and pages
+              that open straight away.
             </p>
             <div class="release-actions">
               <a class="button primary" href="/docs/#getting-started"
@@ -72,7 +72,7 @@
               >
               <a
                 class="button release-secondary"
-                href="https://github.com/Solutionmax/amfora/archive/refs/tags/v2.4.1.zip"
+                href="https://github.com/Solutionmax/amfora/archive/refs/tags/v2.5.0.zip"
                 >Download source ZIP ↓</a
               >
             </div>
@@ -110,12 +110,12 @@
             <p class="eyebrow">02 / DOCKER IMAGE</p>
             <h2>Use a published version.</h2>
             <p>
-              Pull version 2.4.1. No account and no login needed. Docker selects
+              Pull version 2.5.0. No account and no login needed. Docker selects
               the image for your processor.
             </p>
             <pre
               class="install-command"
-            ><code>docker pull ghcr.io/solutionmax/amfora:2.4.1</code></pre>
+            ><code>docker pull ghcr.io/solutionmax/amfora:2.5.0</code></pre>
             <p class="release-detail">
               Version 1.0.0 remains under <code>ghcr.io/raym0nz82/amfora</code>.
               Keep the repository's Compose settings for storage and persistent
@@ -123,7 +123,7 @@
             </p>
             <a
               class="text-link"
-              href="https://github.com/Solutionmax/amfora/blob/v2.4.1/docker-compose.yaml"
+              href="https://github.com/Solutionmax/amfora/blob/v2.5.0/docker-compose.yaml"
               >View the Compose configuration ↗</a
             >
           </article>
@@ -131,12 +131,12 @@
             <p class="eyebrow">03 / SOURCE CODE</p>
             <h2>Build a specific release.</h2>
             <p>
-              Download the version 2.4.1 source archive or check out its tag to
+              Download the version 2.5.0 source archive or check out its tag to
               build this release yourself.
             </p>
             <pre
               class="install-command"
-            ><code>git clone --branch v2.4.1 --depth 1 https://github.com/Solutionmax/amfora.git
+            ><code>git clone --branch v2.5.0 --depth 1 https://github.com/Solutionmax/amfora.git
 cd amfora
 bash infra/build-docker.sh local</code></pre>
             <p class="release-detail">
@@ -145,7 +145,7 @@ bash infra/build-docker.sh local</code></pre>
             </p>
             <a
               class="text-link"
-              href="https://github.com/Solutionmax/amfora/tree/v2.4.1"
+              href="https://github.com/Solutionmax/amfora/tree/v2.5.0"
               >Browse the release source ↗</a
             >
           </article>
@@ -156,6 +156,10 @@ bash infra/build-docker.sh local</code></pre>
           <aside class="release-index">
             <p class="eyebrow">RELEASE HISTORY</p>
             <nav aria-label="Release versions">
+              <a href="#v2-5-0"
+                ><strong>2.5.0</strong
+                ><time datetime="2026-12-12">12 Dec 2026</time></a
+              >
               <a href="#v2-4-1"
                 ><strong>2.4.1</strong
                 ><time datetime="2026-11-23">23 Nov 2026</time></a
@@ -208,10 +212,47 @@ bash infra/build-docker.sh local</code></pre>
             >
           </aside>
           <div class="release-entries">
-            <article class="release-entry" id="v2-4-1">
+            <article class="release-entry" id="v2-5-0">
               <div class="release-entry-heading">
                 <div>
                   <p class="eyebrow">LATEST RELEASE</p>
+                  <h2>Amfora 2.5.0</h2>
+                </div>
+                <time datetime="2026-12-12">12 December 2026</time>
+              </div>
+              <p>A new look for the whole app, mails in a new layout and pages that open straight away. Shares, receive links, secrets and the API work as before.</p>
+              <h3>New look</h3>
+              <ul>
+                <li>A calm layout on every page: the dashboard shows today and what ends soon, My Files has a panel for the selected file, Shares are one list with the downloads per share, and Activity is grouped per day.</li>
+                <li>Users, Groups and Settings have their own place in the menu. Settings has one page per part, with Customization and a mail preview inside.</li>
+                <li>A page per user, from where you send a password reset link, and a page per group. A group can have its own storage limit.</li>
+                <li>Mails in a new layout with the files, the size and the end date of the share, and an optional footer line for your address or company name.</li>
+              </ul>
+              <h3>Faster</h3>
+              <ul>
+                <li>The bare address goes straight to the dashboard or to sign in, decided by the server.</li>
+                <li>Sign in state and app information load together and only the default fonts load up front. The wait screen with the logo is gone.</li>
+              </ul>
+              <h3>Fixed</h3>
+              <ul>
+                <li>A file shared on its own from inside a folder now shows on the share page, and Download All works for it.</li>
+                <li>Upload by drag and drop works again, and a receive link no longer counts a file twice.</li>
+                <li>A folder inside a share shows its current contents and size.</li>
+                <li>Small files show their size instead of 0.00 GB.</li>
+                <li>An end date in the past is refused, and share and receive pages are not indexed by search engines.</li>
+              </ul>
+              <h3>For administrators</h3>
+              <ul>
+                <li>The session cookie is marked secure when <code>APP_URL</code> starts with https. Sign in through that address.</li>
+                <li>Set <code>TZ</code> in the compose file so times in the app match yours.</li>
+              </ul>
+              <h3>Upgrading</h3>
+              <p>The first start adds a storage limit column to groups and the mail footer setting; your data stays in place. To go back to 2.4.1 you need the database backup from before the update.</p>
+            </article>
+            <article class="release-entry" id="v2-4-1">
+              <div class="release-entry-heading">
+                <div>
+                  <p class="eyebrow">RELEASE</p>
                   <h2>Amfora 2.4.1</h2>
                 </div>
                 <time datetime="2026-11-23">23 November 2026</time>
@@ -771,7 +812,7 @@ docker compose up -d --no-build amfora</code></pre>
         </div>
       </section>
     </main>
-    <footer class="ftr"><div class="wrap"><div><span class="up"><i></i>2.4.1 &middot; released 23 Nov 2026 &middot; a <a href="https://solutionmax.net/">SolutionMAX</a> product</span><div class="legal"><a href="/legal.html#imprint">Legal notice</a><a href="/legal.html#terms">Terms &amp; refunds</a><a href="/legal.html#privacy">Privacy</a><a href="/legal.html#cookies">Cookies</a><a href="/sales-es.html" lang="es">Información de contratación</a><a href="/LICENSE">Apache-2.0</a><a href="/NOTICE">Notices</a></div></div><nav aria-label="Footer"><a href="/docs/">Docs</a><a href="/releases/">Releases</a><a href="/brandpack/">Brandpack</a><a href="/palmr/">From Palmr</a><a href="https://github.com/Solutionmax/amfora">GitHub</a><a href="https://pharos.solutionmax.net/">Pharos</a><a href="https://portalis.sh/">Portalis</a></nav></div></footer>
+    <footer class="ftr"><div class="wrap"><div><span class="up"><i></i>2.5.0 &middot; released 12 Dec 2026 &middot; a <a href="https://solutionmax.net/">SolutionMAX</a> product</span><div class="legal"><a href="/legal.html#imprint">Legal notice</a><a href="/legal.html#terms">Terms &amp; refunds</a><a href="/legal.html#privacy">Privacy</a><a href="/legal.html#cookies">Cookies</a><a href="/sales-es.html" lang="es">Información de contratación</a><a href="/LICENSE">Apache-2.0</a><a href="/NOTICE">Notices</a></div></div><nav aria-label="Footer"><a href="/docs/">Docs</a><a href="/releases/">Releases</a><a href="/brandpack/">Brandpack</a><a href="/palmr/">From Palmr</a><a href="https://github.com/Solutionmax/amfora">GitHub</a><a href="https://pharos.solutionmax.net/">Pharos</a><a href="https://portalis.sh/">Portalis</a></nav></div></footer>
 <p class="toast" role="status" aria-live="polite"></p>
   </body>
 </html>

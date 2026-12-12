@@ -2066,10 +2066,10 @@
   },
   "releaseNotes": {
     "items": {
-      "security": "Signing out, password recovery and account deactivation now revoke old access. Invitations and recovery codes are used once. Changing a password or email asks for fresh verification.",
-      "storage": "Uploads are finalized to fixed file content. Received files and pending uploads count towards the owner limit, including simultaneous operations. Failed removals remain recoverable.",
-      "externalSignIn": "External sign-in checks the initiating browser and provider. An email match alone no longer links accounts. OIDC needs a discoverable issuer and the configured secure callback.",
-      "repairs": "The capacity meter uses the actual storage. Update backups take a consistent database snapshot. Software security patches are included; passkeys are offered only in a secure browser context."
+      "look": "A calm new layout on every page: a dashboard of today, My Files with a side panel, all shares in one list with the downloads per share, and activity per day.",
+      "admin": "Users, Groups and Settings have their own place in the menu. Settings has one page per part, a group can have its own storage limit, and a user page sends a password reset link.",
+      "mails": "Mails in a new layout with the files, size and end date of the share, and an optional footer line for your address or company name.",
+      "fixes": "Pages open without a wait screen. Fixed: drag and drop upload, folders inside a share, small file sizes and files shared on their own from a folder. The session cookie is secure on https."
     }
   },
   "resetPassword": {

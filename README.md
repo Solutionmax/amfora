@@ -379,6 +379,11 @@ once. An API client should give `size` when it asks for an upload address. Exter
 sign in needs `APP_URL` set to the public address. The full list is in the
 [2.4.1 release notes](docs/RELEASE-2.4.1.md): a security release, install it soon.
 
+Upgrading to 2.5.0 adds a storage limit column to groups and the mail footer
+setting; your data stays in place. The session cookie is now marked secure when
+`APP_URL` starts with https, so sign in through that address. The full list is in
+the [2.5.0 release notes](docs/RELEASE-2.5.0.md).
+
 Installations created under Palmr are migrated from `prisma/palmr.db` to
 `prisma/amfora.db`, while an existing internal bucket is preserved when no
 explicit bucket override is supplied. Verify a test share and download after

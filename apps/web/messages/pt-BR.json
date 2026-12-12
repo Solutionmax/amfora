@@ -2066,10 +2066,10 @@
   },
   "releaseNotes": {
     "items": {
-      "security": "Sair, recuperar a senha e desativar a conta revogam os acessos antigos. Convites e códigos de recuperação são usados uma vez. Alterar senha ou email exige nova verificação.",
-      "storage": "Os envios são finalizados com conteúdo fixo. Arquivos recebidos e envios pendentes contam no limite do proprietário, inclusive em operações simultâneas. Exclusões que falham continuam recuperáveis.",
-      "externalSignIn": "O acesso externo verifica o navegador e o provedor iniciais. Um email igual não vincula mais contas. OIDC exige emissor com descoberta e o callback seguro configurado.",
-      "repairs": "O medidor usa o armazenamento real. Backups de atualização criam uma cópia consistente do banco. Patches de segurança estão incluídos; passkeys são oferecidas apenas em contexto seguro."
+      "look": "Um layout novo e calmo em todas as páginas: um painel do dia, Meus arquivos com um painel lateral, todos os compartilhamentos em uma lista com os downloads de cada um e a atividade por dia.",
+      "admin": "Usuários, grupos e configurações têm seu próprio lugar no menu. As configurações têm uma página por parte, um grupo pode ter seu próprio limite de armazenamento e na página de um usuário você envia um link para redefinir a senha.",
+      "mails": "E-mails com um layout novo que mostra os arquivos, o tamanho e a data de término do compartilhamento, e uma linha opcional no rodapé para seu endereço ou o nome da empresa.",
+      "fixes": "As páginas abrem sem tela de espera. Corrigido: envio arrastando, pastas dentro de um compartilhamento, tamanhos de arquivo pequenos e arquivos compartilhados sozinhos de uma pasta. O cookie de sessão é seguro em https."
     }
   },
   "resetPassword": {

@@ -2066,10 +2066,10 @@
   },
   "releaseNotes": {
     "items": {
-      "security": "Abmelden, Passwortwiederherstellung und Deaktivierung widerrufen alte Zugriffe. Einladungen und Wiederherstellungscodes sind einmalig. Passwort- und E-Mail-Änderungen erfordern eine neue Bestätigung.",
-      "storage": "Uploads erhalten einen festen Dateiinhalt. Empfangene Dateien und laufende Uploads zählen zum Eigentümerlimit, auch bei gleichzeitigen Vorgängen. Fehlgeschlagene Löschungen bleiben wiederherstellbar.",
-      "externalSignIn": "Die externe Anmeldung prüft den ursprünglichen Browser und Anbieter. Eine gleiche E-Mail-Adresse verknüpft Konten nicht mehr. OIDC benötigt einen auffindbaren Issuer und den sicheren Callback.",
-      "repairs": "Die Kapazitätsanzeige prüft den tatsächlichen Speicher. Update-Backups erstellen eine konsistente Datenbankkopie. Sicherheitsupdates sind enthalten; Passkeys werden nur im sicheren Browserkontext angeboten."
+      "look": "Ein ruhiges neues Layout auf jeder Seite: eine Übersicht für heute, Meine Dateien mit Seitenleiste, alle Freigaben in einer Liste mit den Downloads pro Freigabe und die Aktivität pro Tag.",
+      "admin": "Benutzer, Gruppen und Einstellungen haben einen eigenen Platz im Menü. Die Einstellungen haben eine Seite pro Bereich, eine Gruppe kann ein eigenes Speicherlimit haben, und auf der Seite eines Benutzers sendest du einen Link zum Zurücksetzen des Passworts.",
+      "mails": "E-Mails in einem neuen Layout mit den Dateien, der Größe und dem Enddatum der Freigabe, dazu eine optionale Fußzeile für deine Adresse oder deinen Firmennamen.",
+      "fixes": "Seiten öffnen ohne Wartebildschirm. Behoben: Hochladen per Drag and Drop, Ordner in einer Freigabe, kleine Dateigrößen und einzeln freigegebene Dateien aus einem Ordner. Das Sitzungscookie ist unter https sicher."
     }
   },
   "resetPassword": {

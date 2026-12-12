@@ -2066,10 +2066,10 @@
   },
   "releaseNotes": {
     "items": {
-      "security": "La déconnexion, la récupération du mot de passe et la désactivation révoquent les anciens accès. Invitations et codes de récupération sont à usage unique. Modifier mot de passe ou email exige une nouvelle vérification.",
-      "storage": "Les envois sont finalisés avec un contenu fixe. Fichiers reçus et envois en cours comptent dans la limite du propriétaire, même simultanément. Les suppressions échouées restent récupérables.",
-      "externalSignIn": "La connexion externe vérifie le navigateur et le fournisseur initiaux. Une adresse email identique ne lie plus les comptes. OIDC exige un émetteur découvrable et le callback sécurisé configuré.",
-      "repairs": "La capacité indique le stockage réel. Les sauvegardes de mise à jour créent une copie cohérente de la base. Les correctifs de sécurité sont inclus ; les passkeys ne sont proposées que dans un contexte sécurisé."
+      "look": "Une nouvelle mise en page calme sur chaque page : un tableau de bord du jour, Mes Fichiers avec un panneau latéral, tous les partages dans une seule liste avec les téléchargements par partage, et l'activité par jour.",
+      "admin": "Utilisateurs, groupes et paramètres ont leur propre place dans le menu. Les paramètres ont une page par partie, un groupe peut avoir sa propre limite de stockage, et la page d'un utilisateur envoie un lien de réinitialisation du mot de passe.",
+      "mails": "Des e-mails dans une nouvelle mise en page avec les fichiers, la taille et la date de fin du partage, et une ligne de pied facultative pour votre adresse ou le nom de votre société.",
+      "fixes": "Les pages s'ouvrent sans écran d'attente. Corrigé : l'envoi par glisser déposer, les dossiers dans un partage, les petites tailles de fichier et les fichiers partagés seuls depuis un dossier. Le cookie de session est sécurisé en https."
     }
   },
   "resetPassword": {

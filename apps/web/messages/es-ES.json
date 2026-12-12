@@ -2066,10 +2066,10 @@
   },
   "releaseNotes": {
     "items": {
-      "security": "Cerrar sesión, recuperar la contraseña y desactivar una cuenta revocan el acceso anterior. Las invitaciones y los códigos de recuperación son de un solo uso. Cambiar contraseña o correo exige nueva verificación.",
-      "storage": "Las cargas se finalizan con contenido fijo. Los archivos recibidos y las cargas pendientes cuentan para el límite del propietario, incluso con operaciones simultáneas. Los borrados fallidos siguen siendo recuperables.",
-      "externalSignIn": "El acceso externo comprueba el navegador y el proveedor iniciales. Una coincidencia de correo ya no vincula cuentas. OIDC requiere un emisor con descubrimiento y el callback seguro configurado.",
-      "repairs": "El indicador de capacidad usa el almacenamiento real. Las copias de actualización crean una instantánea coherente de la base de datos. Incluye parches de seguridad; las passkeys solo se ofrecen en un contexto seguro."
+      "look": "Un diseño nuevo y tranquilo en cada página: un panel de control de hoy, Mis Archivos con un panel lateral, todas las comparticiones en una lista con las descargas de cada una y la actividad por día.",
+      "admin": "Usuarios, grupos y configuración tienen su propio lugar en el menú. La configuración tiene una página por apartado, un grupo puede tener su propio límite de almacenamiento y desde la página de un usuario envías un enlace para restablecer la contraseña.",
+      "mails": "Correos con un diseño nuevo que muestra los archivos, el tamaño y la fecha de fin de la compartición, y una línea opcional al pie para tu dirección o el nombre de tu empresa.",
+      "fixes": "Las páginas se abren sin pantalla de espera. Corregido: subir arrastrando, carpetas dentro de una compartición, tamaños de archivo pequeños y archivos compartidos sueltos desde una carpeta. La cookie de sesión es segura en https."
     }
   },
   "resetPassword": {
