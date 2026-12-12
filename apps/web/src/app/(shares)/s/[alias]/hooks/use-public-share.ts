@@ -9,6 +9,7 @@ import { isScanBlocked } from "@/components/files/scan-status";
 import { getShareByAlias } from "@/http/endpoints/index";
 import type { Share } from "@/http/endpoints/shares/types";
 import { getCachedDownloadUrl } from "@/lib/download-url-cache";
+import { shownFolderOf } from "@/lib/share-browse";
 
 const createSlug = (name: string): string => {
   return name
@@ -166,7 +167,7 @@ export function usePublicShare() {
             return folder.parentId === folderId;
           }
         });
-        const files = allFiles.filter((file: any) => (file.folderId || null) === folderId);
+        const files = allFiles.filter((file: any) => shownFolderOf(file.folderId, shareFolderIds) === folderId);
 
         const path = [];
         if (folderId) {
