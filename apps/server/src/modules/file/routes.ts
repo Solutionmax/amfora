@@ -1,6 +1,7 @@
 import { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 
+import { sourceSchema } from "../capio/source";
 import { GroupRefusalBodySchema } from "../group/access";
 import { scanSchema } from "../scan/schema";
 import { FileController } from "./controller";
@@ -67,6 +68,7 @@ export async function fileRoutes(app: FastifyInstance) {
               userId: z.string().describe("The user ID"),
               folderId: z.string().nullable().describe("The folder ID"),
               ...scanSchema,
+              ...sourceSchema,
               createdAt: z.date().describe("The file creation date"),
               updatedAt: z.date().describe("The file last update date"),
             }),
@@ -234,6 +236,7 @@ export async function fileRoutes(app: FastifyInstance) {
                 relativePath: z.string().nullable().describe("The relative path (only for recursive listing)"),
                 downloads: z.number().describe("How often the file has been downloaded by someone else"),
                 ...scanSchema,
+                ...sourceSchema,
                 createdAt: z.date().describe("The file creation date"),
                 updatedAt: z.date().describe("The file last update date"),
               })

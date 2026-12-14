@@ -79,6 +79,13 @@ model File {
   /// The ETag of the object that was scanned. A clean file whose object has another ETag now was overwritten.
   scanEtag   String?
 
+  /// "capio" for a file uploaded by a request that presented itself as Capio. A label only: it grants nothing.
+  source        String?
+  /// The name of the API key at upload time, shown as where the file came from.
+  sourceLabel   String?
+  /// The owner keeps the file after its link ends: a delete through an API key then leaves it alone.
+  keepAfterLink Boolean @default(false)
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -87,6 +94,7 @@ model File {
   @@index([folderId])
   @@index([deletedAt])
   @@index([scanStatus])
+  @@index([userId, source])
   @@map("files")
 }
 
@@ -108,6 +116,9 @@ model Share {
   remindBeforeExpiry Boolean   @default(false)
   /// The end date a reminder was sent for, so a changed end date gets its own reminder.
   expiryReminderFor  DateTime?
+
+  /// "capio" for a share made by a request that presented itself as Capio. Its owner sees it on the Capio page, not under Shares.
+  source String?
 
   /// When set, only members of this group (and the maker and administrators) may open the share.
   /// Restrict: a group that shares still use cannot be removed, not even by a cascade.
@@ -454,6 +465,15 @@ model ApiKey {
   lastUsedAt DateTime?
   expiresAt  DateTime?
   createdAt  DateTime  @default(now())
+
+  /// The app that presented itself with this key ("capio"), from its User-Agent. A label only: it grants nothing.
+  client         String?
+  clientVersion  String?
+  clientPlatform String?
+  /// The computer, when the app sends its name.
+  clientDevice   String?
+  /// When the app was first seen with this key.
+  clientSeenAt   DateTime?
 
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)

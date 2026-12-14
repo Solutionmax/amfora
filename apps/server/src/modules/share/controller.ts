@@ -3,6 +3,7 @@ import { FastifyReply, FastifyRequest } from "fastify";
 import { prisma } from "../../shared/prisma";
 import { getSharePassword } from "../../shared/share-password";
 import { actorOf, recordRequestActivity, recordVisitorActivity } from "../activity/activity";
+import { capioSourceOf } from "../capio/caller";
 import { grantShareDownload } from "../file/share-download-grant";
 import { callerOf, GroupRefusal, sendGroupRefusal, type Caller } from "../group/access";
 import {
@@ -44,7 +45,12 @@ export class ShareController {
       }
 
       const input = CreateShareSchema.parse(request.body);
-      const share = await this.shareService.createShare(input, userId, (request as any).user?.viaApiKey === true);
+      const share = await this.shareService.createShare(
+        input,
+        userId,
+        (request as any).user?.viaApiKey === true,
+        capioSourceOf(request)?.source ?? null
+      );
       await recordRequestActivity(request, {
         action: "share.created",
         ownerId: userId,

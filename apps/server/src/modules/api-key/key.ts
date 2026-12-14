@@ -58,8 +58,11 @@ export const READ_ROUTES: ReadonlySet<string> = new Set([
  */
 const FULL_PREFIXES = ["/files", "/folders", "/shares", "/reverse-shares", "/secrets"];
 
-/** Under a prefix above, yet for administrators in a browser only. */
-const NEVER_ROUTES: ReadonlySet<string> = new Set(["GET /secrets/stats"]);
+/**
+ * Under a prefix above, yet for a browser only: the administrators' secret figures, and the
+ * owner's choice to keep a file after its link ends, which the app that deletes it must not undo.
+ */
+const NEVER_ROUTES: ReadonlySet<string> = new Set(["GET /secrets/stats", "PUT /files/:id/keep"]);
 
 /**
  * Whether a key with this scope may call the matched route. `route` is the route pattern

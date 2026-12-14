@@ -68,6 +68,11 @@ export const ShareResponseSchema = z.object({
   group: z.object({ id: z.string(), name: z.string() }).nullable().optional(),
   notifyOnDownload: z.boolean().optional().describe("Email the maker when a file is downloaded"),
   remindBeforeExpiry: z.boolean().optional().describe("Email the maker three days before the end date"),
+  source: z
+    .string()
+    .nullable()
+    .optional()
+    .describe("capio for a share Capio made; only in the list of your own shares. A label only."),
   security: z.object({
     maxViews: z.number().nullable().describe("The maximum number of views"),
     hasPassword: z.boolean().describe("Whether the share has a password"),

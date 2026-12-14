@@ -1,7 +1,8 @@
 import type { FastifyInstance } from "fastify";
 
 import { prisma } from "../../shared/prisma";
-import { apiKeyRequests } from "../auth/session";
+import { apiKeyCallers, apiKeyRequests } from "../auth/session";
+import { CAPIO_DEVICE_HEADER, clientUpdate, recogniseClient } from "./client";
 import { extractApiKey, hashApiKey, isRouteAllowed } from "./key";
 
 /** How often the "last used" time of a key is written, at most. */
@@ -40,7 +41,20 @@ export function registerApiKeyAuth(app: FastifyInstance) {
         .catch((err) => console.error("API key: could not record last use:", err));
     }
 
+    // Recognising the app is a label on the key and on what it uploads, after the scope check
+    // above and without any say in it.
+    const seen = recogniseClient(request.headers["user-agent"], request.headers[CAPIO_DEVICE_HEADER]);
+    const update = seen && clientUpdate(key, seen, now);
+    if (update) {
+      const write = prisma.apiKey
+        .update({ where: { id: key.id }, data: update })
+        .catch((err) => console.error("API key: could not record the app:", err));
+      // The first sighting is awaited, so the page shows it at once; later changes do not slow requests.
+      if (!key.client) await write;
+    }
+
     apiKeyRequests.add(request);
+    apiKeyCallers.set(request, { keyId: key.id, keyName: key.name, client: seen?.client ?? null });
     // The key decides who the caller is. A session cookie sent along must not.
     delete request.headers.cookie;
     request.cookies = {};

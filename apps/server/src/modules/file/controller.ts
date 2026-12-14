@@ -14,6 +14,9 @@ import { getContentType } from "../../utils/mime-types";
 import { actorOf, recordVisitorActivity } from "../activity/activity";
 import { noteStorageUsage } from "../activity/notifications";
 import { afterShareDownload } from "../activity/notify";
+import { capioSourceOf, isApiKeyRequest, keepsOnDelete } from "../capio/caller";
+import { capioFolderOf } from "../capio/folder";
+import { sourceFieldsOf } from "../capio/source";
 import { ConfigService } from "../config/service";
 import { callerOf, GROUP_DOWNLOAD_SECONDS, readableShares, sendGroupRefusal, type Caller } from "../group/access";
 import { kickScanQueue } from "../scan/queue";
@@ -200,8 +203,11 @@ export class FileController {
         const size = BigInt(await this.fileService.getObjectSize(finalKey));
         const max = BigInt(await this.configService.getValue("maxFileSize"));
         if (size > max) throw new Error("File size exceeds the maximum allowed size");
+        // A capture Capio sends without a folder lands in the folder Capio, made when needed.
+        const capio = capioSourceOf(request);
+        const folderId = input.folderId || (capio ? (await capioFolderOf(userId)).id : undefined);
         const { baseName, extension } = parseFileName(input.name);
-        const uniqueName = await generateUniqueFileName(baseName, extension, userId, input.folderId);
+        const uniqueName = await generateUniqueFileName(baseName, extension, userId, folderId);
         fileRecord = await prisma.$transaction(
           async (tx) => {
             await tx.user.update({ where: { id: userId }, data: { id: userId } });
@@ -221,7 +227,8 @@ export class FileController {
                 objectName: finalKey,
                 sourceObjectName: input.objectName,
                 userId,
-                folderId: input.folderId,
+                folderId,
+                ...capio,
                 ...initialScanFields(size),
               },
             });
@@ -255,6 +262,7 @@ export class FileController {
         userId: fileRecord.userId,
         folderId: fileRecord.folderId,
         ...scanFieldsOf(fileRecord),
+        ...sourceFieldsOf(fileRecord),
         createdAt: fileRecord.createdAt,
         updatedAt: fileRecord.updatedAt,
       };
@@ -596,6 +604,7 @@ export class FileController {
         relativePath: file.relativePath || null,
         downloads: file.downloads ?? 0,
         ...scanFieldsOf(file),
+        ...sourceFieldsOf(file),
         createdAt: file.createdAt,
         updatedAt: file.updatedAt,
       }));
@@ -623,6 +632,11 @@ export class FileController {
       const userId = (request as any).user?.userId;
       if (fileRecord.userId !== userId) {
         return reply.status(403).send({ error: "Access denied." });
+      }
+
+      // The owner kept this file after its link ends: the app that deletes it hears it is gone.
+      if (keepsOnDelete(fileRecord, isApiKeyRequest(request))) {
+        return reply.send({ message: "File deleted successfully." });
       }
 
       // To the trash; the object leaves storage when it is deleted for good from there.

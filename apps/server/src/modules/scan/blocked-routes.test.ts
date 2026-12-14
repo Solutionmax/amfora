@@ -258,6 +258,7 @@ const HANDS_OUT_NO_CONTENT = [
   "POST /shares/:shareId/notify",
   "POST /shares/:shareId/recipients",
   "POST /trash/:kind/:id/restore",
+  "PUT /files/:id/keep",
   "PUT /files/:id/move",
   "PUT /folders/:id/move",
   "PUT /reverse-shares",

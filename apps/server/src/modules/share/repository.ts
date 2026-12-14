@@ -5,7 +5,9 @@ import { liveFolderCounts, notDeleted } from "../../shared/trash";
 import type { CreateShareInput } from "./dto";
 
 export interface IShareRepository {
-  createShare(data: CreateShareInput & { securityId: string; creatorId: string }): Promise<Share>;
+  createShare(
+    data: CreateShareInput & { securityId: string; creatorId: string; source?: string | null }
+  ): Promise<Share>;
   findShareById(id: string): Promise<
     | (Share & {
         security: ShareSecurity;
@@ -42,7 +44,11 @@ export interface IShareRepository {
 
 export class PrismaShareRepository implements IShareRepository {
   async createShare(
-    data: Omit<CreateShareInput, "password" | "maxViews"> & { securityId: string; creatorId: string }
+    data: Omit<CreateShareInput, "password" | "maxViews"> & {
+      securityId: string;
+      creatorId: string;
+      source?: string | null;
+    }
   ): Promise<Share> {
     const { files, folders, recipients, expiration, ...shareData } = data;
 
