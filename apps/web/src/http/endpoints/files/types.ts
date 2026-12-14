@@ -14,6 +14,12 @@ export interface FileItem {
   downloads?: number;
   scanStatus?: ScanStatus | null;
   scanDetail?: string | null;
+  /** "capio" for a file Capio uploaded. */
+  source?: string | null;
+  /** The name of the key the file came with. */
+  sourceLabel?: string | null;
+  /** Kept after its link ends: Capio's delete leaves it alone. */
+  keepAfterLink?: boolean;
   createdAt: string;
   updatedAt: string;
 }

@@ -74,6 +74,8 @@ export interface Share {
   notifyOnDownload?: boolean;
   /** Email the maker before the end date. Absent on old data: off. */
   remindBeforeExpiry?: boolean;
+  /** "capio" for a share Capio made; only in the list of your own shares. */
+  source?: string | null;
 }
 
 export interface SimpleShare {

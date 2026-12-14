@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   IconActivity,
+  IconCapture,
   IconChevronRight,
   IconDatabase,
   IconFolder,
@@ -23,6 +24,9 @@ import { toast } from "sonner";
 
 import { formatStorageSize } from "@/app/dashboard/utils/format-storage-size";
 import { BrandMark } from "@/components/brand/brand-mark";
+import { CAPIO_NAME } from "@/components/capio/capio-mark";
+import { hasSeenCapioPage, markCapioPageSeen } from "@/components/capio/capio-storage";
+import { useCapioStatus } from "@/components/capio/use-capio-status";
 import { LanguageSwitcher } from "@/components/general/language-switcher";
 import { ModeToggle } from "@/components/general/mode-toggle";
 import { NotificationBell } from "@/components/layout/notification-bell";
@@ -40,7 +44,7 @@ import packageJson from "../../../package.json";
 const { version } = packageJson;
 
 type DiskSpace = { diskSizeGB: number; diskUsedGB: number; diskAvailableGB: number };
-type NavEntry = { href: string; label: string; icon: typeof IconFolder };
+type NavEntry = { href: string; label: string; icon: typeof IconFolder; isNew?: boolean };
 
 /** A user close to their own limit sees it in the colour of the ring and of the line under the amount. */
 const LEVEL_STYLE: Record<StorageLevel, { ring: string; text: string }> = {
@@ -64,6 +68,14 @@ export function AppSidebar({ onNavigate }: { onNavigate?: () => void }) {
   const [drawsRing] = useState(() => !hasDrawnRing);
   const update = useUpdateStatus((store) => store.status);
   const loadUpdate = useUpdateStatus((store) => store.load);
+  const capio = useCapioStatus();
+  // No dot until the browser has been asked, so the first paint never flashes one.
+  const [hasSeenCapio, setHasSeenCapio] = useState(true);
+
+  useEffect(() => {
+    if (pathname === "/capio" || pathname.startsWith("/capio/")) markCapioPageSeen();
+    setHasSeenCapio(hasSeenCapioPage());
+  }, [pathname]);
 
   useEffect(() => {
     getDiskSpace()
@@ -97,6 +109,8 @@ export function AppSidebar({ onNavigate }: { onNavigate?: () => void }) {
     { href: "/trash", label: t("trash.pageTitle"), icon: IconTrash },
     { href: "/shares", label: t("shares.pageTitle"), icon: IconShare },
     { href: "/reverse-shares", label: t("reverseShares.pageTitle"), icon: IconInbox },
+    // Only once Capio has connected; a dot until its page was opened.
+    ...(capio?.connected ? [{ href: "/capio", label: CAPIO_NAME, icon: IconCapture, isNew: !hasSeenCapio }] : []),
     { href: "/secrets", label: t("secrets.pageTitle"), icon: IconKey },
     { href: "/activity", label: t("activity.pageTitle"), icon: IconActivity },
   ];
@@ -142,6 +156,11 @@ export function AppSidebar({ onNavigate }: { onNavigate?: () => void }) {
       >
         <entry.icon className="size-[17px]" strokeWidth={1.8} aria-hidden="true" />
         {entry.label}
+        {entry.isNew && (
+          <i className="ml-auto size-[7px] shrink-0 rounded-full bg-[#5b5cf0]">
+            <span className="sr-only">{t("capio.menuNew")}</span>
+          </i>
+        )}
       </Link>
     );
   };

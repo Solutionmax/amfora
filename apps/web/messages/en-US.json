@@ -785,6 +785,81 @@
     "description": "{count, plural, =1 {1 file will be compressed} other {# files will be compressed}}",
     "download": "Download ZIP"
   },
+  "capio": {
+    "card": {
+      "copied": "Link copied",
+      "copyFailed": "The link could not be copied.",
+      "copyLink": "Copy the link to {name}",
+      "gif": "GIF",
+      "kept": "Kept in Amfora",
+      "linkEnded": "Link ended",
+      "linkOpen": "Link open, {left} left",
+      "linkOpenNoEnd": "Link open",
+      "recording": "Recording"
+    },
+    "files": {
+      "fromCapio": "From Capio",
+      "keep": "Keep after the link ends",
+      "keepDone": "This file stays in Amfora after its link ends.",
+      "keepFailed": "That did not work. Please try again.",
+      "keepUndone": "This file goes again when its link ends.",
+      "kept": "Kept in Amfora",
+      "showInCapio": "Show in Capio",
+      "undo": "undo",
+      "undoKeep": "Undo: let this file go with its link"
+    },
+    "keys": {
+      "appOn": "{app} on {computer}",
+      "bannerOn": "{date} at {time}",
+      "bannerText": "The key {name} was first used by {app}, {when}. What you share from Capio now has its own place in the menu.",
+      "bannerTitle": "Capio is connected",
+      "bannerToday": "today at {time}",
+      "closeBanner": "Close",
+      "howRemove": "Remove the key and Capio is signed out. What it shared stays in the folder Capio in My Files until you delete it.",
+      "howSays": "Capio says who it is each time it connects: its name and version, and the computer when it sends one. Amfora notes that on the key. It is a label only: the key can do nothing more than before.",
+      "howSetUp": "Nothing to set up. Make a key with full access, paste it in Capio under Preferences, Amfora, and take a capture.",
+      "howTitle": "How Amfora knows",
+      "latest": "Latest from Capio",
+      "madeOn": "made {date}",
+      "madeToday": "made today",
+      "notUsedYet": "not used yet",
+      "openCapio": "Open Capio",
+      "waiting": "Waiting for first use"
+    },
+    "left": {
+      "days": "{days}d {hours}h",
+      "hours": "{hours}h",
+      "minutes": "{minutes}m"
+    },
+    "menuNew": "new",
+    "page": {
+      "days": "{count, plural, one {# day} other {# days}}",
+      "emptyText": "Take a capture in Capio and share it. It shows up here, with its link.",
+      "emptyTitle": "Nothing from Capio yet",
+      "filterLabel": "Show captures",
+      "filters": {
+        "all": "All",
+        "gif": "GIFs",
+        "recording": "Recordings",
+        "screenshot": "Screenshots"
+      },
+      "keys": "Keys",
+      "ledger": {
+        "app": "App",
+        "key": "Key",
+        "lastCapture": "Last capture",
+        "linksStayOpen": "Links stay open",
+        "none": "None yet"
+      },
+      "loadError": "The captures could not be loaded.",
+      "noResults": "No captures match.",
+      "search": "Search captures",
+      "sideEnds": "A link ends by itself after {days}, and Capio then takes the capture out of Amfora, unless you keep it. The original stays on your {platform, select, mac {Mac} other {computer}}.",
+      "sideEndsUnknown": "When a link ends, Capio takes the capture out of Amfora, unless you keep it. The original stays on your {platform, select, mac {Mac} other {computer}}.",
+      "sideFolder": "Captures land in the folder Capio in My Files. Their links are not listed under Shares: this page is their place.",
+      "subline": "Captures you shared from Capio · {links, plural, one {# link} other {# links}} · {size}"
+    }
+  },
   "common": {
     "loading": "Loading, please wait...",
     "loadingSimple": "Loading...",

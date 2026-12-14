@@ -785,6 +785,81 @@
     "description": "{count, plural, =1 {1 bestand wordt gecomprimeerd} other {# bestanden worden gecomprimeerd}}",
     "download": "ZIP Downloaden"
   },
+  "capio": {
+    "card": {
+      "copied": "Link gekopieerd",
+      "copyFailed": "De link kon niet worden gekopieerd.",
+      "copyLink": "Kopieer de link naar {name}",
+      "gif": "GIF",
+      "kept": "Bewaard in Amfora",
+      "linkEnded": "Link afgelopen",
+      "linkOpen": "Link open, nog {left}",
+      "linkOpenNoEnd": "Link open",
+      "recording": "Opname"
+    },
+    "files": {
+      "fromCapio": "Uit Capio",
+      "keep": "Bewaren als de link afloopt",
+      "keepDone": "Dit bestand blijft in Amfora als de link afloopt.",
+      "keepFailed": "Dat lukte niet. Probeer het opnieuw.",
+      "keepUndone": "Dit bestand gaat weer weg als de link afloopt.",
+      "kept": "Bewaard in Amfora",
+      "showInCapio": "Toon in Capio",
+      "undo": "ongedaan maken",
+      "undoKeep": "Ongedaan maken: laat dit bestand met de link meegaan"
+    },
+    "keys": {
+      "appOn": "{app} op {computer}",
+      "bannerOn": "{date} om {time}",
+      "bannerText": "De sleutel {name} is voor het eerst gebruikt door {app}, {when}. Wat je vanuit Capio deelt, heeft nu een eigen plek in het menu.",
+      "bannerTitle": "Capio is verbonden",
+      "bannerToday": "vandaag om {time}",
+      "closeBanner": "Sluiten",
+      "howRemove": "Verwijder je de sleutel, dan is Capio afgemeld. Wat Capio deelde, blijft in de map Capio in Mijn Bestanden tot je het verwijdert.",
+      "howSays": "Capio zegt bij elke verbinding wie het is: naam en versie, en de computer als het die meestuurt. Amfora zet dat bij de sleutel. Het is alleen een label: de sleutel kan niets meer dan eerst.",
+      "howSetUp": "Niets in te stellen. Maak een sleutel met volledige toegang, plak hem in Capio onder Voorkeuren, Amfora, en maak een opname.",
+      "howTitle": "Hoe Amfora het weet",
+      "latest": "Nieuwste uit Capio",
+      "madeOn": "gemaakt op {date}",
+      "madeToday": "vandaag gemaakt",
+      "notUsedYet": "nog niet gebruikt",
+      "openCapio": "Open Capio",
+      "waiting": "Wacht op eerste gebruik"
+    },
+    "left": {
+      "days": "{days}d {hours}u",
+      "hours": "{hours}u",
+      "minutes": "{minutes}m"
+    },
+    "menuNew": "nieuw",
+    "page": {
+      "days": "{count, plural, one {# dag} other {# dagen}}",
+      "emptyText": "Maak een opname in Capio en deel hem. Hij verschijnt hier, met zijn link.",
+      "emptyTitle": "Nog niets uit Capio",
+      "filterLabel": "Opnames tonen",
+      "filters": {
+        "all": "Alles",
+        "gif": "GIF's",
+        "recording": "Video's",
+        "screenshot": "Schermafbeeldingen"
+      },
+      "keys": "Sleutels",
+      "ledger": {
+        "app": "App",
+        "key": "Sleutel",
+        "lastCapture": "Laatste opname",
+        "linksStayOpen": "Links blijven open",
+        "none": "Nog geen"
+      },
+      "loadError": "De opnames konden niet worden geladen.",
+      "noResults": "Geen opnames gevonden.",
+      "search": "Zoek in opnames",
+      "sideEnds": "Een link loopt vanzelf af na {days}, en Capio haalt de opname dan uit Amfora, tenzij je hem bewaart. Het origineel blijft op je {platform, select, mac {Mac} other {computer}}.",
+      "sideEndsUnknown": "Als een link afloopt, haalt Capio de opname uit Amfora, tenzij je hem bewaart. Het origineel blijft op je {platform, select, mac {Mac} other {computer}}.",
+      "sideFolder": "Opnames komen in de map Capio in Mijn Bestanden. Hun links staan niet bij Delingen: deze pagina is hun plek.",
+      "subline": "Opnames die je vanuit Capio deelde · {links, plural, one {# link} other {# links}} · {size}"
+    }
+  },
   "common": {
     "loading": "Laden, even geduld...",
     "cancel": "Annuleren",
