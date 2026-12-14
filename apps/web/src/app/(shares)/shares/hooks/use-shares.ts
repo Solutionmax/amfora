@@ -9,7 +9,7 @@ import { Share } from "@/http/endpoints/shares/types";
 import { copyText } from "@/lib/clipboard";
 import { shareUrl } from "../lib/share-list";
 
-/** Loads the signed-in user's shares, newest first, with an inline error state. */
+/** Loads the signed-in user's shares, newest first and without Capio's, with an inline error state. */
 export function useShares() {
   const t = useTranslations();
   const [shares, setShares] = useState<Share[]>([]);
@@ -19,7 +19,8 @@ export function useShares() {
   const loadShares = useCallback(async () => {
     try {
       const response = await listUserShares();
-      const allShares = response.data.shares || [];
+      // Links Capio made have their own place, the Capio page; here they would only crowd the list and its counts.
+      const allShares = (response.data.shares || []).filter((share) => share.source !== "capio");
       const sortedShares = [...allShares].sort(
         (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
       );

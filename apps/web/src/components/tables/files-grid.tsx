@@ -5,6 +5,7 @@ import { IconCloudUpload, IconFolderPlus } from "@tabler/icons-react";
 import { useTranslations } from "next-intl";
 
 import { SelectionRow } from "@/components/calm/selection-row";
+import { CapioTag } from "@/components/capio/capio-mark";
 import { FileTypeIcon, FolderIcon } from "@/components/files/file-type-icon";
 import {
   fileMenuEntries,
@@ -34,6 +35,7 @@ interface File {
   downloads?: number;
   scanStatus?: ScanStatus | null;
   scanDetail?: string | null;
+  source?: string | null;
   userId: string;
   folderId?: string;
   createdAt: string;
@@ -307,8 +309,9 @@ export function FilesGrid({
                       )}
                     </div>
                     <div className="min-w-0 px-0.5">
-                      <p className="truncate text-[13.5px] font-semibold" title={file.name}>
-                        {file.name}
+                      <p className="flex min-w-0 items-center text-[13.5px] font-semibold" title={file.name}>
+                        <span className="truncate">{file.name}</span>
+                        {file.source === "capio" && <CapioTag />}
                       </p>
                       <p className="truncate text-[12.5px] text-ink-3">
                         {formatFileSize(Number(file.size))} · {added(file.createdAt)}

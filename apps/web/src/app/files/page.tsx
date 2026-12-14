@@ -11,6 +11,7 @@ import { FileManagerLayout } from "@/components/layout/file-manager-layout";
 import { MoveItemsModal } from "@/components/modals/move-items-modal";
 import { LARGE_SCREEN, useMediaQuery } from "@/hooks/use-media-query";
 import { listUserShares } from "@/http/endpoints";
+import { setKeepAfterLink } from "@/http/endpoints/capio";
 import { moveFile } from "@/http/endpoints/files";
 import { listFolders, moveFolder } from "@/http/endpoints/folders";
 import type { Share } from "@/http/endpoints/shares/types";
@@ -228,6 +229,17 @@ export default function FilesPage() {
     }
   };
 
+  const handleKeep = async (fileId: string, keep: boolean) => {
+    try {
+      await setKeepAfterLink(fileId, keep);
+      toast.success(t(keep ? "capio.files.keepDone" : "capio.files.keepUndone"));
+      await loadFiles();
+    } catch (error) {
+      console.error("Error keeping file:", error);
+      toast.error(t("capio.files.keepFailed"));
+    }
+  };
+
   const openFile = openFileId ? (allFiles.find((file) => file.id === openFileId) ?? null) : null;
   const openFolderName =
     (openFile?.folderId && allFolders.find((folder) => folder.id === openFile.folderId)?.name) || t("files.pageTitle");
@@ -240,6 +252,7 @@ export default function FilesPage() {
     onEdit: () => fileManager.setFileToRename(openFile),
     onMove: () => handleMoveFile(openFile),
     onDelete: () => fileManager.setFileToDelete(openFile),
+    onKeep: (keep) => void handleKeep(openFile.id, keep),
   };
 
   const totalSize = allFiles.reduce((sum: number, file: { size?: number | string }) => sum + Number(file.size || 0), 0);
