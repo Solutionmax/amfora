@@ -785,6 +785,81 @@
     "description": "{count, plural, =1 {1 archivo será comprimido} other {# archivos serán comprimidos}}",
     "download": "Descargar ZIP"
   },
+  "capio": {
+    "card": {
+      "copied": "Enlace copiado",
+      "copyFailed": "No se pudo copiar el enlace.",
+      "copyLink": "Copiar el enlace a {name}",
+      "gif": "GIF",
+      "kept": "Guardado en Amfora",
+      "linkEnded": "Enlace caducado",
+      "linkOpen": "Enlace abierto, quedan {left}",
+      "linkOpenNoEnd": "Enlace abierto",
+      "recording": "Grabación"
+    },
+    "files": {
+      "fromCapio": "Desde Capio",
+      "keep": "Guardar cuando caduque el enlace",
+      "keepDone": "Este archivo se queda en Amfora cuando caduque su enlace.",
+      "keepFailed": "No ha funcionado. Inténtalo de nuevo.",
+      "keepUndone": "Este archivo vuelve a irse con su enlace.",
+      "kept": "Guardado en Amfora",
+      "showInCapio": "Ver en Capio",
+      "undo": "deshacer",
+      "undoKeep": "Deshacer: dejar que este archivo se vaya con su enlace"
+    },
+    "keys": {
+      "appOn": "{app} en {computer}",
+      "bannerOn": "el {date} a las {time}",
+      "bannerText": "{app} usó la clave {name} por primera vez {when}. Lo que compartes desde Capio tiene ahora su propio lugar en el menú.",
+      "bannerTitle": "Capio está conectado",
+      "bannerToday": "hoy a las {time}",
+      "closeBanner": "Cerrar",
+      "howRemove": "Elimina la clave y Capio queda desconectado. Lo que compartió se queda en la carpeta Capio de Mis Archivos hasta que lo borres.",
+      "howSays": "Capio dice quién es cada vez que se conecta: su nombre y versión, y el ordenador cuando lo envía. Amfora lo anota en la clave. Es solo una etiqueta: la clave no puede hacer nada más que antes.",
+      "howSetUp": "Nada que configurar. Crea una clave con acceso completo, pégala en Capio en Preferencias, Amfora, y haz una captura.",
+      "howTitle": "Cómo lo sabe Amfora",
+      "latest": "Lo último de Capio",
+      "madeOn": "creada el {date}",
+      "madeToday": "creada hoy",
+      "notUsedYet": "aún sin usar",
+      "openCapio": "Abrir Capio",
+      "waiting": "Esperando el primer uso"
+    },
+    "left": {
+      "days": "{days} d {hours} h",
+      "hours": "{hours} h",
+      "minutes": "{minutes} min"
+    },
+    "menuNew": "nuevo",
+    "page": {
+      "days": "{count, plural, one {# día} other {# días}}",
+      "emptyText": "Haz una captura en Capio y compártela. Aparecerá aquí, con su enlace.",
+      "emptyTitle": "Aún no hay nada de Capio",
+      "filterLabel": "Mostrar capturas",
+      "filters": {
+        "all": "Todo",
+        "gif": "GIF",
+        "recording": "Vídeos",
+        "screenshot": "Capturas de pantalla"
+      },
+      "keys": "Claves",
+      "ledger": {
+        "app": "App",
+        "key": "Clave",
+        "lastCapture": "Última captura",
+        "linksStayOpen": "Los enlaces duran",
+        "none": "Ninguna aún"
+      },
+      "loadError": "No se pudieron cargar las capturas.",
+      "noResults": "Ninguna captura coincide.",
+      "search": "Buscar capturas",
+      "sideEnds": "Un enlace caduca solo después de {days}, y Capio saca entonces la captura de Amfora, salvo que la guardes. El original se queda en tu {platform, select, mac {Mac} other {ordenador}}.",
+      "sideEndsUnknown": "Cuando caduca un enlace, Capio saca la captura de Amfora, salvo que la guardes. El original se queda en tu {platform, select, mac {Mac} other {ordenador}}.",
+      "sideFolder": "Las capturas van a la carpeta Capio de Mis Archivos. Sus enlaces no aparecen en Comparticiones: esta página es su sitio.",
+      "subline": "Capturas que compartiste desde Capio · {links, plural, one {# enlace} other {# enlaces}} · {size}"
+    }
+  },
   "common": {
     "loading": "Cargando, por favor espere...",
     "cancel": "Cancelar",

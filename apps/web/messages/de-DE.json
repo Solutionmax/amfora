@@ -785,6 +785,81 @@
     "description": "{count, plural, =1 {1 Datei wird komprimiert} other {# Dateien werden komprimiert}}",
     "download": "ZIP Herunterladen"
   },
+  "capio": {
+    "card": {
+      "copied": "Link kopiert",
+      "copyFailed": "Der Link konnte nicht kopiert werden.",
+      "copyLink": "Link zu {name} kopieren",
+      "gif": "GIF",
+      "kept": "In Amfora behalten",
+      "linkEnded": "Link abgelaufen",
+      "linkOpen": "Link offen, noch {left}",
+      "linkOpenNoEnd": "Link offen",
+      "recording": "Aufnahme"
+    },
+    "files": {
+      "fromCapio": "Aus Capio",
+      "keep": "Nach Ablauf des Links behalten",
+      "keepDone": "Diese Datei bleibt in Amfora, wenn ihr Link abläuft.",
+      "keepFailed": "Das hat nicht geklappt. Bitte versuche es noch einmal.",
+      "keepUndone": "Diese Datei geht wieder mit ihrem Link.",
+      "kept": "In Amfora behalten",
+      "showInCapio": "In Capio zeigen",
+      "undo": "rückgängig",
+      "undoKeep": "Rückgängig: Datei mit ihrem Link gehen lassen"
+    },
+    "keys": {
+      "appOn": "{app} auf {computer}",
+      "bannerOn": "{date} um {time}",
+      "bannerText": "Der Schlüssel {name} wurde zuerst von {app} verwendet, {when}. Was du aus Capio teilst, hat jetzt einen eigenen Platz im Menü.",
+      "bannerTitle": "Capio ist verbunden",
+      "bannerToday": "heute um {time}",
+      "closeBanner": "Schließen",
+      "howRemove": "Entfernst du den Schlüssel, ist Capio abgemeldet. Was Capio geteilt hat, bleibt im Ordner Capio unter Meine Dateien, bis du es löschst.",
+      "howSays": "Capio sagt bei jeder Verbindung, wer es ist: Name und Version, und den Computer, wenn es ihn mitschickt. Amfora vermerkt das am Schlüssel. Es ist nur ein Etikett: Der Schlüssel kann nicht mehr als vorher.",
+      "howSetUp": "Nichts einzurichten. Erstelle einen Schlüssel mit Vollzugriff, füge ihn in Capio unter Einstellungen, Amfora ein und mach eine Aufnahme.",
+      "howTitle": "Woher Amfora das weiß",
+      "latest": "Neu aus Capio",
+      "madeOn": "erstellt am {date}",
+      "madeToday": "heute erstellt",
+      "notUsedYet": "noch nicht verwendet",
+      "openCapio": "Capio öffnen",
+      "waiting": "Wartet auf erste Nutzung"
+    },
+    "left": {
+      "days": "{days} T {hours} Std",
+      "hours": "{hours} Std",
+      "minutes": "{minutes} Min"
+    },
+    "menuNew": "neu",
+    "page": {
+      "days": "{count, plural, one {# Tag} other {# Tage}}",
+      "emptyText": "Mach eine Aufnahme in Capio und teile sie. Sie erscheint hier, mit ihrem Link.",
+      "emptyTitle": "Noch nichts aus Capio",
+      "filterLabel": "Aufnahmen zeigen",
+      "filters": {
+        "all": "Alle",
+        "gif": "GIFs",
+        "recording": "Videos",
+        "screenshot": "Screenshots"
+      },
+      "keys": "Schlüssel",
+      "ledger": {
+        "app": "App",
+        "key": "Schlüssel",
+        "lastCapture": "Letzte Aufnahme",
+        "linksStayOpen": "Links bleiben offen",
+        "none": "Noch keine"
+      },
+      "loadError": "Die Aufnahmen konnten nicht geladen werden.",
+      "noResults": "Keine passenden Aufnahmen.",
+      "search": "Aufnahmen suchen",
+      "sideEnds": "Ein Link läuft nach {days} von selbst ab, und Capio nimmt die Aufnahme dann aus Amfora, außer du behältst sie. Das Original bleibt auf deinem {platform, select, mac {Mac} other {Computer}}.",
+      "sideEndsUnknown": "Wenn ein Link abläuft, nimmt Capio die Aufnahme aus Amfora, außer du behältst sie. Das Original bleibt auf deinem {platform, select, mac {Mac} other {Computer}}.",
+      "sideFolder": "Aufnahmen landen im Ordner Capio unter Meine Dateien. Ihre Links stehen nicht unter Freigaben: Diese Seite ist ihr Platz.",
+      "subline": "Aufnahmen, die du aus Capio geteilt hast · {links, plural, one {# Link} other {# Links}} · {size}"
+    }
+  },
   "common": {
     "loading": "Laden, bitte warten...",
     "cancel": "Abbrechen",

@@ -8,6 +8,14 @@ export interface ApiKey {
   lastUsedAt: string | null;
   expiresAt: string | null;
   createdAt: string;
+  /** The app that presented itself with this key ("capio"). A label only; absent on old servers. */
+  client?: string | null;
+  clientVersion?: string | null;
+  clientPlatform?: string | null;
+  /** The computer, when the app sends its name. */
+  clientDevice?: string | null;
+  /** When the app was first seen with this key. */
+  clientSeenAt?: string | null;
 }
 
 export interface CreateApiKeyRequest {

@@ -1,10 +1,12 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
 import { IconCopy, IconKey } from "@tabler/icons-react";
 import { useFormatter, useNow, useTranslations } from "next-intl";
 import { toast } from "sonner";
 
+import { CapioMark, CapioTag, QuietTag } from "@/components/capio/capio-mark";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -24,6 +26,7 @@ import type { ApiKey, ApiKeyScope, CreateApiKeyRequest } from "@/http/endpoints/
 import { DEFAULT_BRAND } from "@/lib/brand";
 import { copyText } from "@/lib/clipboard";
 import { useApiKeys } from "../hooks/use-api-keys";
+import { CapioBanner, HowAmforaKnows, isCapioKey, LatestFromCapio, useCapioKeyLine } from "./capio-keys";
 import { quietLink } from "./trusted-devices";
 import { RemoveDevicesDialog } from "./two-factor-dialogs";
 
@@ -175,6 +178,14 @@ export function ApiKeysForm() {
   const apiKeys = useApiKeys();
   const { isAdmin } = useAuth();
   const { keys } = apiKeys;
+  const capioLine = useCapioKeyLine();
+  const hasCapio = keys.some(isCapioKey);
+
+  // A link from the Capio page (/profile#api-keys) lands here once the keys are in.
+  useEffect(() => {
+    if (keys.length > 0 && window.location.hash === "#api-keys")
+      document.getElementById("api-keys")?.scrollIntoView({ block: "start" });
+  }, [keys.length]);
 
   const shortDate = (value: string) =>
     format.dateTime(new Date(value), { day: "numeric", month: "short", year: "numeric" });
@@ -219,6 +230,7 @@ export function ApiKeysForm() {
 
     return (
       <>
+        <CapioBanner keys={keys} />
         {keys.length === 0 ? (
           <p className="text-[13px] text-ink-3">{t("profile.apiKeys.empty")}</p>
         ) : (
@@ -227,14 +239,30 @@ export function ApiKeysForm() {
               <LineRow
                 key={key.id}
                 className="min-h-0 first:pt-0"
-                icon={<IconKey stroke={1.8} />}
-                title={
-                  <>
-                    {key.name} <span className="font-mono text-[12.5px] font-normal text-ink-3">{key.prefix}…</span>
-                  </>
+                icon={
+                  // With a Capio key in the list every icon gets the width of its mark, so the names line up.
+                  <span className={hasCapio ? "grid w-[30px] place-items-center" : undefined}>
+                    {isCapioKey(key) ? <CapioMark className="size-[30px]!" /> : <IconKey stroke={1.8} />}
+                  </span>
                 }
-                sub={describe(key)}
+                title={
+                  // The tags never give way; a long name and then the prefix do.
+                  <span className="flex min-w-0 items-center">
+                    <span className="max-w-[60%] shrink-0 truncate">{key.name}</span>
+                    {isCapioKey(key) && <CapioTag />}
+                    {!key.lastUsedAt && <QuietTag>{t("capio.keys.waiting")}</QuietTag>}
+                    <span className="ml-2 min-w-0 truncate font-mono text-[12.5px] font-normal text-ink-3">
+                      {key.prefix}…
+                    </span>
+                  </span>
+                }
+                sub={isCapioKey(key) ? capioLine(key) : describe(key)}
               >
+                {isCapioKey(key) && (
+                  <Button variant="link" className={`${quietLink} text-primary`} asChild>
+                    <Link href="/capio">{t("capio.keys.openCapio")}</Link>
+                  </Button>
+                )}
                 <Button
                   variant="link"
                   className={`${quietLink} text-ink-3 hover:text-bad`}
@@ -253,6 +281,7 @@ export function ApiKeysForm() {
             {t("profile.apiKeys.create")}
           </Button>
         </div>
+        <LatestFromCapio />
         {isAdmin === true && (
           <p className="text-[13px] text-ink-3" data-testid="metrics-hint">
             {t("profile.apiKeys.monitoring")}{" "}
@@ -271,7 +300,12 @@ export function ApiKeysForm() {
   })();
 
   return (
-    <FormSection title={t("profile.apiKeys.title")} description={t("profile.apiKeys.hint")}>
+    <FormSection
+      id="api-keys"
+      title={t("profile.apiKeys.title")}
+      description={t("profile.apiKeys.hint")}
+      note={<HowAmforaKnows />}
+    >
       {body}
 
       <CreateKeyDialog

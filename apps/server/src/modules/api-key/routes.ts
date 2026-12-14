@@ -17,6 +17,14 @@ const ApiKeySchema = z.object({
   lastUsedAt: z.date().nullable(),
   expiresAt: z.date().nullable(),
   createdAt: z.date(),
+  client: z
+    .string()
+    .nullable()
+    .describe("The app that presented itself with this key, for example capio. A label only."),
+  clientVersion: z.string().nullable(),
+  clientPlatform: z.string().nullable(),
+  clientDevice: z.string().nullable().describe("The computer, when the app sends its name"),
+  clientSeenAt: z.date().nullable().describe("When the app was first seen with this key"),
 });
 
 const CreateApiKeySchema = z.object({
@@ -35,6 +43,11 @@ const publicFields = {
   lastUsedAt: true,
   expiresAt: true,
   createdAt: true,
+  client: true,
+  clientVersion: true,
+  clientPlatform: true,
+  clientDevice: true,
+  clientSeenAt: true,
 } as const;
 
 /**

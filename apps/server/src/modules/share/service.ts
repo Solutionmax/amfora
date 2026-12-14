@@ -48,6 +48,8 @@ export class ShareService {
   private async formatShareResponse(share: any) {
     return {
       ...share,
+      // Where a share came from is for its maker's own list (listUserShares), never for a visitor.
+      source: undefined,
       createdAt: share.createdAt.toISOString(),
       updatedAt: share.updatedAt.toISOString(),
       expiration: share.expiration?.toISOString() || null,
@@ -93,7 +95,8 @@ export class ShareService {
     };
   }
 
-  async createShare(data: CreateShareInput, userId: string, viaApiKey = false) {
+  /** `source`: "capio" when the request presented itself as Capio; the client cannot set it. */
+  async createShare(data: CreateShareInput, userId: string, viaApiKey = false, source: string | null = null) {
     const { password, maxViews, files, folders, groupId, ...shareData } = data;
 
     await assertLinkLifetime(shareData.expiration ? new Date(shareData.expiration) : null);
@@ -146,6 +149,7 @@ export class ShareService {
       folders,
       securityId: security.id,
       creatorId: userId,
+      source,
     });
 
     const shareWithRelations = await this.shareRepository.findShareById(share.id);
@@ -310,6 +314,7 @@ export class ShareService {
       shares.map(async (share) => ({
         ...(await this.formatShareResponse(share)),
         downloads: downloads.get(share.id) ?? 0,
+        source: share.source ?? null,
       }))
     );
   }

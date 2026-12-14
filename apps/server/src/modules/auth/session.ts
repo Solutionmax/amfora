@@ -13,6 +13,9 @@ export function isInvalidSessionError(error: unknown): boolean {
   );
 }
 export const apiKeyRequests = new WeakSet<FastifyRequest>();
+/** Which key made a request, and the app it presented itself as on that request. A label for later handlers only. */
+export type ApiKeyCaller = { keyId: string; keyName: string; client: string | null };
+export const apiKeyCallers = new WeakMap<FastifyRequest, ApiKeyCaller>();
 export type SessionClaims = {
   userId: string;
   sid: string;

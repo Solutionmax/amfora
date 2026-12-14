@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo } from "react";
 import { IconCloudUpload, IconFolderPlus } from "@tabler/icons-react";
 import { useTranslations } from "next-intl";
 
 import { SelectionRow } from "@/components/calm/selection-row";
+import { CapioTag } from "@/components/capio/capio-mark";
 import { FileTypeIcon, FolderIcon } from "@/components/files/file-type-icon";
 import {
   fileMenuEntries,
@@ -17,10 +18,10 @@ import { isScanBlocked, ScanLine, type ScanStatus } from "@/components/files/sca
 import { fileSelectionActions, selectedBytes } from "@/components/files/selection-actions";
 import { useAddedLabel } from "@/components/files/use-added-label";
 import { useItemSelection } from "@/components/files/use-item-selection";
+import { useThumbnailUrls } from "@/components/files/use-thumbnail-urls";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { useDragDrop } from "@/hooks/use-drag-drop";
-import { getCachedDownloadUrl } from "@/lib/download-url-cache";
 import { cn } from "@/lib/utils";
 import { formatFileSize } from "@/utils/format-file-size";
 
@@ -34,6 +35,7 @@ interface File {
   downloads?: number;
   scanStatus?: ScanStatus | null;
   scanDetail?: string | null;
+  source?: string | null;
   userId: string;
   folderId?: string;
   createdAt: string;
@@ -84,40 +86,6 @@ interface FilesGridProps {
   isShareMode?: boolean;
 }
 
-const IMAGE_EXTENSIONS = [".jpg", ".jpeg", ".png", ".gif", ".webp"];
-const isImageFile = (fileName: string) => IMAGE_EXTENSIONS.some((ext) => fileName.toLowerCase().endsWith(ext));
-
-/** Loads thumbnail URLs for image files, once per file. */
-function useImageThumbnails(files: File[]) {
-  const [urls, setUrls] = useState<Record<string, string>>({});
-  const requested = useRef<Set<string>>(new Set());
-
-  useEffect(() => {
-    let isMounted = true;
-    const pending = files.filter(
-      (file) => isImageFile(file.name) && !isScanBlocked(file) && !requested.current.has(file.id)
-    );
-
-    pending.forEach((file) => {
-      requested.current.add(file.id);
-      getCachedDownloadUrl(file.objectName)
-        .then((url) => {
-          if (isMounted) setUrls((prev) => ({ ...prev, [file.id]: url }));
-        })
-        .catch((error) => {
-          requested.current.delete(file.id);
-          console.error(`Failed to load preview for ${file.name}:`, error);
-        });
-    });
-
-    return () => {
-      isMounted = false;
-    };
-  }, [files]);
-
-  return urls;
-}
-
 const CARD =
   "group relative flex cursor-pointer flex-col gap-3 rounded-xl border border-line bg-surface p-3 outline-none transition-colors hover:border-line-2 hover:bg-surface-2 focus-visible:ring-[3px] focus-visible:ring-primary/35";
 
@@ -152,7 +120,7 @@ export function FilesGrid({
   const t = useTranslations();
   const added = useAddedLabel();
   const selection = useItemSelection(files, folders, setClearSelectionCallback);
-  const thumbnails = useImageThumbnails(files);
+  const thumbnails = useThumbnailUrls(files);
 
   const dnd = useDragDrop({
     onRefresh,
@@ -341,8 +309,9 @@ export function FilesGrid({
                       )}
                     </div>
                     <div className="min-w-0 px-0.5">
-                      <p className="truncate text-[13.5px] font-semibold" title={file.name}>
-                        {file.name}
+                      <p className="flex min-w-0 items-center text-[13.5px] font-semibold" title={file.name}>
+                        <span className="truncate">{file.name}</span>
+                        {file.source === "capio" && <CapioTag />}
                       </p>
                       <p className="truncate text-[12.5px] text-ink-3">
                         {formatFileSize(Number(file.size))} · {added(file.createdAt)}

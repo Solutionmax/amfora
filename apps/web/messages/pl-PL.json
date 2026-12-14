@@ -785,6 +785,81 @@
     "description": "{count, plural, one {# plik zostanie skompresowany} few {# pliki zostaną skompresowany} many {# plików zostanie skompresowany} other {# pliku zostanie skompresowany}}",
     "download": "Pobierz ZIP"
   },
+  "capio": {
+    "card": {
+      "copied": "Link skopiowany",
+      "copyFailed": "Nie udało się skopiować linku.",
+      "copyLink": "Kopiuj link do {name}",
+      "gif": "GIF",
+      "kept": "Zachowane w Amforze",
+      "linkEnded": "Link wygasł",
+      "linkOpen": "Link otwarty, zostało {left}",
+      "linkOpenNoEnd": "Link otwarty",
+      "recording": "Nagranie"
+    },
+    "files": {
+      "fromCapio": "Z Capio",
+      "keep": "Zachowaj po wygaśnięciu linku",
+      "keepDone": "Ten plik zostanie w Amforze po wygaśnięciu linku.",
+      "keepFailed": "Nie udało się. Spróbuj ponownie.",
+      "keepUndone": "Ten plik znów zniknie razem z linkiem.",
+      "kept": "Zachowane w Amforze",
+      "showInCapio": "Pokaż w Capio",
+      "undo": "cofnij",
+      "undoKeep": "Cofnij: niech plik zniknie razem z linkiem"
+    },
+    "keys": {
+      "appOn": "{app} na {computer}",
+      "bannerOn": "{date} o {time}",
+      "bannerText": "Klucz {name} został po raz pierwszy użyty przez {app}, {when}. To, co udostępniasz z Capio, ma teraz własne miejsce w menu.",
+      "bannerTitle": "Capio jest połączone",
+      "bannerToday": "dziś o {time}",
+      "closeBanner": "Zamknij",
+      "howRemove": "Usuń klucz, a Capio zostanie wylogowane. To, co udostępniło, zostaje w folderze Capio w Moich plikach, dopóki tego nie usuniesz.",
+      "howSays": "Capio przy każdym połączeniu mówi, czym jest: podaje nazwę i wersję, a także komputer, jeśli go wysyła. Amfora zapisuje to przy kluczu. To tylko etykieta: klucz nie może nic więcej niż wcześniej.",
+      "howSetUp": "Nic do ustawiania. Utwórz klucz z pełnym dostępem, wklej go w Capio w Preferencjach, Amfora, i zrób zrzut.",
+      "howTitle": "Skąd Amfora to wie",
+      "latest": "Najnowsze z Capio",
+      "madeOn": "utworzony {date}",
+      "madeToday": "utworzony dziś",
+      "notUsedYet": "jeszcze nieużyty",
+      "openCapio": "Otwórz Capio",
+      "waiting": "Czeka na pierwsze użycie"
+    },
+    "left": {
+      "days": "{days} d {hours} godz.",
+      "hours": "{hours} godz.",
+      "minutes": "{minutes} min"
+    },
+    "menuNew": "nowe",
+    "page": {
+      "days": "{count, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}",
+      "emptyText": "Zrób zrzut w Capio i udostępnij go. Pojawi się tutaj razem z linkiem.",
+      "emptyTitle": "Jeszcze nic z Capio",
+      "filterLabel": "Pokaż zrzuty",
+      "filters": {
+        "all": "Wszystkie",
+        "gif": "GIF-y",
+        "recording": "Nagrania",
+        "screenshot": "Zrzuty ekranu"
+      },
+      "keys": "Klucze",
+      "ledger": {
+        "app": "Aplikacja",
+        "key": "Klucz",
+        "lastCapture": "Ostatni zrzut",
+        "linksStayOpen": "Linki są otwarte przez",
+        "none": "Jeszcze brak"
+      },
+      "loadError": "Nie udało się wczytać zrzutów.",
+      "noResults": "Brak pasujących zrzutów.",
+      "search": "Szukaj zrzutów",
+      "sideEnds": "Link wygasa sam po {days}, a Capio usuwa wtedy zrzut z Amfory, chyba że go zachowasz. Oryginał zostaje na Twoim {platform, select, mac {Macu} other {komputerze}}.",
+      "sideEndsUnknown": "Gdy link wygaśnie, Capio usuwa zrzut z Amfory, chyba że go zachowasz. Oryginał zostaje na Twoim {platform, select, mac {Macu} other {komputerze}}.",
+      "sideFolder": "Zrzuty trafiają do folderu Capio w Moich plikach. Ich linków nie ma w Udostępnieniach: ich miejscem jest ta strona.",
+      "subline": "Zrzuty udostępnione z Capio · {links, plural, one {# link} few {# linki} many {# linków} other {# linku}} · {size}"
+    }
+  },
   "common": {
     "loading": "Ładowanie...",
     "loadingSimple": "Ładowanie...",

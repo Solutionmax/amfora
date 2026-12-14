@@ -57,6 +57,7 @@ const MAKER_ONLY = [
   "POST /shares/:shareId/items",
   "POST /shares/:shareId/notify",
   "POST /shares/:shareId/recipients",
+  "PUT /files/:id/keep",
   "PUT /files/:id/move",
   "PUT /folders/:id/move",
   "PUT /shares",

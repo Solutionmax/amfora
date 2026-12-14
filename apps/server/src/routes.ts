@@ -8,6 +8,7 @@ import { appRoutes } from "./modules/app/routes";
 import { authProvidersRoutes } from "./modules/auth-providers/routes";
 import { authRoutes } from "./modules/auth/routes";
 import { registerSessionGuard } from "./modules/auth/session";
+import { capioRoutes } from "./modules/capio/routes";
 import { mailPreviewRoutes } from "./modules/email/preview-routes";
 import { fileRoutes } from "./modules/file/routes";
 import { folderRoutes } from "./modules/folder/routes";
@@ -51,6 +52,7 @@ export function registerRoutes(app: FastifyInstance) {
   app.register(updateRoutes);
   app.register(apiKeyRoutes);
   app.register(secretRoutes);
+  app.register(capioRoutes);
   app.register(activityRoutes);
   app.register(notificationRoutes);
   app.register(trashRoutes);

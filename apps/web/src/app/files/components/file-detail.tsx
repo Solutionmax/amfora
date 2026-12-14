@@ -1,20 +1,24 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { IconCopy, IconDownload, IconMaximize, IconShare, IconX } from "@tabler/icons-react";
-import { useFormatter, useTranslations } from "next-intl";
+import { useFormatter, useNow, useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import { Ledger } from "@/components/calm/ledger";
 import { ListRow } from "@/components/calm/list-row";
 import { TextButton } from "@/components/calm/section-heading";
 import { SidePanel } from "@/components/calm/side-panel";
+import { CAPIO_BAND, CapioMark } from "@/components/capio/capio-mark";
 import { FileTypeIcon } from "@/components/files/file-type-icon";
 import { useAddedLabel } from "@/components/files/use-added-label";
 import { Button } from "@/components/ui/button";
 import type { Share } from "@/http/endpoints/shares/types";
+import { isSameDay } from "@/lib/capio";
 import { copyText } from "@/lib/clipboard";
 import { getCachedDownloadUrl } from "@/lib/download-url-cache";
+import { cn } from "@/lib/utils";
 import { getFileType } from "@/utils/file-types";
 import { formatFileSize } from "@/utils/format-file-size";
 
@@ -25,6 +29,11 @@ export interface DetailFile {
   size: number;
   objectName: string;
   downloads?: number;
+  /** "capio" for a file that came from Capio. */
+  source?: string | null;
+  /** The name of the key it came with. */
+  sourceLabel?: string | null;
+  keepAfterLink?: boolean;
   createdAt: string;
 }
 
@@ -36,6 +45,55 @@ export interface FileDetailActions {
   onEdit: () => void;
   onMove: () => void;
   onDelete: () => void;
+  /** Keep a file from Capio after its link ends, or undo that. */
+  onKeep: (keep: boolean) => void;
+}
+
+/** "From Capio · MacBook Pro · 21:14", with a step to the Capio page. */
+function FromCapio({ file }: { file: DetailFile }) {
+  const t = useTranslations("capio.files");
+  const format = useFormatter();
+  const now = useNow();
+  const made = new Date(file.createdAt);
+  const time = format.dateTime(made, { hour: "2-digit", minute: "2-digit" });
+  const when = isSameDay(made, now) ? time : `${format.dateTime(made, { day: "numeric", month: "short" })}, ${time}`;
+
+  return (
+    <div className={cn("mb-3 flex items-center gap-[11px] rounded-[10px] px-3 py-2.5", CAPIO_BAND)}>
+      <CapioMark className="size-[26px]" />
+      <div className="min-w-0 flex-1">
+        <b className="block text-[13.5px] font-semibold">{t("fromCapio")}</b>
+        <small className="block truncate text-[12.5px] text-ink-3">
+          {[file.sourceLabel, when].filter(Boolean).join(" · ")}
+        </small>
+      </div>
+      <Link
+        href="/capio"
+        className="shrink-0 rounded-sm text-[13px] font-semibold text-primary outline-none hover:text-[color-mix(in_oklab,var(--primary)_75%,var(--ink))] focus-visible:ring-[3px] focus-visible:ring-primary/35"
+      >
+        {t("showInCapio")}
+      </Link>
+    </div>
+  );
+}
+
+/** "Keep after the link ends", or once chosen "Kept in Amfora · undo". */
+function KeepAction({ file, onKeep }: { file: DetailFile; onKeep: (keep: boolean) => void }) {
+  const t = useTranslations("capio.files");
+  if (!file.keepAfterLink)
+    return (
+      <TextButton onClick={() => onKeep(true)} className="text-ink hover:text-primary">
+        {t("keep")}
+      </TextButton>
+    );
+  return (
+    <span className="text-[13px] font-semibold text-ink-2">
+      {t("kept")} ·{" "}
+      <TextButton onClick={() => onKeep(false)} aria-label={t("undoKeep")}>
+        {t("undo")}
+      </TextButton>
+    </span>
+  );
 }
 
 /** A picture shows itself; anything else shows its type, with full screen for the real preview. */
@@ -146,8 +204,11 @@ function DetailBody({
   const t = useTranslations();
   const added = useAddedLabel();
 
+  const isCapio = file.source === "capio";
+
   return (
     <>
+      {isCapio && <FromCapio file={file} />}
       <Preview file={file} onFullScreen={actions.onFullScreen} />
       <div className="mt-4 grid grid-cols-2 gap-2">
         <Button onClick={actions.onDownload}>
@@ -160,6 +221,7 @@ function DetailBody({
         </Button>
       </div>
       <div className="mt-3.5 flex flex-wrap items-center gap-x-[18px] gap-y-1">
+        {isCapio && <KeepAction file={file} onKeep={actions.onKeep} />}
         <TextButton onClick={actions.onEdit} className="text-ink hover:text-primary">
           {t("files.calm.editShort")}
         </TextButton>

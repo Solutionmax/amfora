@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { clientHeaders } from "@/lib/client-headers";
 import { clientAddressHeaders } from "@/lib/share-password";
 
 const API_BASE_URL = process.env.API_BASE_URL || "http://localhost:3333";
@@ -56,6 +57,7 @@ async function forward(req: NextRequest, { params }: { params: Promise<{ path: s
       method: req.method,
       headers: {
         ...clientAddressHeaders(req.headers),
+        ...clientHeaders(req.headers),
         ...(authorization ? { authorization } : {}),
         ...(apiKey ? { "x-api-key": apiKey } : {}),
         ...(hasBody ? { "content-type": req.headers.get("content-type") || "application/json" } : {}),

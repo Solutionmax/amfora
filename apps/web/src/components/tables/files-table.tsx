@@ -2,10 +2,12 @@
 
 import { useMemo, type ReactNode } from "react";
 import { IconDownload, IconShare } from "@tabler/icons-react";
-import { useTranslations } from "next-intl";
+import { useNow, useTranslations } from "next-intl";
 
 import { DataRow, DataTable, DataTableHead, HeadCell, RowActions } from "@/components/calm/data-table";
 import { SelectionRow } from "@/components/calm/selection-row";
+import { CapioTag } from "@/components/capio/capio-mark";
+import { useLinkLabel } from "@/components/capio/use-link-label";
 import { FileTypeIcon, FolderIcon } from "@/components/files/file-type-icon";
 import { fileMenuEntries, folderMenuEntries, ItemMenu } from "@/components/files/item-menu";
 import { isScanBlocked, ScanLine, type ScanStatus } from "@/components/files/scan-status";
@@ -15,6 +17,7 @@ import { useItemSelection } from "@/components/files/use-item-selection";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useDragDrop } from "@/hooks/use-drag-drop";
+import { linkState } from "@/lib/capio";
 import { cn } from "@/lib/utils";
 import { formatFileSize } from "@/utils/format-file-size";
 
@@ -28,6 +31,8 @@ interface File {
   downloads?: number;
   scanStatus?: ScanStatus | null;
   scanDetail?: string | null;
+  source?: string | null;
+  keepAfterLink?: boolean;
   userId: string;
   folderId?: string;
   createdAt: string;
@@ -54,6 +59,10 @@ interface Folder {
 export interface ItemShare {
   id: string;
   name: string | null;
+  /** "capio" for a link Capio made: the column then tells how long it stays open. */
+  source?: string | null;
+  createdAt?: string;
+  expiration?: string | null;
 }
 
 interface FilesTableProps {
@@ -103,10 +112,28 @@ function sharedLabel(shares: ItemShare[] | undefined, t: ReturnType<typeof useTr
   return t("inShares", { count: shares.length });
 }
 
-/** "Brand kit for agencies" for one share, "In 2 shares" for more. */
-function SharedCell({ shares }: { shares: ItemShare[] | undefined }) {
+/** The newest link Capio made for a file, as the Capio page shows it: "Link open, 6d 23h left". */
+function useCapioLinkLabel(shares: ItemShare[] | undefined, keepAfterLink: boolean | undefined): string | null {
+  const now = useNow({ updateInterval: 60_000 });
+  const linkLabel = useLinkLabel();
+  const link = shares
+    ?.filter((share) => share.source === "capio" && share.createdAt)
+    .sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""))[0];
+  if (!link?.createdAt) return null;
+  const state = linkState(
+    {
+      keepAfterLink: keepAfterLink ?? false,
+      link: { alias: null, createdAt: link.createdAt, expiration: link.expiration ?? null },
+    },
+    now
+  );
+  return linkLabel(state);
+}
+
+/** "Brand kit for agencies" for one share, "In 2 shares" for more; how long a link from Capio stays open. */
+function SharedCell({ shares, keepAfterLink }: { shares: ItemShare[] | undefined; keepAfterLink?: boolean }) {
   const t = useTranslations("files.calm");
-  const label = sharedLabel(shares, t);
+  const label = useCapioLinkLabel(shares, keepAfterLink) ?? sharedLabel(shares, t);
   return (
     <span role="cell" className={"row-cell hidden min-w-0 items-center gap-2 text-[13px] text-ink-2 lg:flex"}>
       {label && (
@@ -122,12 +149,15 @@ function SharedCell({ shares }: { shares: ItemShare[] | undefined }) {
 function NameBlock({
   icon,
   title,
+  tag,
   sub,
   phoneSub,
   extra,
 }: {
   icon: ReactNode;
   title: string;
+  /** After the name, for example "Capio" on a file that came from it. */
+  tag?: ReactNode;
   sub?: ReactNode;
   phoneSub: ReactNode;
   extra?: ReactNode;
@@ -138,8 +168,9 @@ function NameBlock({
         {icon}
       </span>
       <span className="min-w-0">
-        <b className="row-title block truncate text-[14.5px] font-semibold" title={title}>
-          {title}
+        <b className="row-title flex min-w-0 items-center text-[14.5px] font-semibold" title={title}>
+          <span className="truncate">{title}</span>
+          {tag}
         </b>
         {sub && <small className="block truncate text-[12.5px] text-ink-3 max-sm:hidden">{sub}</small>}
         <small className="block truncate text-[12.5px] text-ink-3 sm:hidden">{phoneSub}</small>
@@ -338,6 +369,7 @@ export function FilesTable({
             <NameBlock
               icon={<FileTypeIcon name={file.name} />}
               title={file.name}
+              tag={file.source === "capio" && <CapioTag />}
               sub={file.description}
               phoneSub={phoneLine(size, added(file.createdAt), inShares(file.id))}
               extra={<ScanLine file={file} />}
@@ -351,7 +383,7 @@ export function FilesTable({
             >
               {added(file.createdAt)}
             </span>
-            <SharedCell shares={sharesByItem?.get(file.id)} />
+            <SharedCell shares={sharesByItem?.get(file.id)} keepAfterLink={file.keepAfterLink} />
             <RowActions
               reveal={
                 !isBlocked && (
