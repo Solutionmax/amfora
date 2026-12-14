@@ -936,7 +936,9 @@
         "workbench": "Workbench",
         "workbenchHint": "A calm sand bench beside a clean white panel.",
         "seal": "Seal",
-        "sealHint": "One centred card. Best with your own brand."
+        "sealHint": "One centred card. Best with your own brand.",
+        "paper": "Paper",
+        "paperHint": "Files as sheets on a sand table, a ring for time and access."
       },
       "pack": {
         "title": "Brandpack",
@@ -1665,6 +1667,32 @@
     "label": "Pagination",
     "previous": "Previous",
     "next": "Next"
+  },
+  "paper": {
+    "share": {
+      "downloading": "Downloading…",
+      "downloaded": "Downloaded",
+      "scanned": "Scanned, no threats found",
+      "more": "more in the list below"
+    },
+    "secret": {
+      "headline": "Write it down.",
+      "once": "It opens once.",
+      "times": "It opens {count} times.",
+      "text": "Your text is locked in this browser before it leaves. {app} only keeps the locked version and cannot read it.",
+      "notSent": "Secret · not sent yet",
+      "sealed": "Sealed.",
+      "locked": "Locked in your browser",
+      "aSecret": "A secret",
+      "through": "sent through {app}",
+      "onlyTime": "This is the only time",
+      "opened": "Secret · opened",
+      "shred": "Done, shred it",
+      "shredded": "This secret is gone",
+      "shreddedText": "The link no longer works. Nobody can open it again, not even {app}.",
+      "empty": "Nothing is kept here",
+      "unlocked": "Unlocked in your browser, not on the server"
+    }
   },
   "passkeys": {
     "title": "Passkeys",

@@ -56,6 +56,10 @@ export interface EmbedInfo {
   /** Size in bytes. */
   size: number;
   kind: EmbedKind;
+  /** When the share that keeps the file public was made. */
+  sharedAt?: string | null;
+  /** When the file stops being public; null or absent when it never does. */
+  expiresAt?: string | null;
 }
 
 export interface ListFiles200 {

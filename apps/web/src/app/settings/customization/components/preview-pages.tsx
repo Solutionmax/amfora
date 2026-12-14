@@ -10,6 +10,7 @@ import { PasskeySignIn } from "@/app/login/components/passkey-sign-in";
 import { SignInCard, signInStory } from "@/app/login/components/sign-in-view";
 import { PublicPreviewContext, type PublicPreview } from "@/components/brand/public-preview";
 import { PublicShell, type PublicStory } from "@/components/brand/public-shell";
+import { PaperShare } from "@/components/paper/paper-share";
 import { formatFileSize } from "@/utils/format-file-size";
 
 const MB = 1024 * 1024;
@@ -114,6 +115,27 @@ export function SampleDownloadPage({ preview }: { preview: PublicPreview }) {
     ],
   };
 
+  if (preview.theme === "paper") {
+    return (
+      <PublicPreviewContext.Provider value={preview}>
+        <PaperShare
+          sender={preview.name}
+          title={readyTitle}
+          sharedAt={sharedAt.toISOString()}
+          files={SAMPLE_FILES}
+          folders={[]}
+          fileCount={SAMPLE_FILES.length}
+          totalBytes={totalBytes}
+          footnote={t("public.stage.sharedSecurely")}
+          onDownload={doNothing}
+          onDownloadFolder={doNothing}
+          onBulkDownload={doNothing}
+          onPreview={() => undefined}
+        />
+      </PublicPreviewContext.Provider>
+    );
+  }
+
   return (
     <PublicPreviewContext.Provider value={preview}>
       <PublicShell
@@ -158,7 +180,10 @@ export function SampleSignInPage({ preview }: { preview: PublicPreview }) {
       <PublicShell
         story={signInStory(t, { firstAccess: false, text: preview.description || undefined })}
         card={
-          <SignInCard appName={preview.name}>
+          <SignInCard
+            appName={preview.name}
+            title={preview.theme === "paper" ? signInStory(t, { firstAccess: false }).headline : undefined}
+          >
             <PasswordLoginForm
               isVisible={false}
               onToggleVisibility={() => undefined}

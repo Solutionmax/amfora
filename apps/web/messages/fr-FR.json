@@ -936,7 +936,9 @@
         "workbench": "Établi",
         "workbenchHint": "Un établi sable et calme à côté d'un panneau blanc.",
         "seal": "Sceau",
-        "sealHint": "Une carte centrée. Idéal avec votre propre marque."
+        "sealHint": "Une carte centrée. Idéal avec votre propre marque.",
+        "paper": "Papier",
+        "paperHint": "Les fichiers comme des feuilles sur une table couleur sable, un anneau pour le temps et l'accès."
       },
       "pack": {
         "title": "Brandpack",
@@ -1665,6 +1667,32 @@
     "label": "Pagination",
     "previous": "Précédent",
     "next": "Suivant"
+  },
+  "paper": {
+    "share": {
+      "downloading": "Téléchargement…",
+      "downloaded": "Téléchargé",
+      "scanned": "Analysé, aucune menace",
+      "more": "de plus dans la liste ci-dessous"
+    },
+    "secret": {
+      "headline": "Écrivez-le.",
+      "once": "Il s'ouvre une fois.",
+      "times": "Il s'ouvre {count} fois.",
+      "text": "Votre texte est verrouillé dans ce navigateur avant de partir. {app} ne conserve que la version verrouillée et ne peut pas la lire.",
+      "notSent": "Secret · pas encore envoyé",
+      "sealed": "Scellé.",
+      "locked": "Verrouillé dans votre navigateur",
+      "aSecret": "Un secret",
+      "through": "envoyé via {app}",
+      "onlyTime": "C'est la seule fois",
+      "opened": "Secret · ouvert",
+      "shred": "Terminé, détruisez-le",
+      "shredded": "Ce secret a disparu",
+      "shreddedText": "Le lien ne fonctionne plus. Personne ne peut le rouvrir, pas même {app}.",
+      "empty": "Rien n'est conservé ici",
+      "unlocked": "Déverrouillé dans votre navigateur, pas sur le serveur"
+    }
   },
   "passkeys": {
     "title": "Clés d'accès",

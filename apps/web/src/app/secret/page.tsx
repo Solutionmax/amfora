@@ -9,6 +9,7 @@ import { toast } from "sonner";
 
 import { secretLink, secretOptions } from "@/app/secrets/lib/secret-options";
 import { FormError, PublicFormSkeleton } from "@/components/auth/public-card";
+import { PaperSecretCreate } from "@/components/paper/paper-secret";
 import {
   emptyDraft,
   isDraftReady,
@@ -18,6 +19,7 @@ import {
 } from "@/components/secrets/secret-fields";
 import { SecretShell } from "@/components/secrets/secret-shell";
 import { Button } from "@/components/ui/button";
+import { useAppInfo } from "@/contexts/app-info-context";
 import { createAnonymousSecret, getSecretLimits, type SecretLimits } from "@/http/endpoints/secrets";
 import { copyText } from "@/lib/clipboard";
 
@@ -65,6 +67,7 @@ function CreateForm({ limits, onCreated }: { limits: SecretLimits; onCreated: (l
 export default function SecretCreatePage() {
   const t = useTranslations("secrets");
   const router = useRouter();
+  const { appPublicTheme } = useAppInfo();
   const [limits, setLimits] = useState<SecretLimits | null>(null);
   const [link, setLink] = useState<string | null>(null);
 
@@ -91,6 +94,9 @@ export default function SecretCreatePage() {
       toast.error(t("copyFailed"));
     }
   };
+
+  // The paper theme writes the secret on a sheet; that page keeps its own link.
+  if (appPublicTheme === "paper" && limits) return <PaperSecretCreate limits={limits} />;
 
   if (link) {
     return (

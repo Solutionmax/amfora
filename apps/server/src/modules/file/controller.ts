@@ -37,7 +37,7 @@ import {
   UpdateFileInput,
   UpdateFileSchema,
 } from "./dto";
-import { isPubliclyEmbeddable } from "./embed-access";
+import { embedLifetime, isPubliclyEmbeddable } from "./embed-access";
 import { embedKindOf } from "./embed-kind";
 import { MEDIA_PREVIEW_REFUSED, refusesMediaPreview } from "./media-preview";
 import { isOwnedMultipartObject } from "./multipart-access";
@@ -765,6 +765,7 @@ export class FileController {
         shares: {
           select: {
             groupId: true,
+            createdAt: true,
             expiration: true,
             views: true,
             security: { select: { password: true, maxViews: true } },
@@ -825,7 +826,14 @@ export class FileController {
       const { fileRecord, kind } = embeddable;
 
       reply.header("Cache-Control", "no-store");
-      return reply.send({ name: fileRecord.name, size: Number(fileRecord.size), kind });
+      const lifetime = embedLifetime(fileRecord.shares);
+      return reply.send({
+        name: fileRecord.name,
+        size: Number(fileRecord.size),
+        kind,
+        sharedAt: lifetime?.sharedAt?.toISOString() ?? null,
+        expiresAt: lifetime?.expiresAt?.toISOString() ?? null,
+      });
     } catch (error) {
       console.error("Error in embedInfo:", error);
       return reply.status(500).send({ error: "Internal server error." });

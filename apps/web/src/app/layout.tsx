@@ -19,6 +19,7 @@ import {
 } from "./fonts";
 
 import "./globals.css";
+import "./paper.css";
 
 import { RedirectHandler } from "@/components/auth/redirect-handler";
 import { BrandStyle } from "@/components/brand/brand-style";

@@ -936,7 +936,9 @@
         "workbench": "Werkbank",
         "workbenchHint": "Een rustige zandkleurige werkbank naast een wit paneel.",
         "seal": "Zegel",
-        "sealHint": "Eén kaart in het midden. Past het best bij je eigen merk."
+        "sealHint": "Eén kaart in het midden. Past het best bij je eigen merk.",
+        "paper": "Papier",
+        "paperHint": "Bestanden als vellen op een zandkleurige tafel, een ring voor tijd en toegang."
       },
       "pack": {
         "title": "Brandpack",
@@ -1665,6 +1667,32 @@
     "label": "Paginanavigatie",
     "previous": "Vorige",
     "next": "Volgende"
+  },
+  "paper": {
+    "share": {
+      "downloading": "Bezig met downloaden…",
+      "downloaded": "Gedownload",
+      "scanned": "Gescand, niets gevonden",
+      "more": "meer in de lijst hieronder"
+    },
+    "secret": {
+      "headline": "Schrijf het op.",
+      "once": "Het opent één keer.",
+      "times": "Het opent {count} keer.",
+      "text": "Je tekst wordt in deze browser vergrendeld voordat hij vertrekt. {app} bewaart alleen de vergrendelde versie en kan die niet lezen.",
+      "notSent": "Geheim · nog niet verstuurd",
+      "sealed": "Verzegeld.",
+      "locked": "Vergrendeld in je browser",
+      "aSecret": "Een geheim",
+      "through": "verstuurd via {app}",
+      "onlyTime": "Dit is de enige keer",
+      "opened": "Geheim · geopend",
+      "shred": "Klaar, versnipper het",
+      "shredded": "Dit geheim is weg",
+      "shreddedText": "De link werkt niet meer. Niemand kan hem nog openen, ook {app} niet.",
+      "empty": "Hier wordt niets bewaard",
+      "unlocked": "Ontgrendeld in je browser, niet op de server"
+    }
   },
   "passkeys": {
     "title": "Passkeys",

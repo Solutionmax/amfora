@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { isPubliclyEmbeddable } from "./embed-access";
+import { embedLifetime, isPubliclyEmbeddable } from "./embed-access";
 
 const now = new Date("2026-09-16T12:00:00Z");
 const open = { expiration: null, views: 0, security: { password: null, maxViews: null } };
@@ -45,4 +45,17 @@ test("one open share is enough even when another is locked", () => {
 
 test("a share with no security row at all counts as open", () => {
   assert.equal(isPubliclyEmbeddable([{ expiration: null, views: 0, security: null }], now), true);
+});
+
+test("the lifetime of an embed is that of the open share that lasts longest", () => {
+  const made = new Date("2026-09-10T12:00:00Z");
+  const soon = { ...open, createdAt: made, expiration: new Date("2026-09-17T12:00:00Z") };
+  const later = { ...open, createdAt: made, expiration: new Date("2026-09-20T12:00:00Z") };
+  const expired = { ...open, createdAt: made, expiration: new Date("2026-09-15T12:00:00Z") };
+
+  assert.equal(embedLifetime([], now), null);
+  assert.equal(embedLifetime([expired], now), null);
+  assert.deepEqual(embedLifetime([soon, later, expired], now), { sharedAt: made, expiresAt: later.expiration });
+  // One share without an end date keeps the file up for good.
+  assert.deepEqual(embedLifetime([soon, { ...open, createdAt: made }], now), { sharedAt: made, expiresAt: null });
 });

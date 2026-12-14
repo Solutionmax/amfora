@@ -936,7 +936,9 @@
         "workbench": "Bancada",
         "workbenchHint": "Uma bancada cor de areia e tranquila ao lado de um painel branco.",
         "seal": "Selo",
-        "sealHint": "Um cartão centralizado. Ideal com sua própria marca."
+        "sealHint": "Um cartão centralizado. Ideal com sua própria marca.",
+        "paper": "Papel",
+        "paperHint": "Arquivos como folhas sobre uma mesa cor de areia, um anel para o tempo e o acesso."
       },
       "pack": {
         "title": "Pacote de marca",
@@ -1665,6 +1667,32 @@
     "label": "Paginação",
     "previous": "Anterior",
     "next": "Próxima"
+  },
+  "paper": {
+    "share": {
+      "downloading": "Baixando…",
+      "downloaded": "Baixado",
+      "scanned": "Verificado, nenhuma ameaça",
+      "more": "a mais na lista abaixo"
+    },
+    "secret": {
+      "headline": "Escreva.",
+      "once": "Abre uma vez.",
+      "times": "Abre {count} vezes.",
+      "text": "Seu texto é trancado neste navegador antes de sair. {app} guarda apenas a versão trancada e não consegue lê-la.",
+      "notSent": "Segredo · ainda não enviado",
+      "sealed": "Selado.",
+      "locked": "Trancado no seu navegador",
+      "aSecret": "Um segredo",
+      "through": "enviado por {app}",
+      "onlyTime": "Esta é a única vez",
+      "opened": "Segredo · aberto",
+      "shred": "Pronto, destrua",
+      "shredded": "Este segredo não existe mais",
+      "shreddedText": "O link não funciona mais. Ninguém pode abri-lo de novo, nem mesmo {app}.",
+      "empty": "Nada fica guardado aqui",
+      "unlocked": "Destrancado no seu navegador, não no servidor"
+    }
   },
   "passkeys": {
     "title": "Suas passkeys",

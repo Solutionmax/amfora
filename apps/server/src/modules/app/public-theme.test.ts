@@ -6,6 +6,7 @@ import { assertPublicTheme, normalizePublicTheme } from "./public-theme";
 test("known themes pass through", () => {
   assert.equal(normalizePublicTheme("workbench"), "workbench");
   assert.equal(normalizePublicTheme("seal"), "seal");
+  assert.equal(normalizePublicTheme("paper"), "paper");
 });
 
 test("missing or unknown values fall back to stage", () => {

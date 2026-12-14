@@ -3,10 +3,21 @@ import { test } from "node:test";
 
 import { formatDuration, parseEmbedInfo } from "./embed-info";
 
-test("a complete answer is taken over, and only its three fields", () => {
+test("a complete answer is taken over, and only the fields the page shows", () => {
   const info = parseEmbedInfo({ name: "harbour.png", size: 912345, kind: "image", objectName: "owner/harbour.png" });
 
-  assert.deepEqual(info, { name: "harbour.png", size: 912345, kind: "image" });
+  assert.deepEqual(info, { name: "harbour.png", size: 912345, kind: "image", sharedAt: null, expiresAt: null });
+
+  const until = "2026-12-18T10:00:00.000Z";
+  const dated = parseEmbedInfo({
+    name: "harbour.png",
+    size: 1,
+    kind: "image",
+    sharedAt: "yesterday",
+    expiresAt: until,
+  });
+  assert.equal(dated?.expiresAt, until);
+  assert.equal(dated?.sharedAt, null);
 });
 
 test("an answer that is not about an embeddable file is refused", () => {

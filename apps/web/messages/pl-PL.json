@@ -936,7 +936,9 @@
         "workbench": "Warsztat",
         "workbenchHint": "Spokojny piaskowy warsztat obok białego panelu.",
         "seal": "Pieczęć",
-        "sealHint": "Jedna wyśrodkowana karta. Najlepsza z własną marką."
+        "sealHint": "Jedna wyśrodkowana karta. Najlepsza z własną marką.",
+        "paper": "Papier",
+        "paperHint": "Pliki jako kartki na piaskowym stole, pierścień pokazuje czas i dostęp."
       },
       "pack": {
         "title": "Pakiet marki",
@@ -1665,6 +1667,32 @@
     "label": "Paginacja",
     "previous": "Poprzednia",
     "next": "Następna"
+  },
+  "paper": {
+    "share": {
+      "downloading": "Pobieranie…",
+      "downloaded": "Pobrano",
+      "scanned": "Przeskanowano, brak zagrożeń",
+      "more": "więcej na liście poniżej"
+    },
+    "secret": {
+      "headline": "Zapisz to.",
+      "once": "Otwiera się raz.",
+      "times": "Otwiera się {count} razy.",
+      "text": "Twój tekst jest zamykany w tej przeglądarce, zanim ją opuści. {app} przechowuje tylko zamkniętą wersję i nie może jej odczytać.",
+      "notSent": "Sekret · jeszcze nie wysłany",
+      "sealed": "Zapieczętowano.",
+      "locked": "Zamknięte w Twojej przeglądarce",
+      "aSecret": "Sekret",
+      "through": "wysłany przez {app}",
+      "onlyTime": "To jedyny raz",
+      "opened": "Sekret · otwarty",
+      "shred": "Gotowe, zniszcz go",
+      "shredded": "Tego sekretu już nie ma",
+      "shreddedText": "Link już nie działa. Nikt nie otworzy go ponownie, nawet {app}.",
+      "empty": "Tutaj nic nie jest przechowywane",
+      "unlocked": "Odblokowane w Twojej przeglądarce, nie na serwerze"
+    }
   },
   "passkeys": {
     "title": "Klucze dostępu",

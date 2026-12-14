@@ -38,6 +38,14 @@ function Thumb({ theme }: { theme: PublicTheme }) {
       </span>
     );
   }
+  if (theme === "paper") {
+    return (
+      <span aria-hidden="true" className={cn(frame, "relative bg-[#faf7f2]")}>
+        <i className="absolute left-[14px] top-[9px] h-[26px] w-5 -rotate-6 rounded-[1px] bg-white shadow-[0_0_0_1px_var(--line)]" />
+        <i className="absolute left-[30px] top-[8px] h-[26px] w-5 rotate-3 rounded-[1px] bg-white shadow-[0_0_0_1px_var(--line),0_4px_6px_-3px_rgba(14,32,54,.4)]" />
+      </span>
+    );
+  }
   return (
     <span aria-hidden="true" className={cn(frame, "grid place-items-center bg-[#f6f4ef]")}>
       <i className="h-[22px] w-[26px] rounded-[2px] bg-white shadow-[0_0_0_1px_var(--line)]" />

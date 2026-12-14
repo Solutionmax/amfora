@@ -936,7 +936,9 @@
         "workbench": "Banco da lavoro",
         "workbenchHint": "Un banco color sabbia e tranquillo accanto a un pannello bianco.",
         "seal": "Sigillo",
-        "sealHint": "Una scheda centrata. Ideale con il tuo marchio."
+        "sealHint": "Una scheda centrata. Ideale con il tuo marchio.",
+        "paper": "Carta",
+        "paperHint": "I file come fogli su un tavolo color sabbia, un anello per il tempo e l'accesso."
       },
       "pack": {
         "title": "Pacchetto brand",
@@ -1665,6 +1667,32 @@
     "label": "Impaginazione",
     "previous": "Precedente",
     "next": "Successivo"
+  },
+  "paper": {
+    "share": {
+      "downloading": "Download in corso…",
+      "downloaded": "Scaricato",
+      "scanned": "Analizzato, nessuna minaccia",
+      "more": "altri nell'elenco qui sotto"
+    },
+    "secret": {
+      "headline": "Scrivilo.",
+      "once": "Si apre una volta.",
+      "times": "Si apre {count} volte.",
+      "text": "Il tuo testo viene chiuso in questo browser prima di partire. {app} conserva solo la versione chiusa e non può leggerla.",
+      "notSent": "Segreto · non ancora inviato",
+      "sealed": "Sigillato.",
+      "locked": "Chiuso nel tuo browser",
+      "aSecret": "Un segreto",
+      "through": "inviato tramite {app}",
+      "onlyTime": "Questa è l'unica volta",
+      "opened": "Segreto · aperto",
+      "shred": "Fatto, distruggilo",
+      "shredded": "Questo segreto non c'è più",
+      "shreddedText": "Il link non funziona più. Nessuno può riaprirlo, nemmeno {app}.",
+      "empty": "Qui non viene conservato nulla",
+      "unlocked": "Aperto nel tuo browser, non sul server"
+    }
   },
   "passkeys": {
     "title": "Passkey",

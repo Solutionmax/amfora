@@ -6,19 +6,24 @@ import { useTranslations } from "next-intl";
 import { BrandCredit } from "@/components/brand/brand-credit";
 import { Brand, Tools } from "@/components/brand/public-shell";
 import { LoadingScreen } from "@/components/layout/loading-screen";
+import { PaperTable } from "@/components/paper/paper-shell";
 import { useAppInfo } from "@/contexts/app-info-context";
 import { cn } from "@/lib/utils";
 
 /**
  * The page around an embedded file: the whole screen is the bench, the brand and the tools
- * on top, the credit below. One layout for every installation, whatever public theme it uses.
+ * on top, the credit below. The paper theme lays the same things on its own table.
  */
 export function EmbedBench({ children, className }: { children: ReactNode; className?: string }) {
   const t = useTranslations();
-  const { infoLoaded } = useAppInfo();
+  const { infoLoaded, appPublicTheme } = useAppInfo();
 
   // Wait for the name and the colours, so the page never shows the default brand first.
   if (!infoLoaded) return <LoadingScreen />;
+  // The paper theme has its own table; what lies on it is the same.
+  if (appPublicTheme === "paper") {
+    return <PaperTable footnote={t("public.stage.sharedSecurely")}>{children}</PaperTable>;
+  }
 
   return (
     <div

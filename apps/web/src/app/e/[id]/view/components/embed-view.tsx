@@ -5,6 +5,7 @@ import { IconCheck, IconDownload, IconLink, IconLock } from "@tabler/icons-react
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
+import { PaperEmbed } from "@/components/paper/paper-embed";
 import { Button } from "@/components/ui/button";
 import { useAppInfo } from "@/contexts/app-info-context";
 import type { EmbedInfo } from "@/http/endpoints/files/types";
@@ -21,7 +22,7 @@ const COPIED_MS = 1600;
  * An embedded file opened as a page: the file as large as the screen allows, one bar with its
  * name and the two things to do with it, and a line saying who can see it.
  */
-export function EmbedView({ id, info }: { id: string; info: EmbedInfo }) {
+function BenchEmbedView({ id, info }: { id: string; info: EmbedInfo }) {
   const t = useTranslations();
   const { appName } = useAppInfo();
   const [facts, setFacts] = useState<MediaFacts>({});
@@ -121,4 +122,10 @@ export function EmbedView({ id, info }: { id: string; info: EmbedInfo }) {
       </main>
     </EmbedBench>
   );
+}
+
+/** The page around an embedded file, in the look of the installation's public pages. */
+export function EmbedView({ id, info }: { id: string; info: EmbedInfo }) {
+  const { appPublicTheme } = useAppInfo();
+  return appPublicTheme === "paper" ? <PaperEmbed id={id} info={info} /> : <BenchEmbedView id={id} info={info} />;
 }

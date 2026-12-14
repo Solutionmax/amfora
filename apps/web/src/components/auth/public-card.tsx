@@ -1,7 +1,15 @@
-import type { ReactNode } from "react";
+"use client";
+
+import { createContext, useContext, type ReactNode } from "react";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+
+/**
+ * True where the card is not a card but the words beside the ring of the paper theme: the
+ * title becomes the headline of the page and the box around it goes.
+ */
+export const BareCardContext = createContext(false);
 
 /** The working card on a public page: a short title, one muted line, then the form. */
 export function PublicCard({
@@ -15,6 +23,20 @@ export function PublicCard({
   children: ReactNode;
   className?: string;
 }) {
+  const isBare = useContext(BareCardContext);
+
+  if (isBare) {
+    return (
+      <div className={cn("flex flex-col gap-6", className)}>
+        <div>
+          <h1 className="text-[40px] md:text-[52px]">{title}</h1>
+          {description && <p className="mt-2.5 text-base text-ink-3">{description}</p>}
+        </div>
+        {children}
+      </div>
+    );
+  }
+
   return (
     <div className={cn("flex flex-col gap-6 px-6 py-7 md:px-7", className)}>
       <div>

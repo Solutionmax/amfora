@@ -23,11 +23,20 @@ export function signInStory(t: Translate, { firstAccess, text }: { firstAccess: 
 }
 
 /** The card of the sign in page: title, one line, then whatever signs you in. */
-export function SignInCard({ appName, children }: { appName: string; children: ReactNode }) {
+export function SignInCard({
+  appName,
+  title,
+  children,
+}: {
+  appName: string;
+  /** The paper theme has no card: its title is the headline of the page. */
+  title?: string;
+  children: ReactNode;
+}) {
   const t = useTranslations();
 
   return (
-    <PublicCard title={t("login.signIn")} description={t("public.login.sub", { app: appName })}>
+    <PublicCard title={title ?? t("login.signIn")} description={t("public.login.sub", { app: appName })}>
       {children}
     </PublicCard>
   );

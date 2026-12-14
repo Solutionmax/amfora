@@ -936,7 +936,9 @@
         "workbench": "Banco de trabajo",
         "workbenchHint": "Un banco color arena y tranquilo junto a un panel blanco.",
         "seal": "Sello",
-        "sealHint": "Una tarjeta centrada. Ideal con tu propia marca."
+        "sealHint": "Una tarjeta centrada. Ideal con tu propia marca.",
+        "paper": "Papel",
+        "paperHint": "Archivos como hojas sobre una mesa color arena, un anillo para el tiempo y el acceso."
       },
       "pack": {
         "title": "Brandpack",
@@ -1665,6 +1667,32 @@
     "label": "Paginación",
     "previous": "Anterior",
     "next": "Siguiente"
+  },
+  "paper": {
+    "share": {
+      "downloading": "Descargando…",
+      "downloaded": "Descargado",
+      "scanned": "Analizado, sin amenazas",
+      "more": "más en la lista de abajo"
+    },
+    "secret": {
+      "headline": "Escríbelo.",
+      "once": "Se abre una vez.",
+      "times": "Se abre {count} veces.",
+      "text": "Tu texto se cierra en este navegador antes de salir. {app} solo guarda la versión cerrada y no puede leerla.",
+      "notSent": "Secreto · aún no enviado",
+      "sealed": "Sellado.",
+      "locked": "Cerrado en tu navegador",
+      "aSecret": "Un secreto",
+      "through": "enviado a través de {app}",
+      "onlyTime": "Esta es la única vez",
+      "opened": "Secreto · abierto",
+      "shred": "Listo, destrúyelo",
+      "shredded": "Este secreto ya no existe",
+      "shreddedText": "El enlace ya no funciona. Nadie puede abrirlo de nuevo, ni siquiera {app}.",
+      "empty": "Aquí no se guarda nada",
+      "unlocked": "Abierto en tu navegador, no en el servidor"
+    }
   },
   "passkeys": {
     "title": "Claves de acceso",

@@ -8,10 +8,12 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import { FormError, PublicFormSkeleton } from "@/components/auth/public-card";
+import { PaperSecretOpen } from "@/components/paper/paper-secret";
 import { SecretShell } from "@/components/secrets/secret-shell";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/form-section";
 import { PasswordInput } from "@/components/ui/password-input";
+import { useAppInfo } from "@/contexts/app-info-context";
 import { getSecretStatus, openSecret } from "@/http/endpoints/secrets";
 import { copyText } from "@/lib/clipboard";
 import { secretOpener } from "@/lib/secret-crypto";
@@ -33,6 +35,7 @@ export default function SecretRevealPage() {
   const t = useTranslations("secrets.public");
   const format = useTranslations("secrets");
   const id = useParams()?.id as string;
+  const { appPublicTheme } = useAppInfo();
   const [view, setView] = useState<View>({ step: "loading" });
   const [passphrase, setPassphrase] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -87,6 +90,19 @@ export default function SecretRevealPage() {
       toast.error(format("copyFailed"));
     }
   };
+
+  if (appPublicTheme === "paper") {
+    return (
+      <PaperSecretOpen
+        view={view}
+        error={error}
+        isBusy={isBusy}
+        passphrase={passphrase}
+        onPassphrase={setPassphrase}
+        onReveal={reveal}
+      />
+    );
+  }
 
   if (view.step === "loading") {
     return (

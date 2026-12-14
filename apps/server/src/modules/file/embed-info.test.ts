@@ -81,21 +81,24 @@ after(async () => {
   database.cleanup();
 });
 
-test("a file anybody may embed gives its name, its size in bytes and its kind, and nothing else", async () => {
+test("a file anybody may embed gives its name, size, kind and how long it stays public, and nothing else", async () => {
   const response = await get(`/embed/${ids.picture}/info`);
 
   assert.equal(response.statusCode, 200);
-  assert.deepEqual(response.json(), { name: "harbour at dusk.png", size: 912345, kind: "image" });
+  const { sharedAt, ...rest } = response.json();
+  // The share in this test has no end date, so the file stays public for good.
+  assert.deepEqual(rest, { name: "harbour at dusk.png", size: 912345, kind: "image", expiresAt: null });
+  assert.ok(Number.isFinite(Date.parse(sharedAt)));
   assert.equal(response.headers["cache-control"], "no-store");
 });
 
 test("video and sound are named as such", async () => {
-  assert.deepEqual((await get(`/embed/${ids.film}/info`)).json(), {
-    name: "launch.MP4",
-    size: 18000000,
-    kind: "video",
-  });
-  assert.deepEqual((await get(`/embed/${ids.song}/info`)).json(), { name: "interview.ogg", size: 2048, kind: "audio" });
+  const facts = async (id: string) => {
+    const { name, size, kind } = (await get(`/embed/${id}/info`)).json();
+    return { name, size, kind };
+  };
+  assert.deepEqual(await facts(ids.film), { name: "launch.MP4", size: 18000000, kind: "video" });
+  assert.deepEqual(await facts(ids.song), { name: "interview.ogg", size: 2048, kind: "audio" });
 });
 
 test("a file that does not exist, or sits in the trash, is not found", async () => {

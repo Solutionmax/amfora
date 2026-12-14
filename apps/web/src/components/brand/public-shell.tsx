@@ -1,16 +1,15 @@
 "use client";
 
 import type { ReactNode } from "react";
-import Link from "next/link";
 import type { Icon } from "@tabler/icons-react";
 
+import { Brand, Tools } from "@/components/brand/brand-bar";
 import { BrandCredit } from "@/components/brand/brand-credit";
 import { BrandMark } from "@/components/brand/brand-mark";
 import { PAGE_MIN_HEIGHT, usePublicPreview } from "@/components/brand/public-preview";
 import { initials, StageShell, StageStory, type StageFact } from "@/components/brand/stage-shell";
-import { LanguageSwitcher } from "@/components/general/language-switcher";
-import { ModeToggle } from "@/components/general/mode-toggle";
 import { LoadingScreen } from "@/components/layout/loading-screen";
+import { PaperShell } from "@/components/paper/paper-shell";
 import { useAppInfo } from "@/contexts/app-info-context";
 import { cn } from "@/lib/utils";
 
@@ -32,9 +31,13 @@ export interface PublicStory {
   facts?: StageFact[];
   trust?: TrustItem[];
   action?: ReactNode;
+  /** Signing in right now, or just signed in: the paper theme closes its ring. */
+  sealed?: boolean;
 }
 
-interface ShellProps {
+export { Brand, Tools };
+
+export interface ShellProps {
   story: PublicStory;
   card?: ReactNode;
   footnote?: string;
@@ -43,30 +46,6 @@ interface ShellProps {
 
 // Delphic maxims, decoration only: sign in, download, receive.
 const MAXIMS = ["ΓΝΩΘΙ ΣΑΥΤΟΝ", "ΜΗΔΕΝ ΑΓΑΝ", "ΚΑΙΡΟΝ ΓΝΩΘΙ"];
-
-/** Language and light or dark, in one pill. */
-export function Tools({ className }: { className?: string }) {
-  return (
-    <div
-      className={cn("flex shrink-0 items-center gap-0.5 rounded-full border border-line bg-surface px-1", className)}
-    >
-      <LanguageSwitcher />
-      <ModeToggle />
-    </div>
-  );
-}
-
-/** The installation's mark and name, as a link to the start page. */
-export function Brand({ className }: { className?: string }) {
-  const { appName } = useAppInfo();
-  const name = usePublicPreview()?.name ?? appName;
-  return (
-    <Link href="/" className={cn("flex min-w-0 items-center gap-2.5 text-ink no-underline", className)}>
-      <BrandMark className="size-8 shrink-0 text-primary" />
-      <span className="truncate font-display text-base font-semibold tracking-[-0.01em]">{name}</span>
-    </Link>
-  );
-}
 
 function Avatar({ name, className }: { name: string; className?: string }) {
   return (
@@ -299,6 +278,7 @@ export function PublicShell(props: ShellProps) {
 
   // Wait for the first app info so a visitor never sees one theme flip into another.
   if (!infoLoaded) return <LoadingScreen />;
+  if (theme === "paper") return <PaperShell {...props} />;
   if (theme === "workbench") return <BenchShell {...props} />;
   if (theme === "seal") return <SealShell {...props} />;
 

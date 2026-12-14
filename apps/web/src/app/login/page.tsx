@@ -4,7 +4,8 @@ import { useEffect } from "react";
 import { useTranslations } from "next-intl";
 
 import { PublicCard } from "@/components/auth/public-card";
-import { PublicShell } from "@/components/brand/public-shell";
+import { usePublicPreview } from "@/components/brand/public-preview";
+import { PublicShell, type PublicStory } from "@/components/brand/public-shell";
 import { LoadingScreen } from "@/components/layout/loading-screen";
 import { ShareSecretLink } from "@/components/secrets/share-secret-link";
 import { useAppInfo } from "@/contexts/app-info-context";
@@ -18,7 +19,8 @@ import { useLogin } from "./hooks/use-login";
 export default function LoginPage() {
   const t = useTranslations();
   const login = useLogin();
-  const { firstAccess, appDescription, appName, loadAppInfo } = useAppInfo();
+  const { firstAccess, appDescription, appName, appPublicTheme, loadAppInfo } = useAppInfo();
+  const isPaper = (usePublicPreview()?.theme ?? appPublicTheme) === "paper";
 
   // The first-user state can change between visits. The answer the app asked for a moment ago
   // on its way here counts; creating the first user asks again itself.
@@ -26,11 +28,15 @@ export default function LoginPage() {
     void loadAppInfo();
   }, [loadAppInfo]);
 
-  if (login.isAuthenticated === null || login.isAuthenticated === true) {
+  // Signed in: the paper theme stays on its page and closes the ring while the app opens.
+  if (login.isAuthenticated === null || (login.isAuthenticated === true && !isPaper)) {
     return <LoadingScreen />;
   }
 
-  const story = signInStory(t, { firstAccess: !!firstAccess, text: appDescription || undefined });
+  const story: PublicStory = {
+    ...signInStory(t, { firstAccess: !!firstAccess, text: appDescription || undefined }),
+    sealed: login.isSubmitting || login.isAuthenticated === true,
+  };
 
   const card = firstAccess ? (
     <PublicCard title={t("register.buttons.createAdmin")} description={t("public.login.firstSub")}>
@@ -45,7 +51,7 @@ export default function LoginPage() {
       isSubmitting={login.isSubmitting}
     />
   ) : (
-    <SignInCard appName={appName}>
+    <SignInCard appName={appName} title={isPaper ? story.headline : undefined}>
       <LoginForm
         error={login.error}
         isVisible={login.isVisible}

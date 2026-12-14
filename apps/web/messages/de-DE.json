@@ -936,7 +936,9 @@
         "workbench": "Werkbank",
         "workbenchHint": "Eine ruhige sandfarbene Werkbank neben einem weißen Panel.",
         "seal": "Siegel",
-        "sealHint": "Eine zentrierte Karte. Passt am besten zur eigenen Marke."
+        "sealHint": "Eine zentrierte Karte. Passt am besten zur eigenen Marke.",
+        "paper": "Papier",
+        "paperHint": "Dateien als Blätter auf einem sandfarbenen Tisch, ein Ring für Zeit und Zugang."
       },
       "pack": {
         "title": "Brandpack",
@@ -1665,6 +1667,32 @@
     "label": "Seitennavigation",
     "previous": "Vorherige",
     "next": "Nächste"
+  },
+  "paper": {
+    "share": {
+      "downloading": "Wird heruntergeladen…",
+      "downloaded": "Heruntergeladen",
+      "scanned": "Geprüft, nichts gefunden",
+      "more": "weitere in der Liste unten"
+    },
+    "secret": {
+      "headline": "Schreib es auf.",
+      "once": "Es öffnet sich einmal.",
+      "times": "Es öffnet sich {count}-mal.",
+      "text": "Dein Text wird in diesem Browser verschlossen, bevor er ihn verlässt. {app} bewahrt nur die verschlossene Fassung auf und kann sie nicht lesen.",
+      "notSent": "Geheimnis · noch nicht gesendet",
+      "sealed": "Versiegelt.",
+      "locked": "In deinem Browser verschlossen",
+      "aSecret": "Ein Geheimnis",
+      "through": "gesendet über {app}",
+      "onlyTime": "Das ist das einzige Mal",
+      "opened": "Geheimnis · geöffnet",
+      "shred": "Fertig, schreddern",
+      "shredded": "Dieses Geheimnis ist weg",
+      "shreddedText": "Der Link funktioniert nicht mehr. Niemand kann ihn wieder öffnen, auch {app} nicht.",
+      "empty": "Hier wird nichts aufbewahrt",
+      "unlocked": "In deinem Browser entsperrt, nicht auf dem Server"
+    }
   },
   "passkeys": {
     "title": "Passkeys",
