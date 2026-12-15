@@ -89,7 +89,7 @@ export const updateSharePassword = <TData = UpdateSharePasswordResult>(
   updateSharePasswordBody: UpdateSharePasswordBody,
   options?: AxiosRequestConfig
 ): Promise<TData> => {
-  return apiInstance.patch(`api/shares/password/update/${shareId}`, updateSharePasswordBody, options);
+  return apiInstance.patch(`/api/shares/password/update/${shareId}`, updateSharePasswordBody, options);
 };
 
 /**

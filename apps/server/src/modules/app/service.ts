@@ -10,6 +10,15 @@ import { BRANDPACK_PUBLIC_KEY } from "./brandpack-key";
 import { assertMailFooterSettings } from "./mail-footer";
 import { assertPublicTheme, normalizePublicTheme } from "./public-theme";
 
+/** The origin of APP_URL, or "" when it is unset or not a URL. Read at call time, not from the parsed env. */
+function installedAddress(): string {
+  try {
+    return process.env.APP_URL ? new URL(process.env.APP_URL).origin : "";
+  } catch {
+    return "";
+  }
+}
+
 export class AppService {
   private configService = new ConfigService();
 
@@ -92,7 +101,7 @@ export class AppService {
   }
 
   async getAllConfigs() {
-    return withServerRequirement(
+    const configs = withServerRequirement(
       await prisma.appConfig.findMany({
         where: {
           key: {
@@ -103,6 +112,12 @@ export class AppService {
           group: "asc",
         },
       })
+    );
+    // The stored serverUrl is a placeholder from the seed that nothing reads; the address in use is APP_URL.
+    // Empty when it is not set: the settings page then shows the address it is opened on.
+    const address = installedAddress();
+    return configs.map((config) =>
+      config.key === "serverUrl" ? { ...config, value: address, lockedByServer: !!address } : config
     );
   }
 

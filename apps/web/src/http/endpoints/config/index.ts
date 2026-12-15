@@ -45,5 +45,5 @@ export const bulkUpdateConfigs = <TData = BulkUpdateConfigsResult>(
   bulkUpdateConfigsBody: BulkUpdateConfigsBody,
   options?: AxiosRequestConfig
 ): Promise<TData> => {
-  return apiInstance.patch(`api/config/update/bulk`, bulkUpdateConfigsBody, options);
+  return apiInstance.patch(`/api/config/update/bulk`, bulkUpdateConfigsBody, options);
 };
