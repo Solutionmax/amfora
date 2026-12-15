@@ -2169,10 +2169,9 @@
   },
   "releaseNotes": {
     "items": {
-      "look": "Un nuovo layout tranquillo su ogni pagina: una dashboard di oggi, I miei file con un pannello laterale, tutte le condivisioni in un unico elenco con i download per condivisione e l'attività per giorno.",
-      "admin": "Utenti, gruppi e impostazioni hanno il loro posto nel menu. Le impostazioni hanno una pagina per sezione, un gruppo può avere un proprio limite di spazio e dalla pagina di un utente invii un link per reimpostare la password.",
-      "mails": "Email con un nuovo layout che mostra i file, la dimensione e la data di fine della condivisione, e una riga facoltativa in fondo per il tuo indirizzo o il nome dell'azienda.",
-      "fixes": "Le pagine si aprono senza schermata di attesa. Corretti: caricamento trascinando, cartelle dentro una condivisione, dimensioni di file piccoli e file condivisi singolarmente da una cartella. Il cookie di sessione è sicuro su https."
+      "paper": "Un quarto aspetto per le pagine pubbliche, Paper: una condivisione si apre come fogli su un tavolo di sabbia con una vera anteprima delle foto, e un segreto si scrive e si legge su un foglio che si gira. Sceglilo in Personalizzazione.",
+      "capio": "Capio, l'app per le catture dello schermo, viene riconosciuta dalla sua chiave API. Ciò che carica porta l'etichetta Capio e ha una propria pagina nel menu, e puoi conservare una cattura dopo la scadenza del suo link.",
+      "fixes": "Corretto: le impostazioni si salvano di nuovo in ogni pagina delle impostazioni, e Questo server mostra l'indirizzo su cui è installato Amfora."
     }
   },
   "resetPassword": {

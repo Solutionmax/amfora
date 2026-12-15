@@ -2169,10 +2169,9 @@
   },
   "releaseNotes": {
     "items": {
-      "look": "Ein ruhiges neues Layout auf jeder Seite: eine Übersicht für heute, Meine Dateien mit Seitenleiste, alle Freigaben in einer Liste mit den Downloads pro Freigabe und die Aktivität pro Tag.",
-      "admin": "Benutzer, Gruppen und Einstellungen haben einen eigenen Platz im Menü. Die Einstellungen haben eine Seite pro Bereich, eine Gruppe kann ein eigenes Speicherlimit haben, und auf der Seite eines Benutzers sendest du einen Link zum Zurücksetzen des Passworts.",
-      "mails": "E-Mails in einem neuen Layout mit den Dateien, der Größe und dem Enddatum der Freigabe, dazu eine optionale Fußzeile für deine Adresse oder deinen Firmennamen.",
-      "fixes": "Seiten öffnen ohne Wartebildschirm. Behoben: Hochladen per Drag and Drop, Ordner in einer Freigabe, kleine Dateigrößen und einzeln freigegebene Dateien aus einem Ordner. Das Sitzungscookie ist unter https sicher."
+      "paper": "Ein vierter Look für die öffentlichen Seiten, Paper: Eine Freigabe öffnet sich als Blätter auf einem Sandtisch mit echter Vorschau für Fotos, und ein Geheimnis wird auf einem Blatt geschrieben und gelesen, das sich umdreht. Auswählbar unter Anpassung.",
+      "capio": "Capio, die App für Bildschirmaufnahmen, wird an ihrem API-Schlüssel erkannt. Was Capio hochlädt, trägt das Label Capio und hat eine eigene Seite im Menü, und eine Aufnahme kann nach dem Ende ihres Links behalten werden.",
+      "fixes": "Behoben: Einstellungen werden auf jeder Einstellungsseite wieder gespeichert, und Dieser Server zeigt die Adresse, unter der Amfora installiert ist."
     }
   },
   "resetPassword": {

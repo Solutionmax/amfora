@@ -2169,10 +2169,9 @@
   },
   "releaseNotes": {
     "items": {
-      "look": "Een rustige nieuwe opmaak op elke pagina: een controlepaneel van vandaag, Mijn Bestanden met een zijpaneel, alle delingen in één lijst met de downloads per deling, en activiteit per dag.",
-      "admin": "Gebruikers, groepen en instellingen hebben een eigen plek in het menu. De instellingen hebben één pagina per onderdeel, een groep kan een eigen opslaglimiet krijgen en vanaf de pagina van een gebruiker stuur je een link om het wachtwoord te herstellen.",
-      "mails": "Mails in een nieuwe opmaak met de bestanden, de grootte en de einddatum van de deling, plus een optionele regel onderaan voor je adres of bedrijfsnaam.",
-      "fixes": "Pagina's openen zonder wachtscherm. Gerepareerd: uploaden door te slepen, mappen in een deling, kleine bestandsgroottes en bestanden die los uit een map gedeeld zijn. De sessiecookie is beveiligd op https."
+      "paper": "Een vierde uiterlijk voor de publieke pagina's, Paper: een deling opent als vellen op een zandtafel met een echt voorbeeld van foto's, en een geheim schrijf en lees je op een vel dat omdraait. Kies het onder Aanpassing.",
+      "capio": "Capio, de app voor schermopnames, wordt herkend aan zijn API sleutel. Wat Capio uploadt krijgt het label Capio en een eigen pagina in het menu, en je kunt een opname bewaren nadat de link afloopt.",
+      "fixes": "Gerepareerd: instellingen worden weer opgeslagen op elke pagina van de instellingen, en Deze server toont het adres waarop Amfora is geïnstalleerd."
     }
   },
   "resetPassword": {

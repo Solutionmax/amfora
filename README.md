@@ -384,6 +384,11 @@ setting; your data stays in place. The session cookie is now marked secure when
 `APP_URL` starts with https, so sign in through that address. The full list is in
 the [2.5.0 release notes](docs/RELEASE-2.5.0.md).
 
+Upgrading to 2.5.1 adds columns for Capio to API keys, files and shares; your
+data stays in place. It brings a fourth look for the public pages (Paper), Capio
+in the app, and settings that save again on every settings page. The full list
+is in the [2.5.1 release notes](docs/RELEASE-2.5.1.md).
+
 Installations created under Palmr are migrated from `prisma/palmr.db` to
 `prisma/amfora.db`, while an existing internal bucket is preserved when no
 explicit bucket override is supplied. Verify a test share and download after

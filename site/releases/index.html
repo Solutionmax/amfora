@@ -58,13 +58,13 @@
             <p class="eyebrow">
               <span class="status-dot" aria-hidden="true"></span> LATEST RELEASE
             </p>
-            <h2 id="latest-title">Amfora 2.5.0</h2>
+            <h2 id="latest-title">Amfora 2.5.1</h2>
             <p class="release-date">
-              Released <time datetime="2026-12-12">12 December 2026</time>
+              Released <time datetime="2026-12-15">15 December 2026</time>
             </p>
             <p>
-              A new look for the whole app, mails in a new layout and pages
-              that open straight away.
+              A fourth look for the public pages, Capio in the app, and
+              settings that save again.
             </p>
             <div class="release-actions">
               <a class="button primary" href="/docs/#getting-started"
@@ -72,7 +72,7 @@
               >
               <a
                 class="button release-secondary"
-                href="https://github.com/Solutionmax/amfora/archive/refs/tags/v2.5.0.zip"
+                href="https://github.com/Solutionmax/amfora/archive/refs/tags/v2.5.1.zip"
                 >Download source ZIP ↓</a
               >
             </div>
@@ -110,12 +110,12 @@
             <p class="eyebrow">02 / DOCKER IMAGE</p>
             <h2>Use a published version.</h2>
             <p>
-              Pull version 2.5.0. No account and no login needed. Docker selects
+              Pull version 2.5.1. No account and no login needed. Docker selects
               the image for your processor.
             </p>
             <pre
               class="install-command"
-            ><code>docker pull ghcr.io/solutionmax/amfora:2.5.0</code></pre>
+            ><code>docker pull ghcr.io/solutionmax/amfora:2.5.1</code></pre>
             <p class="release-detail">
               Version 1.0.0 remains under <code>ghcr.io/raym0nz82/amfora</code>.
               Keep the repository's Compose settings for storage and persistent
@@ -123,7 +123,7 @@
             </p>
             <a
               class="text-link"
-              href="https://github.com/Solutionmax/amfora/blob/v2.5.0/docker-compose.yaml"
+              href="https://github.com/Solutionmax/amfora/blob/v2.5.1/docker-compose.yaml"
               >View the Compose configuration ↗</a
             >
           </article>
@@ -131,12 +131,12 @@
             <p class="eyebrow">03 / SOURCE CODE</p>
             <h2>Build a specific release.</h2>
             <p>
-              Download the version 2.5.0 source archive or check out its tag to
+              Download the version 2.5.1 source archive or check out its tag to
               build this release yourself.
             </p>
             <pre
               class="install-command"
-            ><code>git clone --branch v2.5.0 --depth 1 https://github.com/Solutionmax/amfora.git
+            ><code>git clone --branch v2.5.1 --depth 1 https://github.com/Solutionmax/amfora.git
 cd amfora
 bash infra/build-docker.sh local</code></pre>
             <p class="release-detail">
@@ -145,7 +145,7 @@ bash infra/build-docker.sh local</code></pre>
             </p>
             <a
               class="text-link"
-              href="https://github.com/Solutionmax/amfora/tree/v2.5.0"
+              href="https://github.com/Solutionmax/amfora/tree/v2.5.1"
               >Browse the release source ↗</a
             >
           </article>
@@ -156,6 +156,10 @@ bash infra/build-docker.sh local</code></pre>
           <aside class="release-index">
             <p class="eyebrow">RELEASE HISTORY</p>
             <nav aria-label="Release versions">
+              <a href="#v2-5-1"
+                ><strong>2.5.1</strong
+                ><time datetime="2026-12-15">15 Dec 2026</time></a
+              >
               <a href="#v2-5-0"
                 ><strong>2.5.0</strong
                 ><time datetime="2026-12-12">12 Dec 2026</time></a
@@ -212,10 +216,40 @@ bash infra/build-docker.sh local</code></pre>
             >
           </aside>
           <div class="release-entries">
-            <article class="release-entry" id="v2-5-0">
+            <article class="release-entry" id="v2-5-1">
               <div class="release-entry-heading">
                 <div>
                   <p class="eyebrow">LATEST RELEASE</p>
+                  <h2>Amfora 2.5.1</h2>
+                </div>
+                <time datetime="2026-12-15">15 December 2026</time>
+              </div>
+              <p>A fourth look for the public pages, Capio in the app, and settings that save again. Shares, receive links, secrets and the API work as before.</p>
+              <h3>Paper, a new look for the public pages</h3>
+              <ul>
+                <li>A share opens as sheets on a sand table, with a real preview for photos. Download all hands the files out one by one.</li>
+                <li>Sign in with a ring that closes once you are signed in.</li>
+                <li>A secret is written on a sheet that turns over for its link, and the person who opens it shreds the sheet when done.</li>
+                <li>Paper sits next to Stage, Workbench and Seal under Settings, Customization. Existing installations keep their look.</li>
+              </ul>
+              <h3>Capio in the app</h3>
+              <ul>
+                <li>The Capio screen capture app is recognised by its API key, with its version and system.</li>
+                <li>What Capio uploads carries a Capio label, lands in a Capio folder and has its own page in the menu. Capio links no longer fill up Shares.</li>
+                <li>The owner can keep a capture after its link ends. A delete through an API key leaves a kept file in place.</li>
+              </ul>
+              <h3>Fixed</h3>
+              <ul>
+                <li>Settings save again on every settings page. In 2.5.0 a save from these pages failed.</li>
+                <li>This server under Settings, General shows the address Amfora is installed on.</li>
+              </ul>
+              <h3>Upgrading</h3>
+              <p>The first start adds columns for Capio to API keys, files and shares; your data stays in place. To go back to 2.5.0 you need the database backup from before the update.</p>
+            </article>
+            <article class="release-entry" id="v2-5-0">
+              <div class="release-entry-heading">
+                <div>
+                  <p class="eyebrow">RELEASE</p>
                   <h2>Amfora 2.5.0</h2>
                 </div>
                 <time datetime="2026-12-12">12 December 2026</time>
@@ -812,7 +846,7 @@ docker compose up -d --no-build amfora</code></pre>
         </div>
       </section>
     </main>
-    <footer class="ftr"><div class="wrap"><div><span class="up"><i></i>2.5.0 &middot; released 12 Dec 2026 &middot; a <a href="https://solutionmax.net/">SolutionMAX</a> product</span><div class="legal"><a href="/legal.html#imprint">Legal notice</a><a href="/legal.html#terms">Terms &amp; refunds</a><a href="/legal.html#privacy">Privacy</a><a href="/legal.html#cookies">Cookies</a><a href="/sales-es.html" lang="es">Información de contratación</a><a href="/LICENSE">Apache-2.0</a><a href="/NOTICE">Notices</a></div></div><nav aria-label="Footer"><a href="/docs/">Docs</a><a href="/releases/">Releases</a><a href="/brandpack/">Brandpack</a><a href="/palmr/">From Palmr</a><a href="https://github.com/Solutionmax/amfora">GitHub</a><a href="https://pharos.solutionmax.net/">Pharos</a><a href="https://portalis.sh/">Portalis</a></nav></div></footer>
+    <footer class="ftr"><div class="wrap"><div><span class="up"><i></i>2.5.1 &middot; released 15 Dec 2026 &middot; a <a href="https://solutionmax.net/">SolutionMAX</a> product</span><div class="legal"><a href="/legal.html#imprint">Legal notice</a><a href="/legal.html#terms">Terms &amp; refunds</a><a href="/legal.html#privacy">Privacy</a><a href="/legal.html#cookies">Cookies</a><a href="/sales-es.html" lang="es">Información de contratación</a><a href="/LICENSE">Apache-2.0</a><a href="/NOTICE">Notices</a></div></div><nav aria-label="Footer"><a href="/docs/">Docs</a><a href="/releases/">Releases</a><a href="/brandpack/">Brandpack</a><a href="/palmr/">From Palmr</a><a href="https://github.com/Solutionmax/amfora">GitHub</a><a href="https://pharos.solutionmax.net/">Pharos</a><a href="https://portalis.sh/">Portalis</a></nav></div></footer>
 <p class="toast" role="status" aria-live="polite"></p>
   </body>
 </html>

@@ -2169,10 +2169,9 @@
   },
   "releaseNotes": {
     "items": {
-      "look": "A calm new layout on every page: a dashboard of today, My Files with a side panel, all shares in one list with the downloads per share, and activity per day.",
-      "admin": "Users, Groups and Settings have their own place in the menu. Settings has one page per part, a group can have its own storage limit, and a user page sends a password reset link.",
-      "mails": "Mails in a new layout with the files, size and end date of the share, and an optional footer line for your address or company name.",
-      "fixes": "Pages open without a wait screen. Fixed: drag and drop upload, folders inside a share, small file sizes and files shared on their own from a folder. The session cookie is secure on https."
+      "paper": "A fourth look for the public pages, Paper: a share opens as sheets on a sand table with a real preview for photos, and a secret is written and read on a sheet that turns over. Choose it under Customization.",
+      "capio": "Capio, the screen capture app, is recognised by its API key. What it uploads carries a Capio label and has its own page in the menu, and you can keep a capture after its link ends.",
+      "fixes": "Fixed: settings save again on every settings page, and This server shows the address Amfora is installed on."
     }
   },
   "resetPassword": {

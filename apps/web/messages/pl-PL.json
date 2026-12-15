@@ -2169,10 +2169,9 @@
   },
   "releaseNotes": {
     "items": {
-      "look": "Nowy, spokojny układ na każdej stronie: panel główny z dzisiejszym dniem, Moje pliki z panelem bocznym, wszystkie udostępnienia na jednej liście z pobraniami dla każdego oraz aktywność według dni.",
-      "admin": "Użytkownicy, grupy i ustawienia mają własne miejsce w menu. Ustawienia mają jedną stronę na każdą część, grupa może mieć własny limit miejsca, a ze strony użytkownika wyślesz link do zresetowania hasła.",
-      "mails": "Wiadomości e-mail w nowym układzie z plikami, rozmiarem i datą końca udostępnienia oraz opcjonalnym wierszem stopki na adres lub nazwę firmy.",
-      "fixes": "Strony otwierają się bez ekranu oczekiwania. Naprawiono: przesyłanie przez przeciąganie, foldery w udostępnieniu, małe rozmiary plików i pliki udostępnione osobno z folderu. Ciasteczko sesji jest bezpieczne przy https."
+      "paper": "Czwarty wygląd stron publicznych, Paper: udostępnienie otwiera się jak kartki na stole z piaskiem z prawdziwym podglądem zdjęć, a sekret pisze się i czyta na kartce, która się odwraca. Wybierz go w sekcji Personalizacja.",
+      "capio": "Capio, aplikacja do zrzutów ekranu, jest rozpoznawana po swoim kluczu API. To, co przesyła, ma etykietę Capio i własną stronę w menu, a zrzut możesz zachować po wygaśnięciu jego linku.",
+      "fixes": "Naprawiono: ustawienia znów zapisują się na każdej stronie ustawień, a Ten serwer pokazuje adres, pod którym zainstalowano Amforę."
     }
   },
   "resetPassword": {

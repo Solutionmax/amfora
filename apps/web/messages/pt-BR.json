@@ -2169,10 +2169,9 @@
   },
   "releaseNotes": {
     "items": {
-      "look": "Um layout novo e calmo em todas as páginas: um painel do dia, Meus arquivos com um painel lateral, todos os compartilhamentos em uma lista com os downloads de cada um e a atividade por dia.",
-      "admin": "Usuários, grupos e configurações têm seu próprio lugar no menu. As configurações têm uma página por parte, um grupo pode ter seu próprio limite de armazenamento e na página de um usuário você envia um link para redefinir a senha.",
-      "mails": "E-mails com um layout novo que mostra os arquivos, o tamanho e a data de término do compartilhamento, e uma linha opcional no rodapé para seu endereço ou o nome da empresa.",
-      "fixes": "As páginas abrem sem tela de espera. Corrigido: envio arrastando, pastas dentro de um compartilhamento, tamanhos de arquivo pequenos e arquivos compartilhados sozinhos de uma pasta. O cookie de sessão é seguro em https."
+      "paper": "Um quarto visual para as páginas públicas, Paper: um compartilhamento abre como folhas sobre uma mesa de areia com uma prévia real das fotos, e um segredo é escrito e lido em uma folha que vira. Escolha em Personalização.",
+      "capio": "Capio, o app de captura de tela, é reconhecido pela sua chave de API. O que ele envia recebe o rótulo Capio e tem uma página própria no menu, e você pode manter uma captura depois que o link dela expira.",
+      "fixes": "Corrigido: as configurações voltam a ser salvas em todas as páginas de configurações, e Este servidor mostra o endereço onde o Amfora está instalado."
     }
   },
   "resetPassword": {

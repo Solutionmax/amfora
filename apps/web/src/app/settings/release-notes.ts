@@ -8,8 +8,8 @@ import { DEFAULT_BRAND } from "@/lib/brand";
  * (infra/release-manifest.sh) and stay English.
  */
 export const RELEASE_NOTES = {
-  version: "2.5.0",
-  order: ["look", "admin", "mails", "fixes"],
+  version: "2.5.1",
+  order: ["paper", "capio", "fixes"],
 } as const;
 
 /** The release a version belongs to: a beta of 2.4.0 belongs to 2.4.0. */

@@ -2169,10 +2169,9 @@
   },
   "releaseNotes": {
     "items": {
-      "look": "Une nouvelle mise en page calme sur chaque page : un tableau de bord du jour, Mes Fichiers avec un panneau latéral, tous les partages dans une seule liste avec les téléchargements par partage, et l'activité par jour.",
-      "admin": "Utilisateurs, groupes et paramètres ont leur propre place dans le menu. Les paramètres ont une page par partie, un groupe peut avoir sa propre limite de stockage, et la page d'un utilisateur envoie un lien de réinitialisation du mot de passe.",
-      "mails": "Des e-mails dans une nouvelle mise en page avec les fichiers, la taille et la date de fin du partage, et une ligne de pied facultative pour votre adresse ou le nom de votre société.",
-      "fixes": "Les pages s'ouvrent sans écran d'attente. Corrigé : l'envoi par glisser déposer, les dossiers dans un partage, les petites tailles de fichier et les fichiers partagés seuls depuis un dossier. Le cookie de session est sécurisé en https."
+      "paper": "Un quatrième style pour les pages publiques, Paper : un partage s'ouvre comme des feuilles sur une table de sable avec un vrai aperçu des photos, et un secret s'écrit et se lit sur une feuille qui se retourne. À choisir dans Personnalisation.",
+      "capio": "Capio, l'application de capture d'écran, est reconnue par sa clé API. Ce qu'elle envoie porte l'étiquette Capio et a sa propre page dans le menu, et vous pouvez garder une capture après la fin de son lien.",
+      "fixes": "Corrigé : les paramètres s'enregistrent de nouveau sur chaque page des paramètres, et Ce serveur affiche l'adresse où Amfora est installé."
     }
   },
   "resetPassword": {
