@@ -5,12 +5,14 @@ export const UpdateConfigSchema = z.object({
   value: z.string().describe("The config value"),
 });
 
-export const BulkUpdateConfigSchema = z.array(
-  z.object({
-    key: z.string().describe("The config key"),
-    value: z.string().describe("The config value"),
-  })
-);
+export const BulkUpdateConfigSchema = z
+  .array(
+    z.object({
+      key: z.string().describe("The config key"),
+      value: z.string().describe("The config value"),
+    })
+  )
+  .max(1000);
 
 export const ConfigResponseSchema = z.object({
   key: z.string().describe("The config key"),

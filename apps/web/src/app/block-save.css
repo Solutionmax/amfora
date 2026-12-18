@@ -1,0 +1,258 @@
+/* Saving in the block (components/ui/block-save.tsx), as in the mockup of 18 Dec, option A. The line
+   under a block opens when the block changes; Save itself becomes the confirmation, then it closes.
+   A changed field gets a dot after its label (ChangedDot in form-section.tsx). */
+.bsave {
+  --bsave-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  display: grid;
+  grid-template-rows: 0fr;
+  margin-top: 0;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    grid-template-rows 0.34s var(--bsave-ease),
+    margin-top 0.34s var(--bsave-ease),
+    opacity 0.2s,
+    visibility 0s 0.34s;
+}
+
+.bsave:not([data-state="idle"]) {
+  grid-template-rows: 1fr;
+  margin-top: 18px;
+  opacity: 1;
+  visibility: visible;
+  transition:
+    grid-template-rows 0.34s var(--bsave-ease),
+    margin-top 0.34s var(--bsave-ease),
+    opacity 0.2s,
+    visibility 0s;
+}
+
+/* Room for the focus ring of the buttons while the line is clipped during the slide. */
+.bsave-in {
+  min-height: 0;
+  overflow: hidden;
+  margin: -3px;
+  padding: 3px;
+}
+
+.bsave-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.bsave-msg {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--ink-2);
+  transition: opacity 0.2s;
+}
+
+.bsave-msg svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.bsave-msg b {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.bsave-dot {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--primary);
+}
+
+.bsave[data-state="error"] .bsave-msg,
+.bsave[data-state="invalid"] .bsave-msg,
+.bsave[data-state="error"] .bsave-msg b,
+.bsave[data-state="invalid"] .bsave-msg b {
+  color: var(--bad);
+}
+
+.bsave-acts {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}
+
+.bsave .bsave-save {
+  min-width: 92px;
+  transition:
+    background-color 0.25s,
+    border-color 0.25s,
+    color 0.25s;
+}
+
+.bsave .bsave-save svg {
+  color: currentColor;
+}
+
+.bsave[data-state="saving"] .bsave-save {
+  cursor: default;
+  border-color: color-mix(in oklab, var(--primary) 80%, var(--surface));
+  background: color-mix(in oklab, var(--primary) 80%, var(--surface));
+}
+
+.bsave[data-state="saved"] .bsave-save {
+  cursor: default;
+  border-color: color-mix(in oklab, var(--ok) 32%, var(--line));
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.bsave[data-state="saved"] .bsave-discard,
+.bsave[data-state="saved"] .bsave-msg {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.bsave[data-state="error"] .bsave-save {
+  animation: bsave-nudge 0.38s var(--bsave-ease);
+}
+
+.bsave-spin {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: bsave-spin 0.7s linear infinite;
+}
+
+.bsave-tick path {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  animation: bsave-draw 0.42s 0.05s var(--bsave-ease) forwards;
+}
+
+/* A phone: a reason gets the full width, the buttons go under it on the right. */
+/* The line kept at the bottom of the screen (Customization below xl): on the page colour, no gap above. */
+.bsave-dock .bsave:not([data-state="idle"]) {
+  margin-top: 0;
+}
+
+.bsave-dock .bsave-row {
+  padding-bottom: 12px;
+  background: var(--background);
+}
+
+/* A narrow line (a phone, or the column under the Customization preview) puts the reason above the buttons. */
+.bsave {
+  container-type: inline-size;
+}
+
+@container (max-width: 560px) {
+  .bsave[data-state="error"] .bsave-row,
+  .bsave[data-state="invalid"] .bsave-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .bsave[data-state="error"] .bsave-acts,
+  .bsave[data-state="invalid"] .bsave-acts {
+    align-self: stretch;
+    justify-content: flex-end;
+  }
+}
+
+/* Too narrow for the count and both buttons on one line. */
+@container (max-width: 340px) {
+  .bsave-row {
+    flex-wrap: wrap;
+    row-gap: 10px;
+  }
+
+  .bsave-msg {
+    flex-basis: 100%;
+  }
+
+  .bsave-acts {
+    margin-left: auto;
+  }
+
+  .bsave[data-state="saved"] .bsave-msg {
+    display: none;
+  }
+}
+
+/* Saved shows on the fields that were written, Discard on the fields that went back. */
+[data-flash="ok"] :is(input, [role="combobox"]) {
+  border-color: color-mix(in oklab, var(--ok) 60%, var(--line-2));
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ok) 16%, transparent);
+}
+
+[data-flash="back"] :is(input, [role="combobox"], [role="switch"]),
+[data-flash="back"][role="switch"] {
+  animation: bsave-back 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes bsave-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes bsave-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes bsave-nudge {
+  25% {
+    transform: translateX(-4px);
+  }
+  50% {
+    transform: translateX(3px);
+  }
+  75% {
+    transform: translateX(-1px);
+  }
+}
+
+@keyframes bsave-back {
+  30% {
+    transform: translateX(-3px);
+  }
+  60% {
+    transform: translateX(2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bsave,
+  .bsave:not([data-state="idle"]),
+  .bsave .bsave-save,
+  .bsave-msg {
+    transition: none;
+  }
+
+  .bsave[data-state="error"] .bsave-save,
+  .bsave-tick path,
+  [data-flash="back"] :is(input, [role="combobox"], [role="switch"]),
+  [data-flash="back"][role="switch"] {
+    animation: none;
+  }
+
+  .bsave-tick path {
+    stroke-dashoffset: 0;
+  }
+
+  .bsave-spin {
+    animation-duration: 1.6s;
+  }
+}

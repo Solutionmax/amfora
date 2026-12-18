@@ -18,6 +18,8 @@ import {
 import { useTranslations } from "next-intl";
 
 import { useUpdateStatus } from "@/hooks/use-update-status";
+import { leaveTo } from "@/lib/leave-guard";
+import { menuLevel } from "@/lib/update-notices";
 import { cn } from "@/lib/utils";
 import { blockText, fieldTitle, partHref, partKeys, PARTS, RAIL_SECTIONS, type PartId } from "../constants";
 import { searchSettings, type SearchEntry } from "../search";
@@ -104,7 +106,8 @@ export function FindSetting({ shortcut = false, className }: { shortcut?: boolea
     if (!entry) return;
     setQuery("");
     setOpen(false);
-    router.push(partHref(entry.part));
+    const href = partHref(entry.part);
+    leaveTo(href, () => router.push(href));
   };
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
@@ -188,6 +191,9 @@ export function FindSetting({ shortcut = false, className }: { shortcut?: boolea
   );
 }
 
+/** The dot on General has the colour of the update notices: red, amber or blue. */
+const DOT = { required: "bg-bad", recommended: "bg-warn", available: "bg-primary" } as const;
+
 /** The quiet column on the left of the settings area: find, overview and every part by section. */
 export function SettingsRail() {
   const t = useTranslations();
@@ -198,7 +204,7 @@ export function SettingsRail() {
     const href = id === "overview" ? "/settings" : partHref(id);
     const on = pathname === href;
     const Icon = PART_ICONS[id];
-    const dot = id === "general" && !!update?.updateAvailable;
+    const level = id === "general" ? menuLevel(update) : null;
     return (
       <Link
         key={id}
@@ -213,8 +219,8 @@ export function SettingsRail() {
       >
         <Icon className="size-4 shrink-0 text-ink-icon" strokeWidth={1.8} aria-hidden="true" />
         <span className="min-w-0 flex-1 truncate">{t(`admin.settings.parts.${id}.title`)}</span>
-        {dot && (
-          <i className="size-1.5 shrink-0 rounded-full bg-primary" title={t("admin.settings.updateDot")}>
+        {level && (
+          <i className={cn("size-1.5 shrink-0 rounded-full", DOT[level])} title={t("admin.settings.updateDot")}>
             <span className="sr-only">{t("admin.settings.updateDot")}</span>
           </i>
         )}

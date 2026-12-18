@@ -1689,6 +1689,8 @@
     "roleUser": "Miembro",
     "storageFull": "Lleno",
     "updateAvailable": "Nueva versión",
+    "updateSecurity": "Parche de seguridad",
+    "updateRecommended": "Recomendada",
     "storageUsed": "<b>{size}</b> usados",
     "storageFree": "{size} libres",
     "storageOnlyFree": "Solo {size} libres",
@@ -2169,9 +2171,9 @@
   },
   "releaseNotes": {
     "items": {
-      "paper": "Un cuarto aspecto para las páginas públicas, Paper: un enlace compartido se abre como hojas sobre una mesa de arena con una vista previa real de las fotos, y un secreto se escribe y se lee en una hoja que se da la vuelta. Elígelo en Personalización.",
-      "capio": "Capio, la app de capturas de pantalla, se reconoce por su clave de API. Lo que sube lleva la etiqueta Capio y tiene su propia página en el menú, y puedes conservar una captura cuando su enlace caduca.",
-      "fixes": "Corregido: los ajustes se guardan de nuevo en cada página de ajustes, y Este servidor muestra la dirección en la que está instalado Amfora."
+      "security": "Seguridad: Next.js 15.5.31 cierra una ejecución remota de código en la optimización de imágenes, las bibliotecas del servidor reciben sus correcciones publicadas y un enlace compartido acepta como máximo 1000 archivos o carpetas y 100 destinatarios por solicitud.",
+      "notices": "Avisos de actualización abajo a la derecha para administradores. Una actualización de seguridad obligatoria aparece en rojo y se queda hasta que actualices; una actualización recomendada (naranja) y una versión nueva (azul) se pueden ocultar hasta la próxima versión. Tras una actualización, un aviso verde lo confirma.",
+      "saving": "Los ajustes se guardan por bloque: Guardar aparece justo debajo de tu cambio y se convierte ahí en Guardado, sin aviso en la esquina. Si sales de una página con cambios sin guardar, te pregunta antes."
     }
   },
   "resetPassword": {
@@ -3984,7 +3986,27 @@
     },
     "showPassword": "Mostrar contraseña",
     "hidePassword": "Ocultar contraseña",
-    "menu": "Menú"
+    "menu": "Menú",
+    "blockSave": {
+      "unsaved": "{count, plural, one {<b>#</b> cambio sin guardar} other {<b>#</b> cambios sin guardar}}",
+      "saving": "Guardando",
+      "saved": "Guardado",
+      "notSaved": "No guardado.",
+      "fixAbove": "Corrige primero el campo de arriba.",
+      "fixMarked": "Corrige primero el campo marcado en rojo.",
+      "tryAgain": "Reintentar",
+      "noAnswer": "El servidor no respondió. Tus cambios siguen aquí.",
+      "refused": "El servidor no pudo guardarlo. Tus cambios siguen aquí."
+    },
+    "leave": {
+      "title": "¿Guardar los cambios?",
+      "text": "Vas a salir de {where}. {count, plural, one {Este cambio aún no está guardado.} other {Estos cambios aún no están guardados.}}",
+      "stay": "Seguir editando",
+      "discard": "Descartar cambios",
+      "save": "Guardar y salir",
+      "on": "Activado",
+      "off": "Desactivado"
+    }
   },
   "updates": {
     "title": "Actualizaciones",
@@ -4029,6 +4051,26 @@
       "notesRunning": "Novedades de la versión {version}",
       "released": "publicada el {date}",
       "fullNotes": "Notas de la versión completas"
+    },
+    "corner": {
+      "kicker": {
+        "required": "Actualización de seguridad · obligatoria",
+        "recommended": "Actualización recomendada",
+        "available": "Actualización disponible",
+        "updated": "Actualizado"
+      },
+      "titleSecurity": "Amfora {version} corrige un fallo de gravedad {severity, select, critical {crítica} high {alta} medium {media} other {baja}}",
+      "titleAvailable": "Amfora {version} está disponible",
+      "titleUpdated": "Amfora {version} está instalado",
+      "running": "Estás usando la versión {version}.",
+      "dockerHost": "Actualiza en el servidor Docker:",
+      "updatedAt": "Actualizado {day} a las {time}.",
+      "updatedOn": "Actualizado el {date}.",
+      "seeChanges": "Ver qué ha cambiado",
+      "howTo": "Cómo actualizar",
+      "hide": "Ocultar hasta la próxima versión",
+      "hideFailed": "No se pudo ocultar el aviso. Inténtalo de nuevo.",
+      "startFailed": "No se pudo iniciar la actualización: {reason}."
     }
   },
   "uploadFile": {

@@ -6,6 +6,7 @@ import { useAppInfo } from "@/contexts/app-info-context";
 import { useShareContext } from "@/contexts/share-context";
 import { refreshPublicConfigs, useAdminConfigs } from "@/hooks/use-secure-configs";
 import { bulkUpdateConfigs } from "@/http/endpoints";
+import { writeThenRefresh } from "@/lib/block-save";
 import type { Config, ConfigType } from "../types";
 
 interface SettingsArea {
@@ -34,17 +35,19 @@ export function SettingsAreaProvider({ children }: { children: ReactNode }) {
   const values = useMemo(() => Object.fromEntries(configs.map((config) => [config.key, config.value])), [configs]);
 
   const save = useCallback(
-    async (updates: { key: string; value: string }[]) => {
-      await bulkUpdateConfigs(updates);
-      await reload();
-      if (updates.some((update) => update.key.startsWith("smtp"))) await refreshShareContext();
-      await refreshAppInfo();
-      // The notification switches on shares read the public list. The save worked, so a failing
-      // refresh is no reason for an error.
-      await refreshPublicConfigs().catch((refreshError) =>
-        console.error("Could not refresh the public settings:", refreshError)
-      );
-    },
+    (updates: { key: string; value: string }[]) =>
+      // The save worked once the write is in, so a refresh that fails afterwards is no reason for
+      // "Not saved". The notification switches on shares read the public list.
+      writeThenRefresh(
+        () => bulkUpdateConfigs(updates),
+        [
+          reload,
+          ...(updates.some((update) => update.key.startsWith("smtp")) ? [refreshShareContext] : []),
+          refreshAppInfo,
+          refreshPublicConfigs,
+        ],
+        (refreshError) => console.error("Could not refresh after saving the settings:", refreshError)
+      ),
     [reload, refreshAppInfo, refreshShareContext]
   );
 

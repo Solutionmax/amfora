@@ -10,7 +10,7 @@ export const CreateReverseShareSchema = z.object({
   expiration: z
     .string()
     .datetime({
-      message: "Data de expiração deve estar no formato ISO 8601 (ex: 2025-02-06T13:20:49Z)",
+      error: "Data de expiração deve estar no formato ISO 8601 (ex: 2025-02-06T13:20:49Z)",
     })
     .optional(),
   maxFiles: z.number().int().positive().nullable().optional().describe("Maximum number of files allowed"),

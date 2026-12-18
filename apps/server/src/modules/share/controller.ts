@@ -1,4 +1,5 @@
 import { FastifyReply, FastifyRequest } from "fastify";
+import { ZodError } from "zod";
 
 import { prisma } from "../../shared/prisma";
 import { getSharePassword } from "../../shared/share-password";
@@ -61,8 +62,8 @@ export class ShareController {
       return reply.status(201).send({ share });
     } catch (error: any) {
       console.error("Create Share Error:", error);
-      if (error.errors) {
-        return reply.status(400).send({ error: error.errors });
+      if (error instanceof ZodError) {
+        return reply.status(400).send({ error: error.issues });
       }
       return reply.status(400).send({ error: error.message || "Unknown error occurred" });
     }

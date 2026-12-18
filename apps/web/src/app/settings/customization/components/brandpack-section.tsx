@@ -19,7 +19,7 @@ import { ImageUploadField } from "./image-upload-field";
 
 const BRANDPACK_URL = `${DEFAULT_BRAND.url}brandpack`;
 
-/** White label: activate or remove the pack (at once), background image (at once), custom CSS (SaveBar). */
+/** White label: activate or remove the pack (at once), background image (at once), custom CSS (with Save under the preview). */
 export function BrandpackSection({
   draft,
   update,

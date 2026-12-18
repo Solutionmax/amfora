@@ -20,6 +20,8 @@ import {
 
 import "./globals.css";
 import "./paper.css";
+import "./update-notices.css";
+import "./block-save.css";
 
 import { RedirectHandler } from "@/components/auth/redirect-handler";
 import { BrandStyle } from "@/components/brand/brand-style";

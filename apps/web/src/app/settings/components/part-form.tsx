@@ -1,28 +1,24 @@
 "use client";
 
-import { useEffect, useMemo, type ReactNode } from "react";
+import { useMemo, type KeyboardEvent, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { useForm } from "react-hook-form";
-import { toast } from "sonner";
 
+import { BlockSave } from "@/components/ui/block-save";
 import { FormSection } from "@/components/ui/form-section";
+import { LeaveGuard } from "@/components/ui/leave-dialog";
 import { LineList } from "@/components/ui/line-list";
-import { SaveBar } from "@/components/ui/save-bar";
-import { lifetimeSettingsProblem } from "@/lib/link-lifetime";
+import { blockKeyAction, blockState, type BlockSaveState } from "@/lib/block-save";
 import {
   ANONYMOUS_SECRET_FIELDS,
   blocksForPart,
   blockText,
-  MINUTES_FIELDS,
-  minutesToSeconds,
   partById,
-  READ_ONLY_FIELDS,
-  secondsToMinutes,
   SMTP_FIELDS,
   type PartId,
   type SettingsRow,
 } from "../constants";
-import type { Config, GroupFormData } from "../types";
+import { useBlockForm, type Flash } from "../hooks/use-block-form";
+import type { Config } from "../types";
 import { AnonymousSecretsNote } from "./anonymous-secrets-note";
 import { PartHead, PartLoadError, PartLoading } from "./part-head";
 import { useSettingsArea } from "./settings-context";
@@ -30,7 +26,6 @@ import { SettingField, SettingsFormApi, SettingSwitchRow } from "./settings-inpu
 import { SmtpTestButton } from "./smtp-test-button";
 
 const formId = (part: string) => `settings-part-${part}`;
-const keysOf = (rows: readonly SettingsRow[]) => rows.flatMap((row) => (typeof row === "string" ? [row] : [...row]));
 
 /** Email fields follow the "send email" and "no sign in" switches, secret limits their own switch. */
 function isVisible(key: string, form: SettingsFormApi): boolean {
@@ -40,10 +35,22 @@ function isVisible(key: string, form: SettingsFormApi): boolean {
   return true;
 }
 
+/** How the fields of a block show: a dot while changed, a short sign after a save or a discard. */
+interface RowsView {
+  byKey: Map<string, Config>;
+  form: SettingsFormApi;
+  changed: ReadonlySet<string>;
+  flash: Flash | null;
+}
+
 /** Consecutive switches share one hairline list; other rows stand alone or in pairs. */
-function renderRows(rows: readonly SettingsRow[], byKey: Map<string, Config>, form: SettingsFormApi): ReactNode[] {
+function renderRows(rows: readonly SettingsRow[], { byKey, form, changed, flash }: RowsView): ReactNode[] {
   const out: ReactNode[] = [];
   let switches: Config[] = [];
+  const marks = (key: string) => ({
+    changed: changed.has(key),
+    flash: flash?.keys.includes(key) ? flash.kind : undefined,
+  });
 
   const flush = () => {
     if (switches.length === 0) return;
@@ -51,7 +58,7 @@ function renderRows(rows: readonly SettingsRow[], byKey: Map<string, Config>, fo
     out.push(
       <LineList key={`switches-${group[0].key}`} className="-my-3 min-w-0">
         {group.map((config) => (
-          <SettingSwitchRow key={config.key} config={config} form={form} />
+          <SettingSwitchRow key={config.key} config={config} form={form} {...marks(config.key)} />
         ))}
       </LineList>
     );
@@ -75,11 +82,11 @@ function renderRows(rows: readonly SettingsRow[], byKey: Map<string, Config>, fo
       configs.length === 2 ? (
         <div key={configs[0].key} className="grid gap-[18px] sm:grid-cols-2 sm:gap-3.5">
           {configs.map((config) => (
-            <SettingField key={config.key} config={config} form={form} />
+            <SettingField key={config.key} config={config} form={form} {...marks(config.key)} />
           ))}
         </div>
       ) : (
-        <SettingField key={configs[0].key} config={configs[0]} form={form} />
+        <SettingField key={configs[0].key} config={configs[0]} form={form} {...marks(configs[0].key)} />
       )
     );
   });
@@ -88,16 +95,11 @@ function renderRows(rows: readonly SettingsRow[], byKey: Map<string, Config>, fo
   return out;
 }
 
-/** What the form shows for a stored value: seconds become minutes. */
-const shown = (key: string, stored: string | undefined) =>
-  MINUTES_FIELDS.includes(key) ? secondsToMinutes(stored ?? "") : (stored ?? "");
-/** What is stored for a value in the form. */
-const stored = (key: string, value: string) => (MINUTES_FIELDS.includes(key) ? minutesToSeconds(value) : value);
-
 /**
- * One part of the settings area: its blocks, label on the left and fields on the right, saved
- * through the floating bar that only shows after a change. `before` and `after` are drawn around
- * the blocks, such as the version on General.
+ * One part of the settings area: its blocks, label on the left and fields on the right. Every block
+ * saves on its own: a change opens a line under that block with Discard and Save, and Save itself
+ * confirms. Enter in a field saves its block, Escape puts the block back. `before` and `after` are
+ * drawn around the blocks, such as the version on General.
  */
 export function PartForm({ partId, before, after }: { partId: PartId; before?: ReactNode; after?: ReactNode }) {
   const t = useTranslations();
@@ -116,102 +118,92 @@ export function PartForm({ partId, before, after }: { partId: PartId; before?: R
       ),
     [part, groupConfigs]
   );
-  const keys = useMemo(() => blocks.flatMap((block) => keysOf(block.rows)), [blocks]);
-  const initial = useMemo(
-    () => Object.fromEntries(keys.map((key) => [key, shown(key, area.values[key])])),
-    [keys, area.values]
-  );
   const byKey = useMemo(() => new Map(groupConfigs.map((config) => [config.key, config])), [groupConfigs]);
-
-  const form = useForm<GroupFormData>({ defaultValues: { configs: initial } });
-  const initialKey = JSON.stringify(initial);
-  useEffect(() => {
-    form.reset({ configs: JSON.parse(initialKey) });
-  }, [form, initialKey]);
-
-  const onSubmit = async (data: GroupFormData) => {
-    const values = Object.fromEntries(Object.entries(data.configs).map(([key, value]) => [key, String(value ?? "")]));
-    const lifetimeProblem = lifetimeSettingsProblem(
-      Number(values.shareDefaultExpiryDays ?? 0),
-      Number(values.shareMaxExpiryDays ?? 0)
-    );
-    if (keys.includes("shareDefaultExpiryDays") && lifetimeProblem) {
-      form.setError("configs.shareDefaultExpiryDays", {
-        message: t(`settings.errors.${lifetimeProblem}`, { days: Number(values.shareMaxExpiryDays) }),
-      });
-      return;
-    }
-
-    const updates = keys
-      .filter((key) => !READ_ONLY_FIELDS.includes(key) && key in values)
-      .map((key) => ({ key, value: stored(key, values[key]) }))
-      .filter((update) => update.value !== (area.values[update.key] ?? ""));
-    if (updates.length === 0) {
-      toast.info(t("settings.messages.noChanges"));
-      form.reset({ configs: initial });
-      return;
-    }
-
-    try {
-      await area.save(updates);
-      toast.success(t("admin.settings.saved", { part: t(`admin.settings.parts.${partId}.title`) }));
-    } catch (error: any) {
-      const message: string = error?.response?.data?.error || error?.message || "";
-      const isLastSignIn = /password authentication|authentication provider/i.test(message);
-      toast.error(isLastSignIn ? t("settings.errors.passwordAuthRequiresProvider") : t("settings.errors.updateFailed"));
-    }
-  };
+  const blockForm = useBlockForm(blocks, byKey);
+  const { form } = blockForm;
 
   if (area.error && area.configs.length === 0) return <PartLoadError part={partId} />;
   if (area.isLoading) return <PartLoading part={partId} />;
 
   const valueOf = (key: string, fallback: string) => String(form.getValues(`configs.${key}`) || fallback);
   const smtpOn = form.watch("configs.smtpEnabled") === "true";
+  const changed = new Set([...blockForm.changes.values()].flat());
+
+  const onKeyDown = (blockId: string, state: BlockSaveState) => (event: KeyboardEvent<HTMLElement>) => {
+    // Keys from a list or a dialog drawn elsewhere on the page are not this block's.
+    if (!(event.target instanceof HTMLElement) || !event.currentTarget.contains(event.target)) return;
+    const action = blockKeyAction(
+      { key: event.key, defaultPrevented: event.defaultPrevented, isComposing: event.nativeEvent.isComposing },
+      { tagName: event.target.tagName, type: (event.target as HTMLInputElement).type }
+    );
+    if (action === "save") {
+      event.preventDefault();
+      void blockForm.save(blockId);
+    } else if (action === "discard" && state !== "idle" && state !== "saving") {
+      event.preventDefault();
+      blockForm.discard(blockId);
+    }
+  };
 
   return (
     <>
       <PartHead part={partId} />
-      <form id={formId(partId)} onSubmit={form.handleSubmit(onSubmit)} noValidate>
+      <form id={formId(partId)} onSubmit={(event) => event.preventDefault()} noValidate>
         <div className="border-t border-line [&>section:first-child]:pt-7 md:[&>section:first-child]:pt-8 md:[&>section]:grid-cols-[188px_minmax(0,1fr)] md:[&>section]:gap-9">
           {before}
-          {blocks.map((block) => (
-            <FormSection
-              key={block.id}
-              title={blockText(t, block.id, "title")}
-              description={blockText(t, block.id, "description")}
-            >
-              {renderRows(block.rows, byKey, form as SettingsFormApi)}
-              {/* The saved value: until it is saved the page still sends visitors to sign in. */}
-              {block.id === "anonymousSecrets" && area.values.secretsAnonymousEnabled === "true" && (
-                <AnonymousSecretsNote />
-              )}
-              {block.id === "activity" && (
-                <p className="text-[12.5px] text-ink-3">{t("settings.calm.blocks.activity.note")}</p>
-              )}
-              {block.id === "outgoing" && smtpOn && (
-                <SmtpTestButton
-                  getFormValues={() => ({
-                    smtpEnabled: valueOf("smtpEnabled", "false"),
-                    smtpHost: valueOf("smtpHost", ""),
-                    smtpPort: valueOf("smtpPort", ""),
-                    smtpUser: valueOf("smtpUser", ""),
-                    smtpPass: valueOf("smtpPass", ""),
-                    smtpSecure: valueOf("smtpSecure", "auto"),
-                    smtpNoAuth: valueOf("smtpNoAuth", "false"),
-                    smtpTrustSelfSigned: valueOf("smtpTrustSelfSigned", "false"),
-                  })}
-                />
-              )}
-            </FormSection>
-          ))}
+          {blocks.map((block) => {
+            const changes = blockForm.changes.get(block.id)?.length ?? 0;
+            const outcome = blockForm.outcomes[block.id];
+            const state = blockState(outcome, changes);
+            return (
+              <FormSection
+                key={block.id}
+                title={blockText(t, block.id, "title")}
+                description={blockText(t, block.id, "description")}
+                onKeyDown={onKeyDown(block.id, state)}
+                footer={
+                  <BlockSave
+                    state={state}
+                    changes={changes}
+                    reason={outcome?.kind === "error" ? outcome.reason : undefined}
+                    onSave={() => void blockForm.save(block.id)}
+                    onDiscard={() => blockForm.discard(block.id)}
+                  />
+                }
+              >
+                {renderRows(block.rows, { byKey, form: form as SettingsFormApi, changed, flash: blockForm.flash })}
+                {/* The saved value: until it is saved the page still sends visitors to sign in. */}
+                {block.id === "anonymousSecrets" && area.values.secretsAnonymousEnabled === "true" && (
+                  <AnonymousSecretsNote />
+                )}
+                {block.id === "activity" && (
+                  <p className="text-[12.5px] text-ink-3">{t("settings.calm.blocks.activity.note")}</p>
+                )}
+                {block.id === "outgoing" && smtpOn && (
+                  <SmtpTestButton
+                    getFormValues={() => ({
+                      smtpEnabled: valueOf("smtpEnabled", "false"),
+                      smtpHost: valueOf("smtpHost", ""),
+                      smtpPort: valueOf("smtpPort", ""),
+                      smtpUser: valueOf("smtpUser", ""),
+                      smtpPass: valueOf("smtpPass", ""),
+                      smtpSecure: valueOf("smtpSecure", "auto"),
+                      smtpNoAuth: valueOf("smtpNoAuth", "false"),
+                      smtpTrustSelfSigned: valueOf("smtpTrustSelfSigned", "false"),
+                    })}
+                  />
+                )}
+              </FormSection>
+            );
+          })}
         </div>
         {after}
       </form>
-      <SaveBar
-        visible={form.formState.isDirty}
-        saving={form.formState.isSubmitting}
-        onDiscard={() => form.reset({ configs: initial })}
-        form={formId(partId)}
+      <LeaveGuard
+        where={t(`admin.settings.parts.${partId}.title`)}
+        changes={blockForm.leaveChanges}
+        onSave={blockForm.saveAll}
+        onDiscard={blockForm.discardAll}
       />
     </>
   );

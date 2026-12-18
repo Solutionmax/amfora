@@ -121,7 +121,7 @@ export async function activityRoutes(app: FastifyInstance) {
           200: z.object({
             events: z.array(EventSchema),
             hasMore: z.boolean(),
-            counts: z.record(z.number()).describe("Events per kind, and under `all`"),
+            counts: z.record(z.string(), z.number()).describe("Events per kind, and under `all`"),
             summary: z.object({
               downloads: WeekSchema,
               opened: WeekSchema,

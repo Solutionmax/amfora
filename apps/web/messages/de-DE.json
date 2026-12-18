@@ -1689,6 +1689,8 @@
     "roleUser": "Mitglied",
     "storageFull": "Voll",
     "updateAvailable": "Neue Version",
+    "updateSecurity": "Sicherheitsupdate",
+    "updateRecommended": "Empfohlen",
     "storageUsed": "<b>{size}</b> belegt",
     "storageFree": "{size} frei",
     "storageOnlyFree": "Nur noch {size} frei",
@@ -2169,9 +2171,9 @@
   },
   "releaseNotes": {
     "items": {
-      "paper": "Ein vierter Look für die öffentlichen Seiten, Paper: Eine Freigabe öffnet sich als Blätter auf einem Sandtisch mit echter Vorschau für Fotos, und ein Geheimnis wird auf einem Blatt geschrieben und gelesen, das sich umdreht. Auswählbar unter Anpassung.",
-      "capio": "Capio, die App für Bildschirmaufnahmen, wird an ihrem API-Schlüssel erkannt. Was Capio hochlädt, trägt das Label Capio und hat eine eigene Seite im Menü, und eine Aufnahme kann nach dem Ende ihres Links behalten werden.",
-      "fixes": "Behoben: Einstellungen werden auf jeder Einstellungsseite wieder gespeichert, und Dieser Server zeigt die Adresse, unter der Amfora installiert ist."
+      "security": "Sicherheit: Next.js 15.5.31 schließt eine Remotecodeausführung in der Bildoptimierung, die Serverbibliotheken erhalten ihre veröffentlichten Korrekturen, und eine Freigabe nimmt pro Anfrage höchstens 1000 Dateien oder Ordner und 100 Empfänger an.",
+      "notices": "Update-Hinweise unten rechts für Admins. Ein erforderliches Sicherheitsupdate erscheint rot und bleibt, bis Sie aktualisieren; ein empfohlenes Update (orange) und eine neue Version (blau) können Sie bis zur nächsten Version ausblenden. Nach einem Update bestätigt ein grüner Hinweis es.",
+      "saving": "Einstellungen werden pro Block gespeichert: Speichern erscheint direkt unter Ihrer Änderung und wird dort zu Gespeichert, ohne Meldung in der Ecke. Wenn Sie eine Seite mit ungespeicherten Änderungen verlassen, werden Sie vorher gefragt."
     }
   },
   "resetPassword": {
@@ -3984,7 +3986,27 @@
     },
     "showPassword": "Passwort anzeigen",
     "hidePassword": "Passwort verbergen",
-    "menu": "Menü"
+    "menu": "Menü",
+    "blockSave": {
+      "unsaved": "{count, plural, one {<b>#</b> ungespeicherte Änderung} other {<b>#</b> ungespeicherte Änderungen}}",
+      "saving": "Wird gespeichert",
+      "saved": "Gespeichert",
+      "notSaved": "Nicht gespeichert.",
+      "fixAbove": "Korrigieren Sie zuerst das Feld oben.",
+      "fixMarked": "Korrigieren Sie zuerst das rot markierte Feld.",
+      "tryAgain": "Erneut versuchen",
+      "noAnswer": "Der Server hat nicht geantwortet. Ihre Änderungen sind noch da.",
+      "refused": "Der Server konnte es nicht speichern. Ihre Änderungen sind noch da."
+    },
+    "leave": {
+      "title": "Änderungen speichern?",
+      "text": "Sie verlassen {where}. {count, plural, one {Diese Änderung ist noch nicht gespeichert.} other {Diese Änderungen sind noch nicht gespeichert.}}",
+      "stay": "Weiter bearbeiten",
+      "discard": "Änderungen verwerfen",
+      "save": "Speichern und verlassen",
+      "on": "Ein",
+      "off": "Aus"
+    }
   },
   "updates": {
     "title": "Updates",
@@ -4029,6 +4051,26 @@
       "notesRunning": "Was ist neu in Version {version}",
       "released": "veröffentlicht am {date}",
       "fullNotes": "Vollständige Versionshinweise"
+    },
+    "corner": {
+      "kicker": {
+        "required": "Sicherheitsupdate · erforderlich",
+        "recommended": "Empfohlenes Update",
+        "available": "Update verfügbar",
+        "updated": "Aktualisiert"
+      },
+      "titleSecurity": "Amfora {version} schließt eine Lücke mit {severity, select, critical {kritischem} high {hohem} medium {mittlerem} other {niedrigem}} Schweregrad",
+      "titleAvailable": "Amfora {version} ist verfügbar",
+      "titleUpdated": "Amfora {version} ist installiert",
+      "running": "Du verwendest {version}.",
+      "dockerHost": "Aktualisiere auf dem Docker Host:",
+      "updatedAt": "Aktualisiert {day} um {time}.",
+      "updatedOn": "Aktualisiert am {date}.",
+      "seeChanges": "Was sich geändert hat",
+      "howTo": "So aktualisierst du",
+      "hide": "Bis zur nächsten Version ausblenden",
+      "hideFailed": "Der Hinweis konnte nicht ausgeblendet werden. Versuche es erneut.",
+      "startFailed": "Das Update konnte nicht gestartet werden: {reason}."
     }
   },
   "uploadFile": {

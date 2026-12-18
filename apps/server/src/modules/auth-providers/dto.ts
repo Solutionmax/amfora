@@ -58,7 +58,7 @@ export const CreateAuthProviderSchema = BaseAuthProviderSchema.extend({
     return false;
   },
   {
-    message:
+    error:
       "Either provide issuerUrl for automatic discovery OR all three custom endpoints (authorization, token, userInfo).",
   }
 );
@@ -105,7 +105,7 @@ export const UpdateAuthProviderSchema = z
       return true;
     },
     {
-      message: "When providing custom endpoints, all three endpoints (authorization, token, userInfo) are required.",
+      error: "When providing custom endpoints, all three endpoints (authorization, token, userInfo) are required.",
     }
   );
 
@@ -119,10 +119,12 @@ export const UpdateOfficialProviderSchema = z.object({
 });
 
 export const UpdateProvidersOrderSchema = z.object({
-  providers: z.array(
-    z.object({
-      id: z.string(),
-      sortOrder: z.number(),
-    })
-  ),
+  providers: z
+    .array(
+      z.object({
+        id: z.string(),
+        sortOrder: z.number(),
+      })
+    )
+    .max(1000),
 });

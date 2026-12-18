@@ -5,7 +5,7 @@ import { UseFormReturn } from "react-hook-form";
 
 import { Segmented } from "@/components/admin/choices";
 import { CopyField } from "@/components/files/copy-field";
-import { Field } from "@/components/ui/form-section";
+import { ChangedDot, Field } from "@/components/ui/form-section";
 import { Input } from "@/components/ui/input";
 import { LineRow } from "@/components/ui/line-list";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -21,7 +21,7 @@ import {
   UNIT_FIELDS,
 } from "../constants";
 import { Config } from "../types";
-import { FileSizeInput } from "./file-size-input";
+import { bytesToHumanReadable, FileSizeInput } from "./file-size-input";
 
 const SECRET_PATTERN = /password|secret|pass$/i;
 
@@ -34,9 +34,24 @@ interface SettingProps {
   disabled?: boolean;
 }
 
+interface BlockFieldProps extends SettingProps {
+  /** Differs from what is stored: a dot after the label. */
+  changed?: boolean;
+  flash?: "ok" | "back";
+}
+
 const fieldName = (key: string) => `configs.${key}`;
 
-function SettingControl({ config, form, disabled }: SettingProps) {
+type Translate = ReturnType<typeof useTranslations>;
+
+/** The unit shown next to a number, if it has one. */
+function unitOf(t: Translate, key: string): string | null {
+  if (MINUTES_FIELDS.includes(key)) return t("admin.settings.units.minutes");
+  if (DAYS_FIELDS.includes(key)) return t("settings.calm.units.days");
+  return UNIT_FIELDS[key] ? t(`admin.settings.units.${UNIT_FIELDS[key]}`) : null;
+}
+
+function SettingControl({ config, form, disabled, invalid }: SettingProps & { invalid?: boolean }) {
   const t = useTranslations();
   const name = fieldName(config.key);
   const value = form.watch(name);
@@ -50,6 +65,7 @@ function SettingControl({ config, form, disabled }: SettingProps) {
         value={value || "0"}
         onChange={set}
         disabled={disabled}
+        error={invalid}
         placeholder={t("settings.calm.noLimit")}
       />
     );
@@ -105,13 +121,7 @@ function SettingControl({ config, form, disabled }: SettingProps) {
   }
 
   if (config.type === "number" || config.type === "bigint") {
-    const unit = MINUTES_FIELDS.includes(config.key)
-      ? t("admin.settings.units.minutes")
-      : DAYS_FIELDS.includes(config.key)
-        ? t("settings.calm.units.days")
-        : UNIT_FIELDS[config.key]
-          ? t(`admin.settings.units.${UNIT_FIELDS[config.key]}`)
-          : null;
+    const unit = unitOf(t, config.key);
 
     return (
       <div className="relative flex items-center">
@@ -122,6 +132,7 @@ function SettingControl({ config, form, disabled }: SettingProps) {
           min={config.key === "trashRetentionDays" ? 1 : 0}
           step={MINUTES_FIELDS.includes(config.key) ? "any" : undefined}
           disabled={disabled}
+          aria-invalid={invalid || undefined}
           className={unit ? "pr-20" : undefined}
           {...form.register(name, {
             setValueAs: (raw: string | number) => (raw === "" ? "" : String(Number(raw))),
@@ -144,10 +155,11 @@ function SettingControl({ config, form, disabled }: SettingProps) {
 }
 
 /** A text, number or select setting: label and hint above the control. */
-export function SettingField({ config, form, disabled }: SettingProps) {
+export function SettingField({ config, form, disabled, changed, flash }: BlockFieldProps) {
   const t = useTranslations();
   const error = form.formState.errors.configs as Record<string, { message?: string }> | undefined;
   const locked = config.lockedByServer === true;
+  const message = error?.[config.key]?.message;
 
   const description = fieldDescription(t, config.key, config.description);
   const hint = locked
@@ -159,22 +171,29 @@ export function SettingField({ config, form, disabled }: SettingProps) {
       label={fieldTitle(t, config.key)}
       htmlFor={READ_ONLY_FIELDS.includes(config.key) || config.key === "twoFactorRequired" ? undefined : config.key}
       hint={hint}
-      error={error?.[config.key]?.message}
+      error={message}
+      changed={changed}
+      flash={flash}
     >
-      <SettingControl config={config} form={form} disabled={disabled || locked} />
+      <SettingControl config={config} form={form} disabled={disabled || locked} invalid={!!message} />
     </Field>
   );
 }
 
 /** An on/off setting: a line with title and explanation, the switch on the right. */
-export function SettingSwitchRow({ config, form, disabled }: SettingProps) {
+export function SettingSwitchRow({ config, form, disabled, changed, flash }: BlockFieldProps) {
   const t = useTranslations();
   const name = fieldName(config.key);
   const title = fieldTitle(t, config.key);
 
   return (
     <LineRow
-      title={<label htmlFor={config.key}>{title}</label>}
+      title={
+        <label htmlFor={config.key}>
+          {title}
+          {changed !== undefined && <ChangedDot on={changed} />}
+        </label>
+      }
       sub={fieldDescription(t, config.key, config.description)}
     >
       <Switch
@@ -182,7 +201,33 @@ export function SettingSwitchRow({ config, form, disabled }: SettingProps) {
         checked={form.watch(name) === "true"}
         onCheckedChange={(checked) => form.setValue(name, checked ? "true" : "false", { shouldDirty: true })}
         disabled={disabled}
+        data-flash={flash}
       />
     </LineRow>
   );
+}
+
+/**
+ * A value as the leaving dialog shows it, with its unit or the name of the choice. Null for
+ * passwords and keys, which are never shown.
+ */
+export function settingValueText(t: Translate, config: Config, value: string): string | null {
+  const { key } = config;
+  if (READ_ONLY_FIELDS.includes(key) || SECRET_PATTERN.test(key)) return null;
+  if (config.type === "boolean") return value === "true" ? t("ui.leave.on") : t("ui.leave.off");
+  if (key === "maxFileSize" || key === "maxTotalStoragePerUser") {
+    if (!value || value === "0") return t("settings.calm.noLimit");
+    const size = bytesToHumanReadable(value);
+    return `${size.value} ${size.unit}`;
+  }
+  if (key === "twoFactorRequired") return t(`admin.settings.twoStep.${value || TWO_FACTOR_REQUIRED_OPTIONS[0]}`);
+  if (key === "smtpSecure") return t(`admin.settings.smtpSecure.${value || "auto"}`);
+  if (key === "activityPlace") {
+    return t(`settings.calm.fields.activityPlace.options.${value || ACTIVITY_PLACE_OPTIONS[0]}`);
+  }
+  if ((config.type === "number" || config.type === "bigint") && value !== "") {
+    const unit = unitOf(t, key);
+    return unit ? `${value} ${unit}` : value;
+  }
+  return value;
 }

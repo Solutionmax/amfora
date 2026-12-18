@@ -1689,6 +1689,8 @@
     "roleUser": "Membre",
     "storageFull": "Plein",
     "updateAvailable": "Nouvelle version",
+    "updateSecurity": "Correctif de sécurité",
+    "updateRecommended": "Recommandée",
     "storageUsed": "<b>{size}</b> utilisés",
     "storageFree": "{size} libres",
     "storageOnlyFree": "Reste {size}",
@@ -2169,9 +2171,9 @@
   },
   "releaseNotes": {
     "items": {
-      "paper": "Un quatrième style pour les pages publiques, Paper : un partage s'ouvre comme des feuilles sur une table de sable avec un vrai aperçu des photos, et un secret s'écrit et se lit sur une feuille qui se retourne. À choisir dans Personnalisation.",
-      "capio": "Capio, l'application de capture d'écran, est reconnue par sa clé API. Ce qu'elle envoie porte l'étiquette Capio et a sa propre page dans le menu, et vous pouvez garder une capture après la fin de son lien.",
-      "fixes": "Corrigé : les paramètres s'enregistrent de nouveau sur chaque page des paramètres, et Ce serveur affiche l'adresse où Amfora est installé."
+      "security": "Sécurité : Next.js 15.5.31 corrige une exécution de code à distance dans l'optimisation des images, les bibliothèques du serveur reçoivent leurs correctifs publiés, et un partage accepte au plus 1000 fichiers ou dossiers et 100 destinataires par requête.",
+      "notices": "Avis de mise à jour en bas à droite pour les administrateurs. Une mise à jour de sécurité obligatoire s'affiche en rouge et reste jusqu'à la mise à jour ; une mise à jour recommandée (orange) et une nouvelle version (bleu) peuvent être masquées jusqu'à la prochaine version. Après une mise à jour, un avis vert la confirme.",
+      "saving": "Les paramètres s'enregistrent par bloc : Enregistrer apparaît juste sous votre modification et devient Enregistré, sans message dans le coin. Si vous quittez une page avec des modifications non enregistrées, une question s'affiche d'abord."
     }
   },
   "resetPassword": {
@@ -3984,7 +3986,27 @@
     },
     "showPassword": "Afficher le mot de passe",
     "hidePassword": "Masquer le mot de passe",
-    "menu": "Menu"
+    "menu": "Menu",
+    "blockSave": {
+      "unsaved": "{count, plural, one {<b>#</b> modification non enregistrée} other {<b>#</b> modifications non enregistrées}}",
+      "saving": "Enregistrement",
+      "saved": "Enregistré",
+      "notSaved": "Non enregistré.",
+      "fixAbove": "Corrigez d'abord le champ ci-dessus.",
+      "fixMarked": "Corrigez d'abord le champ marqué en rouge.",
+      "tryAgain": "Réessayer",
+      "noAnswer": "Le serveur n'a pas répondu. Vos modifications sont toujours là.",
+      "refused": "Le serveur n'a pas pu l'enregistrer. Vos modifications sont toujours là."
+    },
+    "leave": {
+      "title": "Enregistrer vos modifications ?",
+      "text": "Vous quittez {where}. {count, plural, one {Cette modification n'est pas encore enregistrée.} other {Ces modifications ne sont pas encore enregistrées.}}",
+      "stay": "Continuer à modifier",
+      "discard": "Abandonner les modifications",
+      "save": "Enregistrer et quitter",
+      "on": "Activé",
+      "off": "Désactivé"
+    }
   },
   "updates": {
     "title": "Mises à jour",
@@ -4029,6 +4051,26 @@
       "notesRunning": "Nouveautés de la version {version}",
       "released": "publiée le {date}",
       "fullNotes": "Notes de version complètes"
+    },
+    "corner": {
+      "kicker": {
+        "required": "Mise à jour de sécurité · obligatoire",
+        "recommended": "Mise à jour recommandée",
+        "available": "Mise à jour disponible",
+        "updated": "Mis à jour"
+      },
+      "titleSecurity": "Amfora {version} corrige une faille de gravité {severity, select, critical {critique} high {élevée} medium {moyenne} other {faible}}",
+      "titleAvailable": "Amfora {version} est disponible",
+      "titleUpdated": "Amfora {version} est installé",
+      "running": "Vous utilisez la version {version}.",
+      "dockerHost": "Mettez à jour sur l'hôte Docker :",
+      "updatedAt": "Mis à jour {day} à {time}.",
+      "updatedOn": "Mis à jour le {date}.",
+      "seeChanges": "Voir les changements",
+      "howTo": "Comment mettre à jour",
+      "hide": "Masquer jusqu'à la prochaine version",
+      "hideFailed": "L'avis n'a pas pu être masqué. Réessayez.",
+      "startFailed": "La mise à jour n'a pas pu être lancée : {reason}."
     }
   },
   "uploadFile": {

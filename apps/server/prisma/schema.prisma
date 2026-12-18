@@ -48,6 +48,8 @@ model User {
   sessions       Session[]
   groups         GroupMembership[]
 
+  updateNoticeDismissals UpdateNoticeDismissal[]
+
   @@map("users")
 }
 
@@ -637,4 +639,34 @@ model CredentialProof {
 
   @@index([expiresAt])
   @@map("credential_proofs")
+}
+
+/// Every version this installation has started on, so the first start on a newer one can be told
+/// to the administrators once (the green "Updated" notice). Written at every start, see
+/// src/modules/update/notice-store.ts.
+model VersionStart {
+  version   String   @id
+  /// The version that ran before. Null on a new installation, and when the version before was
+  /// older than this list (2.5 and earlier kept no record).
+  previous  String?
+  /// True when a lower version ran here before: an update. False on a new installation or a rollback.
+  isUpdate  Boolean  @default(false)
+  startedAt DateTime @default(now())
+
+  @@index([startedAt])
+  @@map("version_starts")
+}
+
+/// An update notice an administrator closed. The id is level plus version, like
+/// "update.recommended.2.6.1": a newer release, or the same release turning into a required one,
+/// is another id and shows again. A required update cannot be closed, so it never has a row.
+model UpdateNoticeDismissal {
+  userId    String
+  noticeId  String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, noticeId])
+  @@map("update_notice_dismissals")
 }

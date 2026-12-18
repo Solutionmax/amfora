@@ -1689,6 +1689,8 @@
     "roleUser": "Lid",
     "storageFull": "Vol",
     "updateAvailable": "Nieuwe versie",
+    "updateSecurity": "Beveiligingsupdate",
+    "updateRecommended": "Aanbevolen",
     "storageUsed": "<b>{size}</b> gebruikt",
     "storageFree": "{size} vrij",
     "storageOnlyFree": "Nog maar {size} vrij",
@@ -2169,9 +2171,9 @@
   },
   "releaseNotes": {
     "items": {
-      "paper": "Een vierde uiterlijk voor de publieke pagina's, Paper: een deling opent als vellen op een zandtafel met een echt voorbeeld van foto's, en een geheim schrijf en lees je op een vel dat omdraait. Kies het onder Aanpassing.",
-      "capio": "Capio, de app voor schermopnames, wordt herkend aan zijn API sleutel. Wat Capio uploadt krijgt het label Capio en een eigen pagina in het menu, en je kunt een opname bewaren nadat de link afloopt.",
-      "fixes": "Gerepareerd: instellingen worden weer opgeslagen op elke pagina van de instellingen, en Deze server toont het adres waarop Amfora is geïnstalleerd."
+      "security": "Beveiliging: Next.js 15.5.31 dicht het uitvoeren van code op afstand via de beeldoptimalisatie, de bibliotheken van de server krijgen hun gepubliceerde fixes, en een deling accepteert per verzoek hoogstens 1000 bestanden of mappen en 100 ontvangers.",
+      "notices": "Updatemeldingen rechtsonder voor beheerders. Een verplichte beveiligingsupdate staat in rood en blijft staan tot je bijwerkt; een aanbevolen update (oranje) en een nieuwe versie (blauw) kun je verbergen tot de volgende release. Na een update bevestigt een groene melding het.",
+      "saving": "Instellingen worden per blok opgeslagen: Opslaan staat direct onder je wijziging en wordt daar Opgeslagen, zonder melding in de hoek. Verlaat je een pagina met niet opgeslagen wijzigingen, dan wordt eerst gevraagd wat je wilt."
     }
   },
   "resetPassword": {
@@ -3984,7 +3986,27 @@
     },
     "showPassword": "Wachtwoord tonen",
     "hidePassword": "Wachtwoord verbergen",
-    "menu": "Menu"
+    "menu": "Menu",
+    "blockSave": {
+      "unsaved": "{count, plural, one {<b>#</b> niet opgeslagen wijziging} other {<b>#</b> niet opgeslagen wijzigingen}}",
+      "saving": "Wordt opgeslagen",
+      "saved": "Opgeslagen",
+      "notSaved": "Niet opgeslagen.",
+      "fixAbove": "Verbeter eerst het veld hierboven.",
+      "fixMarked": "Verbeter eerst het rood gemarkeerde veld.",
+      "tryAgain": "Opnieuw proberen",
+      "noAnswer": "De server gaf geen antwoord. Je wijzigingen staan er nog.",
+      "refused": "De server kon het niet opslaan. Je wijzigingen staan er nog."
+    },
+    "leave": {
+      "title": "Wijzigingen opslaan?",
+      "text": "Je verlaat {where}. {count, plural, one {Deze wijziging is nog niet opgeslagen.} other {Deze wijzigingen zijn nog niet opgeslagen.}}",
+      "stay": "Verder bewerken",
+      "discard": "Wijzigingen weggooien",
+      "save": "Opslaan en verlaten",
+      "on": "Aan",
+      "off": "Uit"
+    }
   },
   "updates": {
     "title": "Updates",
@@ -4029,6 +4051,26 @@
       "notesRunning": "Wat is er nieuw in versie {version}",
       "released": "uitgebracht op {date}",
       "fullNotes": "Volledige release notes"
+    },
+    "corner": {
+      "kicker": {
+        "required": "Beveiligingsupdate · verplicht",
+        "recommended": "Aanbevolen update",
+        "available": "Update beschikbaar",
+        "updated": "Bijgewerkt"
+      },
+      "titleSecurity": "Amfora {version} dicht een lek met {severity, select, critical {kritieke} high {hoge} medium {gemiddelde} other {lage}} ernst",
+      "titleAvailable": "Amfora {version} is beschikbaar",
+      "titleUpdated": "Amfora {version} is geïnstalleerd",
+      "running": "Je draait nu {version}.",
+      "dockerHost": "Werk bij op de Docker host:",
+      "updatedAt": "Bijgewerkt {day} om {time}.",
+      "updatedOn": "Bijgewerkt op {date}.",
+      "seeChanges": "Bekijk wat er veranderd is",
+      "howTo": "Zo werk je bij",
+      "hide": "Verbergen tot de volgende versie",
+      "hideFailed": "De melding kon niet verborgen worden. Probeer het opnieuw.",
+      "startFailed": "De update kon niet gestart worden: {reason}."
     }
   },
   "uploadFile": {

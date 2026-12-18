@@ -1,4 +1,4 @@
-/** Everything on the customization page that waits for the SaveBar. Images and the brand pack save at once. */
+/** Everything on the customization page that waits for Save. Images and the brand pack save at once. */
 export interface BrandDraft {
   name: string;
   description: string;
@@ -72,18 +72,54 @@ export function changedConfigs(
     });
 }
 
+/** The fields that differ from what is stored, in the order of the page. */
+export function changedFields(stored: BrandDraft, draft: BrandDraft): (keyof BrandDraft)[] {
+  return (Object.keys(CONFIG) as (keyof BrandDraft)[]).filter((field) => stored[field] !== draft[field]);
+}
+
 export function isDraftDirty(stored: BrandDraft, draft: BrandDraft): boolean {
-  return (Object.keys(CONFIG) as (keyof BrandDraft)[]).some((field) => stored[field] !== draft[field]);
+  return changedFields(stored, draft).length > 0;
+}
+
+/**
+ * The draft as it will be stored: text trimmed, the colour in lower case. Saving it this way leaves
+ * nothing that still differs from the stored values afterwards.
+ */
+export function tidyDraft(draft: BrandDraft): BrandDraft {
+  const text = (field: "name" | "description" | "color" | "mailFooter") => CONFIG[field].write(draft[field]);
+  return {
+    ...draft,
+    name: text("name"),
+    description: text("description"),
+    color: text("color"),
+    mailFooter: text("mailFooter"),
+  };
+}
+
+/** Why the draft cannot be saved yet, by field; empty when it can. */
+export function draftProblems(draft: BrandDraft): Partial<Record<"name" | "color", "nameRequired" | "colorInvalid">> {
+  return {
+    ...(draft.name.trim() ? {} : { name: "nameRequired" as const }),
+    ...(draft.color && !isHexColor(draft.color) ? { color: "colorInvalid" as const } : {}),
+  };
 }
 
 /**
  * After the stored values change (a refresh), keep what the user is editing and take the
  * new stored value for every field they have not touched.
  */
-export function rebaseDraft(previous: BrandDraft, next: BrandDraft, draft: BrandDraft): BrandDraft {
+export function rebaseDraft(
+  previous: BrandDraft,
+  next: BrandDraft,
+  draft: BrandDraft,
+  sent: Partial<BrandDraft> = {}
+): BrandDraft {
   const result = { ...draft };
   (Object.keys(CONFIG) as (keyof BrandDraft)[]).forEach((field) => {
-    if (draft[field] === previous[field]) {
+    // A field still showing what a save just sent takes what the server keeps of it (custom CSS
+    // comes back cleaned), so the save does not leave a change behind.
+    const justSaved = field in sent && next[field] !== previous[field] && draft[field] === sent[field];
+    if (draft[field] === previous[field] || justSaved) {
       (result as Record<string, unknown>)[field] = next[field];
     }
   });

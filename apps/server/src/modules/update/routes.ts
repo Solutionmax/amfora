@@ -2,7 +2,7 @@ import { FastifyInstance } from "fastify";
 import { z } from "zod";
 
 import { createAdminGuard } from "../../shared/admin-guard";
-import { UpdateController } from "./controller";
+import { UpdateController, type DismissRoute, type StatusRoute } from "./controller";
 
 const UpdateStatusSchema = z.object({
   currentVersion: z.string().nullable().describe("The running version"),
@@ -15,6 +15,42 @@ const UpdateStatusSchema = z.object({
   canApply: z.boolean().describe("Whether over the air updating is installed on the host"),
   applying: z.boolean().describe("Whether an update is running right now"),
   checkEnabled: z.boolean().describe("Whether this installation checks for updates at all"),
+  level: z
+    .enum(["required", "recommended", "available", "none"])
+    .describe("How urgent the newest release is for this installation: none when it is not behind"),
+  security: z
+    .object({
+      level: z.enum(["required", "recommended"]).describe("required cannot wait, recommended can"),
+      fixedIn: z.string().describe("The first version without the issue"),
+      summary: z.string().describe("One line about the issue, from the signed manifest"),
+      severity: z.enum(["critical", "high", "medium", "low"]).describe("The worst severity among the advisories"),
+      advisories: z.array(
+        z.object({
+          id: z.string().describe("Advisory id, such as a CVE"),
+          severity: z.enum(["critical", "high", "medium", "low"]),
+          summary: z.string(),
+        })
+      ),
+    })
+    .nullable()
+    .describe("The security block of the newest release, when this installation is still below its fixed_in"),
+  updated: z
+    .object({
+      version: z.string().describe("The version this installation was updated to"),
+      previous: z.string().nullable().describe("The version before, when known"),
+      at: z.string().describe("When the new version first started"),
+    })
+    .nullable()
+    .describe("The last update of this installation, during the days it is told"),
+  notices: z
+    .array(
+      z.object({
+        level: z.enum(["required", "recommended", "available", "updated"]),
+        version: z.string(),
+        dismissId: z.string().nullable().describe("What hides it; null for a required update, which cannot be hidden"),
+      })
+    )
+    .describe("The notices for the corner of the app, top first, without the ones this administrator closed"),
 });
 
 const UpdateProgressSchema = z.object({
@@ -39,7 +75,7 @@ export async function updateRoutes(app: FastifyInstance) {
    */
   const adminOnly = createAdminGuard();
 
-  app.get(
+  app.get<StatusRoute>(
     "/update/status",
     {
       preValidation: adminOnly,
@@ -105,5 +141,31 @@ export async function updateRoutes(app: FastifyInstance) {
       },
     },
     updateController.apply.bind(updateController)
+  );
+
+  app.post<DismissRoute>(
+    "/update/notices/dismiss",
+    {
+      preValidation: adminOnly,
+      schema: {
+        tags: ["Update"],
+        operationId: "dismissUpdateNotice",
+        summary: "Hide an update notice",
+        description:
+          "Hides a notice in the corner of the app for the administrator asking, until the next release. A required security update cannot be hidden.",
+        body: z.object({
+          id: z.string().min(1).max(80).describe("The dismissId of the notice, such as update.recommended.2.6.1"),
+        }),
+        response: {
+          200: z.object({ id: z.string() }),
+          400: z.object({ error: z.string() }),
+          401: z.object({ error: z.string() }),
+          403: z.object({ error: z.string() }),
+          409: z.object({ error: z.string() }),
+          500: z.object({ error: z.string() }),
+        },
+      },
+    },
+    updateController.dismissNotice.bind(updateController)
   );
 }

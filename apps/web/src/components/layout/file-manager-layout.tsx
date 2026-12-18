@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 
 import { BrandMark } from "@/components/brand/brand-mark";
 import { AppSidebar } from "@/components/layout/app-sidebar";
+import { CornerStack } from "@/components/layout/corner-stack";
 import { NotificationBell } from "@/components/layout/notification-bell";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -82,6 +83,7 @@ export function FileManagerLayout({ children, title, subline, actions, variant =
             <div className="flex min-w-0 flex-col gap-10">{children}</div>
           </main>
         )}
+        <CornerStack />
       </div>
     </div>
   );

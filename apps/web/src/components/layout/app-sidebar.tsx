@@ -37,7 +37,10 @@ import { useAuth } from "@/contexts/auth-context";
 import { useSecureConfigValue } from "@/hooks/use-secure-configs";
 import { useUpdateStatus } from "@/hooks/use-update-status";
 import { getDiskSpace, logout as logoutAPI } from "@/http/endpoints";
+import type { UpdateLevel } from "@/http/endpoints/update";
+import { leaveTo } from "@/lib/leave-guard";
 import { ringPercent, storageLevel, type StorageLevel } from "@/lib/storage-usage";
+import { menuLevel } from "@/lib/update-notices";
 import { cn } from "@/lib/utils";
 import packageJson from "../../../package.json";
 
@@ -51,6 +54,28 @@ const LEVEL_STYLE: Record<StorageLevel, { ring: string; text: string }> = {
   normal: { ring: "stroke-primary", text: "" },
   almostFull: { ring: "stroke-warn", text: "font-semibold text-warn" },
   full: { ring: "stroke-bad", text: "font-semibold text-bad" },
+};
+
+/** The update notice in the menu takes the colour of the level; amber says Recommended, as the full words do not fit. */
+const UPDATE_PILL: Record<UpdateLevel, { dot: string; text: string; hover: string; label: string }> = {
+  required: {
+    dot: "bg-bad",
+    text: "text-bad",
+    hover: "hover:shadow-[0_0_0_1px_color-mix(in_oklab,var(--bad)_45%,var(--line)),0_1px_2px_rgba(14,32,54,.06)]",
+    label: "navbar.updateSecurity",
+  },
+  recommended: {
+    dot: "bg-warn",
+    text: "text-warn",
+    hover: "hover:shadow-[0_0_0_1px_color-mix(in_oklab,var(--warn)_45%,var(--line)),0_1px_2px_rgba(14,32,54,.06)]",
+    label: "navbar.updateRecommended",
+  },
+  available: {
+    dot: "bg-primary",
+    text: "text-primary",
+    hover: "hover:shadow-[0_0_0_1px_color-mix(in_oklab,var(--primary)_45%,var(--line)),0_1px_2px_rgba(14,32,54,.06)]",
+    label: "navbar.updateAvailable",
+  },
 };
 
 // The menu is drawn again on every page; the ring only draws itself in the first time.
@@ -138,6 +163,8 @@ export function AppSidebar({ onNavigate }: { onNavigate?: () => void }) {
     return t(level === LEVEL_STYLE.almostFull ? "navbar.storageOnlyFree" : "navbar.storageFree", { size });
   };
   const onProfile = pathname === "/profile";
+  const menu = menuLevel(update);
+  const pill = menu ? UPDATE_PILL[menu] : null;
 
   const item = (entry: NavEntry) => {
     const active = pathname === entry.href || pathname.startsWith(`${entry.href}/`);
@@ -256,16 +283,20 @@ export function AppSidebar({ onNavigate }: { onNavigate?: () => void }) {
           <IconChevronRight className="size-4 text-ink-icon" aria-hidden="true" />
         </Link>
 
-        {isAdmin && update?.updateAvailable && !update.applying && (
+        {isAdmin && pill && (
           <Link
             href="/settings/general"
             onClick={onNavigate}
             data-testid="sidebar-update"
-            className="group flex h-[38px] min-w-0 items-center gap-[11px] rounded-[10px] bg-surface pl-[13px] pr-3.5 shadow-[0_0_0_1px_var(--line),0_1px_2px_rgba(14,32,54,.06)] transition-shadow duration-150 hover:shadow-[0_0_0_1px_color-mix(in_oklab,var(--primary)_45%,var(--line)),0_1px_2px_rgba(14,32,54,.06)]"
+            data-level={menu}
+            className={cn(
+              "group flex h-[38px] min-w-0 items-center gap-[11px] rounded-[10px] bg-surface pl-[13px] pr-3.5 shadow-[0_0_0_1px_var(--line),0_1px_2px_rgba(14,32,54,.06)] transition-shadow duration-150",
+              pill.hover
+            )}
           >
-            <span className="update-pulse relative size-2 shrink-0 rounded-full bg-primary" aria-hidden="true" />
-            <span className="min-w-0 flex-1 truncate text-[13px] font-semibold">{t("navbar.updateAvailable")}</span>
-            <span className="mono shrink-0 text-[11.5px] text-primary">{update.latestVersion}</span>
+            <span className={cn("update-pulse relative size-2 shrink-0 rounded-full", pill.dot)} aria-hidden="true" />
+            <span className="min-w-0 flex-1 truncate text-[13px] font-semibold">{t(pill.label)}</span>
+            <span className={cn("mono shrink-0 text-[11.5px]", pill.text)}>{update?.latestVersion}</span>
           </Link>
         )}
 
@@ -275,7 +306,12 @@ export function AppSidebar({ onNavigate }: { onNavigate?: () => void }) {
           <LanguageSwitcher />
           <ModeToggle />
           {!onNavigate && <NotificationBell />}
-          <Button variant="ghost" size="icon" onClick={handleLogout} aria-label={t("navbar.logout")}>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => leaveTo("/login", () => void handleLogout())}
+            aria-label={t("navbar.logout")}
+          >
             <IconLogout className="size-[17px]" />
           </Button>
           {hideVersion !== "true" && (

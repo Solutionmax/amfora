@@ -7,11 +7,14 @@ import { useFormatter, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { FormSection } from "@/components/ui/form-section";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useUpdateInstall } from "@/components/update/use-update-install";
 import { useUpdateStatus } from "@/hooks/use-update-status";
-import { applyUpdate } from "@/http/endpoints/update";
 import { cn } from "@/lib/utils";
 import { bundledNotesFor, noteLines, releaseNotesUrl } from "../release-notes";
-import { UpdateProgressDialog } from "./update-progress-dialog";
+
+/** "See what changed" in the corner notices opens this block at one of these. */
+const WAITING_NOTES_ID = "update-notes";
+const RUNNING_NOTES_ID = "running-notes";
 
 /** What a release changed, one line per change, and the way to the full notes on the website. */
 function ReleaseNotes({ lines, version }: { lines: readonly string[]; version: string | null }) {
@@ -50,10 +53,11 @@ export function VersionBand() {
   const loadStatus = useUpdateStatus((store) => store.load);
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [progressOpen, setProgressOpen] = useState(false);
-  const [progressTarget, setProgressTarget] = useState<string | null>(null);
   // Opening on its own happens once per page load, not again after the dialog is closed.
   const reopenedRef = useRef(false);
+  const runningNotesRef = useRef<HTMLDetailsElement>(null);
+  // Following a link from the corner happens once, when the notes are there to scroll to.
+  const followedHashRef = useRef(false);
 
   const load = useCallback(
     async (refresh = false) => {
@@ -70,6 +74,9 @@ export function VersionBand() {
     [loadStatus, t]
   );
 
+  const install = useUpdateInstall({ onClosed: () => void load() });
+  const { showProgress } = install;
+
   useEffect(() => {
     load();
   }, [load]);
@@ -78,28 +85,24 @@ export function VersionBand() {
   useEffect(() => {
     if (!status?.applying || reopenedRef.current) return;
     reopenedRef.current = true;
-    setProgressTarget(status.latestVersion);
-    setProgressOpen(true);
+    showProgress(status.latestVersion);
+  }, [status, showProgress]);
+
+  // "See what changed" in the corner: the notes of the waiting release, or those of the one that runs.
+  useEffect(() => {
+    if (!status || followedHashRef.current) return;
+    const id = window.location.hash.slice(1);
+    if (id !== WAITING_NOTES_ID && id !== RUNNING_NOTES_ID) return;
+    followedHashRef.current = true;
+    if (id === RUNNING_NOTES_ID && runningNotesRef.current) runningNotesRef.current.open = true;
+    document.getElementById(id)?.scrollIntoView({ block: "start", behavior: "smooth" });
   }, [status]);
 
   const onApply = async () => {
-    setIsBusy(true);
     setError(null);
-    try {
-      await applyUpdate();
-      reopenedRef.current = true;
-      setProgressTarget(status?.latestVersion ?? null);
-      setProgressOpen(true);
-    } catch {
-      setError(t("updates.applyFailed"));
-    } finally {
-      setIsBusy(false);
-    }
-  };
-
-  const onProgressClosed = () => {
-    setProgressOpen(false);
-    load();
+    const result = await install.start();
+    if (result.status === "started") reopenedRef.current = true;
+    if (result.status === "failed") setError(result.message);
   };
 
   const checked = status?.checkedAt
@@ -164,7 +167,7 @@ export function VersionBand() {
             )}
           </div>
           {canInstall && (
-            <Button type="button" disabled={isBusy} onClick={onApply}>
+            <Button type="button" disabled={isBusy || install.isStarting} onClick={onApply}>
               <IconDownload aria-hidden="true" />
               {t("admin.settings.version.install", { version: status?.latestVersion ?? "" })}
             </Button>
@@ -174,9 +177,10 @@ export function VersionBand() {
 
       {waitingNotes.length > 0 && (
         <section
+          id={WAITING_NOTES_ID}
           data-testid="update-waiting-notes"
           aria-label={t("admin.settings.version.newIn", { version: status?.latestVersion ?? "" })}
-          className="border-t border-line pt-3.5"
+          className="scroll-mt-24 border-t border-line pt-3.5"
         >
           <h3 className="mb-2 flex flex-wrap items-baseline gap-x-2 font-sans text-[13px] font-medium tracking-normal text-ink-2">
             {t("admin.settings.version.newIn", { version: status?.latestVersion ?? "" })}
@@ -186,8 +190,13 @@ export function VersionBand() {
         </section>
       )}
 
-      {waitingNotes.length === 0 && runningNotes && (
-        <details data-testid="update-running-notes" className="group border-t border-line pt-3.5">
+      {runningNotes && (
+        <details
+          id={RUNNING_NOTES_ID}
+          ref={runningNotesRef}
+          data-testid="update-running-notes"
+          className="group scroll-mt-24 border-t border-line pt-3.5"
+        >
           <summary className="flex cursor-pointer list-none items-center gap-2 rounded-[6px] text-[13px] font-medium text-ink-2 hover:text-ink [&::-webkit-details-marker]:hidden">
             <IconChevronRight
               className="size-4 shrink-0 text-ink-icon transition-transform duration-150 group-open:rotate-90"
@@ -201,7 +210,7 @@ export function VersionBand() {
         </details>
       )}
 
-      <UpdateProgressDialog open={progressOpen} targetVersion={progressTarget} onClose={onProgressClosed} />
+      {install.dialog}
     </FormSection>
   );
 }

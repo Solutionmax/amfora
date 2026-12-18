@@ -1689,6 +1689,8 @@
     "roleUser": "Member",
     "storageFull": "Full",
     "updateAvailable": "Update available",
+    "updateSecurity": "Security update",
+    "updateRecommended": "Recommended",
     "storageUsed": "<b>{size}</b> used",
     "storageFree": "{size} free",
     "storageOnlyFree": "Only {size} free",
@@ -2169,9 +2171,9 @@
   },
   "releaseNotes": {
     "items": {
-      "paper": "A fourth look for the public pages, Paper: a share opens as sheets on a sand table with a real preview for photos, and a secret is written and read on a sheet that turns over. Choose it under Customization.",
-      "capio": "Capio, the screen capture app, is recognised by its API key. What it uploads carries a Capio label and has its own page in the menu, and you can keep a capture after its link ends.",
-      "fixes": "Fixed: settings save again on every settings page, and This server shows the address Amfora is installed on."
+      "security": "Security: Next.js 15.5.31 closes a remote code execution in image optimization, the server libraries get their published fixes, and a share accepts at most 1000 files or folders and 100 recipients per request.",
+      "notices": "Update notices in the bottom right corner for admins. A required security update shows in red and stays until you update; a recommended update (amber) and a new version (blue) can be hidden until the next release. After an update a green notice confirms it.",
+      "saving": "Settings save per block: Save shows right under what you change and turns into Saved, without a message in the corner. Leaving a page with unsaved changes asks first."
     }
   },
   "resetPassword": {
@@ -3984,7 +3986,27 @@
     },
     "showPassword": "Show password",
     "hidePassword": "Hide password",
-    "menu": "Menu"
+    "menu": "Menu",
+    "blockSave": {
+      "unsaved": "{count, plural, one {<b>#</b> unsaved change} other {<b>#</b> unsaved changes}}",
+      "saving": "Saving",
+      "saved": "Saved",
+      "notSaved": "Not saved.",
+      "fixAbove": "Fix the field above first.",
+      "fixMarked": "Fix the field marked in red first.",
+      "tryAgain": "Try again",
+      "noAnswer": "The server did not answer. Your changes are still here.",
+      "refused": "The server could not save it. Your changes are still here."
+    },
+    "leave": {
+      "title": "Save your changes?",
+      "text": "You are leaving {where}. {count, plural, one {This change is not saved yet.} other {These changes are not saved yet.}}",
+      "stay": "Keep editing",
+      "discard": "Discard changes",
+      "save": "Save and leave",
+      "on": "On",
+      "off": "Off"
+    }
   },
   "updates": {
     "title": "Updates",
@@ -4029,6 +4051,26 @@
       "notesRunning": "What's new in version {version}",
       "released": "released {date}",
       "fullNotes": "Full release notes"
+    },
+    "corner": {
+      "kicker": {
+        "required": "Security update · required",
+        "recommended": "Recommended update",
+        "available": "Update available",
+        "updated": "Updated"
+      },
+      "titleSecurity": "Amfora {version} closes a {severity, select, critical {critical} high {high} medium {medium} other {low}} severity issue",
+      "titleAvailable": "Amfora {version} is available",
+      "titleUpdated": "Amfora {version} is installed",
+      "running": "You are running {version}.",
+      "dockerHost": "Update on the Docker host:",
+      "updatedAt": "Updated {day} at {time}.",
+      "updatedOn": "Updated on {date}.",
+      "seeChanges": "See what changed",
+      "howTo": "How to update",
+      "hide": "Hide until the next release",
+      "hideFailed": "The notice could not be hidden. Try again.",
+      "startFailed": "The update could not be started: {reason}."
     }
   },
   "uploadFile": {

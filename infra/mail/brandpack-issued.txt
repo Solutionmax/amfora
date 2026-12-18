@@ -38,5 +38,6 @@ and the right of withdrawal: https://amfora.solutionmax.net/legal.html#terms
 --
 SolutionMAX, Lafayette Raymon Matulessy, Carrer de Creta 105,
 03130 Santa Pola (Alicante), Spain. NIF ESZ2822653Y.
-Questions, refunds and support: mail@solutionmax.net
+Questions and support: support@solutionmax.net
+Refunds: mail@solutionmax.net
 Amfora is Apache-2.0 open source; a brandpack changes the interface, not the licence.

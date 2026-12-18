@@ -1,4 +1,5 @@
 import { FastifyReply, FastifyRequest } from "fastify";
+import { ZodError } from "zod";
 
 import { getSharePassword } from "../../shared/share-password";
 import { actorOf, placeOfRequest, recordRequestActivity } from "../activity/activity";
@@ -35,8 +36,8 @@ export class ReverseShareController {
       return reply.status(201).send({ reverseShare });
     } catch (error: any) {
       console.error("Create Reverse Share Error:", error);
-      if (error.errors) {
-        return reply.status(400).send({ error: error.errors });
+      if (error instanceof ZodError) {
+        return reply.status(400).send({ error: error.issues });
       }
       return reply.status(400).send({ error: error.message || "Unknown error occurred" });
     }

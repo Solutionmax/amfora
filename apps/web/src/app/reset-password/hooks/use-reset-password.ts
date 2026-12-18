@@ -18,7 +18,7 @@ const createSchema = (t: (key: string) => string) =>
       confirmPassword: z.string().min(8, t("validation.passwordLength")),
     })
     .refine((data) => data.password === data.confirmPassword, {
-      message: t("validation.passwordsMatch"),
+      error: t("validation.passwordsMatch"),
       path: ["confirmPassword"],
     });
 

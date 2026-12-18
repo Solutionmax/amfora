@@ -51,11 +51,12 @@ export const UserResponseSchema = z.object({
   image: z.string().nullable(),
   isAdmin: z.boolean(),
   isActive: z.boolean(),
-  // A user parsed once is a number already, and a route response schema parses it again.
-  storageLimitBytes: z
-    .union([z.bigint(), z.number()])
-    .nullable()
-    .transform((bytes) => (bytes === null ? null : Number(bytes))),
+  // The database hands out a bigint, the API answers with a number. A codec rather than a
+  // transform, because a route response schema encodes the parsed user again.
+  storageLimitBytes: z.codec(z.union([z.bigint(), z.number()]).nullable(), z.number().nullable(), {
+    decode: (bytes) => (bytes === null ? null : Number(bytes)),
+    encode: (bytes) => bytes,
+  }),
   createdAt: z.date(),
   updatedAt: z.date(),
 });

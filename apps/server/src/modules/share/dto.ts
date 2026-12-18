@@ -2,6 +2,10 @@ import { z } from "zod";
 
 import { scanSchema } from "../scan/schema";
 
+/** Generous ceilings on lists a client sends, so one request cannot carry an unbounded array. */
+const MAX_SHARE_ITEMS = 1000;
+const MAX_RECIPIENTS = 100;
+
 export const CreateShareSchema = z
   .object({
     name: z.string().optional().describe("The share name"),
@@ -9,14 +13,14 @@ export const CreateShareSchema = z
     expiration: z
       .string()
       .datetime({
-        message: "Data de expiração deve estar no formato ISO 8601 (ex: 2025-02-06T13:20:49Z)",
+        error: "Data de expiração deve estar no formato ISO 8601 (ex: 2025-02-06T13:20:49Z)",
       })
       .optional(),
-    files: z.array(z.string()).optional().describe("The file IDs"),
-    folders: z.array(z.string()).optional().describe("The folder IDs"),
+    files: z.array(z.string()).max(MAX_SHARE_ITEMS).optional().describe("The file IDs"),
+    folders: z.array(z.string()).max(MAX_SHARE_ITEMS).optional().describe("The folder IDs"),
     password: z.string().optional().describe("The share password"),
     maxViews: z.number().optional().nullable().describe("The maximum number of views"),
-    recipients: z.array(z.string().email()).optional().describe("The recipient emails"),
+    recipients: z.array(z.string().email()).max(MAX_RECIPIENTS).optional().describe("The recipient emails"),
     groupId: z.string().nullable().optional().describe("Limit the share to the members of this group"),
   })
   .refine(
@@ -26,7 +30,7 @@ export const CreateShareSchema = z
       return hasFiles || hasFolders;
     },
     {
-      message: "At least one file or folder must be selected to create a share",
+      error: "At least one file or folder must be selected to create a share",
     }
   );
 
@@ -38,7 +42,7 @@ export const UpdateShareSchema = z.object({
   expiration: z.string().datetime().nullable().optional(),
   password: z.string().optional(),
   maxViews: z.number().optional().nullable(),
-  recipients: z.array(z.string().email()).optional(),
+  recipients: z.array(z.string().email()).max(MAX_RECIPIENTS).optional(),
   // Missing leaves the group alone, null makes the share open to anyone with the link again.
   groupId: z.string().nullable().optional(),
 });
@@ -128,8 +132,11 @@ export const UpdateSharePasswordSchema = z.object({
 
 export const UpdateShareItemsSchema = z
   .object({
-    files: z.array(z.string().min(1, "File ID is required").describe("The file IDs")).optional(),
-    folders: z.array(z.string().min(1, "Folder ID is required").describe("The folder IDs")).optional(),
+    files: z.array(z.string().min(1, "File ID is required").describe("The file IDs")).max(MAX_SHARE_ITEMS).optional(),
+    folders: z
+      .array(z.string().min(1, "Folder ID is required").describe("The folder IDs"))
+      .max(MAX_SHARE_ITEMS)
+      .optional(),
   })
   .refine(
     (data) => {
@@ -138,12 +145,12 @@ export const UpdateShareItemsSchema = z
       return hasFiles || hasFolders;
     },
     {
-      message: "At least one file or folder must be provided",
+      error: "At least one file or folder must be provided",
     }
   );
 
 export const UpdateShareRecipientsSchema = z.object({
-  emails: z.array(z.string().email("Invalid email format").describe("The recipient emails")),
+  emails: z.array(z.string().email("Invalid email format").describe("The recipient emails")).max(MAX_RECIPIENTS),
 });
 
 export const CreateShareAliasSchema = z.object({

@@ -15,7 +15,11 @@ const DEFAULT_FONT = "default";
 const RADIUS_STEP_PX = 2;
 
 /** Accent swatches with a hex field, the corner radius slider and the font. Previews at once. */
-export function AppearanceSection({ draft, update }: Pick<CustomizationDraft, "draft" | "update">) {
+export function AppearanceSection({
+  draft,
+  update,
+  problems,
+}: Pick<CustomizationDraft, "draft" | "update" | "problems">) {
   const t = useTranslations();
   const hex = draft.color || SWATCHES[0];
   // A font family of somebody's own (set through the API) still shows up as its own option.
@@ -56,10 +60,17 @@ export function AppearanceSection({ draft, update }: Pick<CustomizationDraft, "d
               maxLength={7}
               spellCheck={false}
               aria-invalid={!/^#[0-9a-f]{6}$/i.test(hex)}
+              aria-describedby={problems.color ? "accent-hex-error" : undefined}
             />
           </span>
         </div>
-        <p className="text-[12.5px] text-ink-3">{t("admin.customization.look.accentHint")}</p>
+        {problems.color ? (
+          <p id="accent-hex-error" className="text-[12.5px] text-bad">
+            {t(`customization.calm.${problems.color}`)}
+          </p>
+        ) : (
+          <p className="text-[12.5px] text-ink-3">{t("admin.customization.look.accentHint")}</p>
+        )}
       </div>
 
       <div className="grid gap-2">

@@ -1,5 +1,7 @@
 import crypto from "node:crypto";
 
+import { parseSecurity, ReleaseSecurity } from "./security";
+
 /**
  * Verifies a signed release manifest.
  *
@@ -23,6 +25,8 @@ export interface ReleaseManifest {
   digest: string;
   notes: string;
   released_at: string;
+  /** The optional security block (security.ts). Null when absent or not exactly the expected shape. */
+  security: ReleaseSecurity | null;
 }
 
 function publicKeyFrom(hex: string): crypto.KeyObject {
@@ -103,5 +107,7 @@ export function verifyManifest(token: string, publicKeyHex: string): ReleaseMani
     digest: manifest.digest,
     notes: typeof manifest.notes === "string" ? manifest.notes : "",
     released_at: typeof manifest.released_at === "string" ? manifest.released_at : "",
+    // A broken block costs the warning, never the update: the release then reads as an ordinary one.
+    security: parseSecurity(parsed.security, manifest.version),
   };
 }

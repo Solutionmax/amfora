@@ -23,7 +23,7 @@ const UNIT_MULTIPLIERS: Record<Unit, number> = {
   PB: 1024 * 1024 * 1024 * 1024 * 1024,
 };
 
-function bytesToHumanReadable(bytes: string): { value: string; unit: Unit } {
+export function bytesToHumanReadable(bytes: string): { value: string; unit: Unit } {
   const numBytes = parseInt(bytes, 10);
 
   if (!numBytes || numBytes <= 0) {

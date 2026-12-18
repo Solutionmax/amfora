@@ -1,14 +1,17 @@
 "use client";
 
+import type { KeyboardEvent } from "react";
 import { useTranslations } from "next-intl";
 
 import { LoadError } from "@/app/settings/components/load-error";
 import { PartHead } from "@/app/settings/components/part-head";
 import { useSettingsArea } from "@/app/settings/components/settings-context";
 import { normalizePublicTheme } from "@/components/brand/public-theme";
-import { SaveBar } from "@/components/ui/save-bar";
+import { BlockSave } from "@/components/ui/block-save";
+import { LeaveGuard } from "@/components/ui/leave-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAppInfo } from "@/contexts/app-info-context";
+import { blockKeyAction } from "@/lib/block-save";
 import { AppearanceSection } from "./components/appearance-section";
 import { BrandSection } from "./components/brand-section";
 import { BrandpackSection } from "./components/brandpack-section";
@@ -46,22 +49,46 @@ function CustomizationSkeleton() {
 }
 
 function CustomizationForm() {
+  const t = useTranslations();
   const form = useCustomizationDraft();
+
+  // Enter in a field saves the draft, Escape puts it back; keys from lists drawn elsewhere are left alone.
+  const onKeyDown = (event: KeyboardEvent<HTMLFormElement>) => {
+    if (!(event.target instanceof HTMLElement) || !event.currentTarget.contains(event.target)) return;
+    const action = blockKeyAction(
+      { key: event.key, defaultPrevented: event.defaultPrevented, isComposing: event.nativeEvent.isComposing },
+      { tagName: event.target.tagName, type: (event.target as HTMLInputElement).type }
+    );
+    if (action === "save") {
+      event.preventDefault();
+      void form.save();
+    } else if (action === "discard" && form.state !== "idle" && form.state !== "saving") {
+      event.preventDefault();
+      form.discard();
+    }
+  };
+
+  const saveLine = (
+    <BlockSave
+      state={form.state}
+      changes={form.changes}
+      reason={form.reason}
+      invalidText={t("ui.blockSave.fixMarked")}
+      onSave={() => void form.save()}
+      onDiscard={form.discard}
+    />
+  );
 
   return (
     <div className={LAYOUT}>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          form.save();
-        }}
-        className="min-w-0"
-      >
-        <BrandSection draft={form.draft} update={form.update} />
-        <AppearanceSection draft={form.draft} update={form.update} />
+      <form onSubmit={(event) => event.preventDefault()} onKeyDown={onKeyDown} className="min-w-0" noValidate>
+        <BrandSection draft={form.draft} update={form.update} problems={form.problems} />
+        <AppearanceSection draft={form.draft} update={form.update} problems={form.problems} />
         <PublicPagesSection draft={form.draft} update={form.update} hasBrandpack={form.hasBrandpack} />
         <EmailsSection draft={form.draft} update={form.update} />
         <BrandpackSection draft={form.draft} update={form.update} hasBrandpack={form.hasBrandpack} />
+        {/* Narrower screens show the preview below the form: the line stays in view at the bottom while the form scrolls. */}
+        <div className="bsave-dock sticky bottom-0 z-10 xl:hidden">{saveLine}</div>
       </form>
       <div className="xl:sticky xl:top-8">
         <PreviewPanel
@@ -71,8 +98,15 @@ function CustomizationForm() {
           showCredit={form.draft.showCredit}
           mail={<MailFrame draft={form.draft} />}
         />
+        {/* Under the preview, which shows exactly what Save writes. */}
+        <div className="hidden xl:block">{saveLine}</div>
       </div>
-      <SaveBar visible={form.dirty} saving={form.saving} onDiscard={form.discard} onSave={form.save} />
+      <LeaveGuard
+        where={t("admin.settings.parts.customization.title")}
+        changes={form.leaveChanges}
+        onSave={form.save}
+        onDiscard={form.discard}
+      />
     </div>
   );
 }

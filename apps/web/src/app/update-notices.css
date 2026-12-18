@@ -1,0 +1,256 @@
+/* Update notices in the corner (components/update/update-notice.tsx), as in the mockup of 18 Dec.
+   Built like the update banner of Pharos: a bar on the left, a soft tint, a mono label and a round
+   cross, floating in the corner instead of across the page. Red is the default and has no cross. */
+.upd {
+  --upd-mono: var(--font-jetbrains, ui-monospace), ui-monospace, monospace;
+  --c: var(--bad);
+  --c-soft: var(--bad-soft);
+  --upd-ring: 20%;
+  --upd-on-bad: #ffffff;
+  --upd-float: 0 22px 44px -24px rgba(14, 32, 54, 0.42), 0 6px 14px -8px rgba(14, 32, 54, 0.14);
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px 15px 17px;
+  border-radius: 4px 12px 12px 4px;
+  background: var(--c-soft);
+  color: var(--ink);
+  box-shadow:
+    inset 3px 0 0 var(--c),
+    0 0 0 1px color-mix(in oklab, var(--c) var(--upd-ring), var(--line)),
+    var(--upd-float);
+}
+.dark .upd {
+  --upd-ring: 30%;
+  --upd-on-bad: #1a0705;
+  --upd-float: 0 22px 44px -20px rgba(0, 0, 0, 0.8), 0 6px 14px -8px rgba(0, 0, 0, 0.5);
+}
+.upd[data-level="recommended"] {
+  --c: var(--warn);
+  --c-soft: var(--warn-soft);
+}
+.upd[data-level="available"] {
+  --c: var(--primary);
+  --c-soft: var(--primary-soft);
+}
+.upd[data-level="updated"] {
+  --c: var(--ok);
+  --c-soft: var(--ok-soft);
+}
+.upd.is-new {
+  animation: upd-in 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.upd.is-leaving {
+  animation: upd-out 0.2s ease-in both;
+}
+.upd:has(.upd-x) {
+  padding-right: 44px;
+}
+.upd-ic {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--c);
+  box-shadow: 0 1px 2px rgba(14, 32, 54, 0.1);
+}
+.upd-ic svg {
+  width: 17px;
+  height: 17px;
+}
+.upd-b {
+  flex: 1;
+  min-width: 0;
+}
+.upd-k {
+  display: block;
+  font-family: var(--upd-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--c);
+}
+.upd-t {
+  display: block;
+  margin-top: 7px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.005em;
+}
+.upd-s {
+  margin-top: 3px;
+  font-size: 12.75px;
+  line-height: 1.5;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+.upd-s code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  font-family: var(--upd-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--ink);
+  background: color-mix(in oklab, var(--surface) 70%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--c) 18%, var(--line));
+}
+.upd-a {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 11px;
+}
+.upd-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
+}
+.upd-btn svg {
+  width: 16px;
+  height: 16px;
+  color: var(--ink-icon);
+}
+.upd-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.upd-btn.out:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+.upd-btn.pri {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.upd-btn.pri svg {
+  color: var(--primary-foreground);
+}
+.upd-btn.pri:hover:not(:disabled) {
+  border-color: color-mix(in oklab, var(--primary) 82%, #000);
+  background: color-mix(in oklab, var(--primary) 82%, #000);
+}
+.upd-btn.danger {
+  border-color: var(--bad);
+  background: var(--bad);
+  color: var(--upd-on-bad);
+}
+.upd-btn.danger svg {
+  color: var(--upd-on-bad);
+}
+.upd-btn.danger:hover:not(:disabled) {
+  border-color: color-mix(in oklab, var(--bad) 84%, #000);
+  background: color-mix(in oklab, var(--bad) 84%, #000);
+}
+.dark .upd-btn.danger:hover:not(:disabled) {
+  border-color: color-mix(in oklab, var(--bad) 86%, #fff);
+  background: color-mix(in oklab, var(--bad) 86%, #fff);
+}
+.upd-more {
+  border-radius: 3px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, var(--ink) 25%, transparent);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  transition: text-decoration-color 0.15s;
+}
+.upd-more:hover {
+  text-decoration-color: var(--ink);
+}
+.upd-more svg {
+  display: inline;
+  width: 13px;
+  height: 13px;
+  margin-left: 3px;
+  vertical-align: -2px;
+  color: var(--ink-3);
+}
+.upd-x {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  color: var(--ink-3);
+  font-size: 18px;
+  line-height: 1;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+.upd-x:hover {
+  color: var(--ink);
+  background: color-mix(in oklab, var(--c) 14%, transparent);
+}
+.upd-btn:focus-visible,
+.upd-more:focus-visible,
+.upd-x:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+@keyframes upd-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes upd-out {
+  to {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+}
+/* On a phone the menu is behind a button, so the corner is all there is; it keeps to the essentials. */
+@media (max-width: 639px) {
+  .upd {
+    gap: 0;
+    padding: 12px 14px 13px 16px;
+  }
+  .upd:has(.upd-x) {
+    padding-right: 40px;
+  }
+  .upd-ic {
+    display: none;
+  }
+  .upd-t {
+    margin-top: 6px;
+  }
+  .upd-a {
+    margin-top: 10px;
+  }
+  .upd[data-level="updated"] .upd-s {
+    display: none;
+  }
+  .upd[data-level="updated"] .upd-a {
+    margin-top: 8px;
+  }
+}

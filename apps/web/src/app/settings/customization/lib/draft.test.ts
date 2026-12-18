@@ -1,7 +1,17 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { changedConfigs, isDraftDirty, radiusFeel, rebaseDraft, remToPx, type BrandDraft } from "./draft";
+import {
+  changedConfigs,
+  changedFields,
+  draftProblems,
+  isDraftDirty,
+  radiusFeel,
+  rebaseDraft,
+  remToPx,
+  tidyDraft,
+  type BrandDraft,
+} from "./draft";
 
 const stored: BrandDraft = {
   name: "Amfora",
@@ -45,6 +55,17 @@ test("rebase keeps edits and takes fresh stored values elsewhere", () => {
   assert.deepEqual(rebaseDraft(stored, next, draft), { ...next, name: "Edited" });
 });
 
+test("a saved field takes what the server keeps of it, so the save leaves no change behind", () => {
+  const sent = { css: "@import url(x.css); a { color: red }" };
+  const cleaned = { ...stored, css: "a { color: red }" };
+  const draft = { ...stored, ...sent };
+
+  assert.deepEqual(rebaseDraft(stored, cleaned, draft, sent), cleaned);
+  // Typed again since: that stays. Nothing stored (a failed save): what was sent stays too.
+  assert.deepEqual(rebaseDraft(stored, cleaned, { ...draft, css: "b {}" }, sent).css, "b {}");
+  assert.deepEqual(rebaseDraft(stored, stored, draft, sent).css, sent.css);
+});
+
 test("radius helpers", () => {
   assert.equal(remToPx("0.5rem"), 8);
   assert.equal(remToPx("nonsense"), 8);
@@ -59,4 +80,24 @@ test("the mail footer line is written on one line, trimmed", () => {
   assert.deepEqual(changedConfigs(stored, draft), [
     { key: "appMailFooter", value: "Northfield Studio, Keizersgracht 12" },
   ]);
+});
+
+test("the changed fields are counted for the line under the preview", () => {
+  assert.deepEqual(changedFields(stored, { ...stored }), []);
+  assert.deepEqual(changedFields(stored, { ...stored, theme: "paper", name: "Clarke" }), ["name", "theme"]);
+});
+
+test("an empty name or a colour that is not a hex code holds the save back", () => {
+  assert.deepEqual(draftProblems(stored), {});
+  assert.deepEqual(draftProblems({ ...stored, name: "  " }), { name: "nameRequired" });
+  assert.deepEqual(draftProblems({ ...stored, color: "#12" }), { color: "colorInvalid" });
+  assert.deepEqual(draftProblems({ ...stored, color: "" }), {});
+});
+
+test("a tidied draft is what the server stores, so nothing differs after a save", () => {
+  const draft = { ...stored, name: " Clarke ", color: "#E5641B", mailFooter: "  Clarke   Studio ", radiusPx: 12 };
+  const tidy = tidyDraft(draft);
+
+  assert.deepEqual(tidy, { ...draft, name: "Clarke", color: "#e5641b", mailFooter: "Clarke Studio" });
+  assert.deepEqual(changedFields(tidyDraft({ ...stored, name: " Amfora " }), stored), []);
 });

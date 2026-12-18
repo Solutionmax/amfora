@@ -3,8 +3,8 @@ import path from "node:path";
 
 import { env } from "../../env";
 import { ReleaseManifest, verifyManifest } from "./manifest";
+import { SecurityNotice, securityNotice, UpdateLevel, updateState } from "./notice";
 import { deriveProgress, trimPartialFirstLine, UpdateProgress, UpdateRequest } from "./progress";
-import { isNewer } from "./version";
 
 /** How long a successful check is reused before the app asks again. */
 const CACHE_MS = 6 * 60 * 60 * 1000;
@@ -42,6 +42,10 @@ export interface UpdateStatus {
   /** True between requesting an update and the host finishing it. */
   applying: boolean;
   checkEnabled: boolean;
+  /** How urgent the newest release is for this installation; "none" when it is not behind. */
+  level: UpdateLevel | "none";
+  /** The security block of the newest release, when this installation is still below its fixed_in. */
+  security: SecurityNotice | null;
 }
 
 interface CachedCheck {
@@ -120,18 +124,21 @@ export class UpdateService {
     }
 
     const manifest = this.checkEnabled ? (check?.manifest ?? null) : null;
+    const update = updateState(manifest, this.currentVersion);
 
     return {
       currentVersion: this.currentVersion,
       latestVersion: manifest?.version ?? null,
       notes: manifest?.notes ?? "",
       releasedAt: manifest?.released_at ?? "",
-      updateAvailable: !!manifest && !!this.currentVersion && isNewer(manifest.version, this.currentVersion),
+      updateAvailable: update !== null,
       checkedAt: check ? new Date(check.checkedAt).toISOString() : null,
       checkError: this.checkEnabled ? (check?.error ?? null) : null,
       canApply: await this.exists(this.otaPath("ota-installed")),
       applying: await this.exists(this.otaPath("update.trigger")),
       checkEnabled: this.checkEnabled,
+      level: update?.level ?? "none",
+      security: securityNotice(update?.security ?? null),
     };
   }
 

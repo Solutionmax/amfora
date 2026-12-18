@@ -10,6 +10,8 @@ import { startStorageCleanupJobs } from "./modules/storage/cleanup";
 import { sealLegacyWorkspaceObjects } from "./modules/storage/seal-legacy";
 import { startTrashJobs } from "./modules/trash/jobs";
 import { requirementFromServer } from "./modules/two-factor/second-step";
+import { readCurrentVersion } from "./modules/update/current-version";
+import { recordVersionStart } from "./modules/update/notice-store";
 import { registerRoutes } from "./routes";
 
 if (typeof globalThis.crypto === "undefined") {
@@ -45,6 +47,11 @@ async function startServer() {
   const { runAutoMigration } = await import("./scripts/migrate-filesystem-to-s3.js");
   await runAutoMigration();
   await sealLegacyWorkspaceObjects();
+  // The first start on a newer version is when an update finished. Not being able to note it
+  // costs the "Updated" notice, never the start.
+  await recordVersionStart(readCurrentVersion()).catch((error) =>
+    console.error("Could not note the running version:", error)
+  );
 
   await app.register(fastifyMultipart, {
     limits: {

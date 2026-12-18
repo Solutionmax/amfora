@@ -168,6 +168,6 @@ export class UserService {
         updatedAt: new Date(),
       },
     });
-    return user;
+    return UserResponseSchema.parse(user);
   }
 }

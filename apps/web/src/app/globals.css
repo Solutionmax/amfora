@@ -605,14 +605,14 @@
   }
 }
 
-/* The update notice in the menu: two rings leave the dot, one after the other. */
+/* The update notice in the menu: two rings leave the dot, one after the other, in the colour of the dot. */
 .update-pulse::before,
 .update-pulse::after {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  background: var(--primary);
+  background: inherit;
   opacity: 0;
   animation: update-pulse 2.6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
 }

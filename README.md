@@ -389,6 +389,12 @@ data stays in place. It brings a fourth look for the public pages (Paper), Capio
 in the app, and settings that save again on every settings page. The full list
 is in the [2.5.1 release notes](docs/RELEASE-2.5.1.md).
 
+Upgrading to 2.6.0 adds two tables, for hidden update notices and for the versions
+the server has run; your data stays in place. It brings update notices in the
+bottom right corner, a signed security level for releases and a security update
+for Next.js and the server libraries: install it soon. The full list is in the
+[2.6.0 release notes](docs/RELEASE-2.6.0.md).
+
 Installations created under Palmr are migrated from `prisma/palmr.db` to
 `prisma/amfora.db`, while an existing internal bucket is preserved when no
 explicit bucket override is supplied. Verify a test share and download after

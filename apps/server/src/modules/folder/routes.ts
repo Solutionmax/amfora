@@ -5,7 +5,6 @@ import { GroupRefusalBodySchema } from "../group/access";
 import { FolderController } from "./controller";
 import {
   CheckFolderSchema,
-  FolderResponseSchema,
   ListFoldersSchema,
   MoveFolderSchema,
   RegisterFolderSchema,

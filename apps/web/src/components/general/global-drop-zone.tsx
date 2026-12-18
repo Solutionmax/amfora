@@ -5,6 +5,7 @@ import { IconCloudUpload, IconLoader, IconX } from "@tabler/icons-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
+import { CornerUploads } from "@/components/layout/corner-stack";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { useUppyUpload } from "@/hooks/useUppyUpload";
@@ -251,8 +252,60 @@ export function GlobalDropZone({ onSuccess, children, currentFolderId }: GlobalD
     }
   };
 
+  // The cards join the update notices in one stack in the corner of the page frame (corner-stack.tsx).
+  const uploadCards =
+    fileUploads.length > 0
+      ? fileUploads.map((upload) => (
+          <div key={upload.id} className="bg-background border rounded-lg shadow-lg p-3 flex items-center gap-3">
+            <div className="flex-shrink-0">{renderFileIcon(upload.file.name)}</div>
+
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2">
+                <p className="text-sm font-medium truncate">{upload.file.name}</p>
+                {getStatusIcon(upload.status)}
+              </div>
+              <p className="text-xs text-muted-foreground">{formatFileSize(upload.file.size)}</p>
+
+              {upload.status === "uploading" && (
+                <div className="mt-1">
+                  <Progress value={upload.progress} className="h-1" />
+                  <p className="text-xs text-muted-foreground mt-1">{upload.progress}%</p>
+                </div>
+              )}
+
+              {upload.status === "error" && upload.error && (
+                <p className="text-xs text-destructive mt-1">{upload.error}</p>
+              )}
+            </div>
+
+            <div className="flex-shrink-0">
+              {upload.status === "error" ? (
+                <div className="flex gap-1">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => retryUpload(upload.id)}
+                    className="h-6 w-6 p-0"
+                    title={t("uploadFile.retry")}
+                  >
+                    <IconLoader size={12} />
+                  </Button>
+                  <Button variant="ghost" size="sm" onClick={() => removeFile(upload.id)} className="h-6 w-6 p-0">
+                    <IconX size={12} />
+                  </Button>
+                </div>
+              ) : upload.status === "success" ? null : (
+                <Button variant="ghost" size="sm" onClick={() => removeFile(upload.id)} className="h-6 w-6 p-0">
+                  <IconX size={12} />
+                </Button>
+              )}
+            </div>
+          </div>
+        ))
+      : null;
+
   return (
-    <>
+    <CornerUploads cards={uploadCards}>
       {children}
 
       {isDragOver && (
@@ -264,58 +317,6 @@ export function GlobalDropZone({ onSuccess, children, currentFolderId }: GlobalD
           </div>
         </div>
       )}
-
-      {fileUploads.length > 0 && (
-        <div className="fixed bottom-4 right-4 z-50 max-w-sm w-full space-y-2">
-          {fileUploads.map((upload) => (
-            <div key={upload.id} className="bg-background border rounded-lg shadow-lg p-3 flex items-center gap-3">
-              <div className="flex-shrink-0">{renderFileIcon(upload.file.name)}</div>
-
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2">
-                  <p className="text-sm font-medium truncate">{upload.file.name}</p>
-                  {getStatusIcon(upload.status)}
-                </div>
-                <p className="text-xs text-muted-foreground">{formatFileSize(upload.file.size)}</p>
-
-                {upload.status === "uploading" && (
-                  <div className="mt-1">
-                    <Progress value={upload.progress} className="h-1" />
-                    <p className="text-xs text-muted-foreground mt-1">{upload.progress}%</p>
-                  </div>
-                )}
-
-                {upload.status === "error" && upload.error && (
-                  <p className="text-xs text-destructive mt-1">{upload.error}</p>
-                )}
-              </div>
-
-              <div className="flex-shrink-0">
-                {upload.status === "error" ? (
-                  <div className="flex gap-1">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => retryUpload(upload.id)}
-                      className="h-6 w-6 p-0"
-                      title={t("uploadFile.retry")}
-                    >
-                      <IconLoader size={12} />
-                    </Button>
-                    <Button variant="ghost" size="sm" onClick={() => removeFile(upload.id)} className="h-6 w-6 p-0">
-                      <IconX size={12} />
-                    </Button>
-                  </div>
-                ) : upload.status === "success" ? null : (
-                  <Button variant="ghost" size="sm" onClick={() => removeFile(upload.id)} className="h-6 w-6 p-0">
-                    <IconX size={12} />
-                  </Button>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-    </>
+    </CornerUploads>
   );
 }

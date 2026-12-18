@@ -9,6 +9,15 @@ import { z } from "zod";
 
 import { useAuth } from "@/contexts/auth-context";
 import { getCurrentUser, removeAvatar, updateUser, uploadAvatar } from "@/http/endpoints";
+import { rebaseValues } from "@/lib/block-save";
+
+const ACCOUNT_FIELDS = ["firstName", "lastName", "username", "email"] as const;
+/** The account fields of a user or of the form, as text. */
+const accountOf = (source: Partial<Record<(typeof ACCOUNT_FIELDS)[number], unknown>> | null | undefined) =>
+  Object.fromEntries(ACCOUNT_FIELDS.map((field) => [field, String(source?.[field] ?? "")])) as Record<
+    (typeof ACCOUNT_FIELDS)[number],
+    string
+  >;
 
 const createSchemas = (t: (key: string) => string) => ({
   profileSchema: z.object({
@@ -29,7 +38,7 @@ const createSchemas = (t: (key: string) => string) => ({
       confirmPassword: z.string().min(8, t("validation.passwordLength")),
     })
     .refine((data) => data.newPassword === data.confirmPassword, {
-      message: t("validation.passwordsMatch"),
+      error: t("validation.passwordsMatch"),
       path: ["confirmPassword"],
     }),
 });
@@ -78,27 +87,37 @@ export function useProfile() {
     }
   }, [t, profileForm, setUser]);
 
+  /** Saves the account block; a failure is thrown for the line under the block to show. */
   const onProfileSubmit = async (data: z.infer<typeof profileSchema>) => {
     const hasChanges = Object.keys(data)
       .filter((key) => key !== "currentPassword")
       .some((key) => data[key as keyof typeof data] !== userData[key]);
 
-    if (!hasChanges) {
-      toast.info(t("profile.messages.noChanges"));
+    if (!hasChanges) return;
 
-      return;
-    }
+    await updateUser({
+      id: userData.id,
+      ...data,
+    });
 
+    // Stored now. Read the account again; when that fails, what was sent is what is stored, and the
+    // line still says Saved.
+    let user: any = null;
     try {
-      await updateUser({
-        id: userData.id,
-        ...data,
-      });
-      toast.success(t("profile.messages.updateSuccess"));
-      await loadUserData();
-    } catch {
-      toast.error(t("profile.errors.updateFailed"));
+      user = (await getCurrentUser()).data.user;
+      setUserData(user);
+      setUser(user);
+    } catch (error) {
+      console.error("Could not read the profile again after saving:", error);
+      setUserData((current: any) => ({ ...current, ...accountOf(data) }));
     }
+    const stored = accountOf(user ?? data);
+    // What was typed while the request ran stays, and still counts as a change.
+    const typed = rebaseValues(accountOf(data), stored, accountOf(profileForm.getValues()));
+    profileForm.reset({ ...stored, currentPassword: "" });
+    ACCOUNT_FIELDS.forEach((field) => {
+      if (typed[field] !== stored[field]) profileForm.setValue(field, typed[field], { shouldDirty: true });
+    });
   };
 
   const onPasswordSubmit = async (data: z.infer<typeof passwordSchema>) => {
