@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { pathSegment } from "@/lib/path-segment";
 import { clientAddressHeaders } from "@/lib/share-password";
 
 const API_BASE_URL = process.env.API_BASE_URL || "http://localhost:3333";
@@ -7,7 +8,7 @@ const API_BASE_URL = process.env.API_BASE_URL || "http://localhost:3333";
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const cookieHeader = req.headers.get("cookie");
-  const url = `${API_BASE_URL}/folders/${id}`;
+  const url = `${API_BASE_URL}/folders/${pathSegment(id)}`;
 
   const apiRes = await fetch(url, {
     method: "GET",
@@ -38,7 +39,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const { id } = await params;
   const body = await req.text();
   const cookieHeader = req.headers.get("cookie");
-  const url = `${API_BASE_URL}/folders/${id}`;
+  const url = `${API_BASE_URL}/folders/${pathSegment(id)}`;
 
   const apiRes = await fetch(url, {
     method: "PATCH",
@@ -71,7 +72,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const cookieHeader = req.headers.get("cookie");
-  const url = `${API_BASE_URL}/folders/${id}`;
+  const url = `${API_BASE_URL}/folders/${pathSegment(id)}`;
 
   const apiRes = await fetch(url, {
     method: "DELETE",

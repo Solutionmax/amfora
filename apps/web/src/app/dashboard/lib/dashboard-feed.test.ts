@@ -21,12 +21,13 @@ test("today shows what others did today, newest first, and stops at the limit", 
   assert.equal(todayEvents(events, NOW, 1).length, 1);
 });
 
-test("coming up lists links that end within ten days, soonest first, without paused or ended ones", () => {
+test("coming up lists links that end within ten days, soonest first, without paused, ended or used up ones", () => {
   const shares = [
     { id: "a", name: "Holiday photos", expiration: at(1), views: 31 },
     { id: "b", name: "Press", expiration: at(20), views: 4 },
     { id: "c", name: "Ended", expiration: at(-1), views: 2 },
     { id: "d", name: "Forever", expiration: null, views: 9 },
+    { id: "e", name: "Used up", expiration: at(1), views: 2, security: { maxViews: 2 } },
   ];
   const links = [
     { id: "r", name: "Wedding photos", expiration: at(9), isActive: true, files: [1, 2, 3] },

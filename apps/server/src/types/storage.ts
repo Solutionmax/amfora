@@ -11,7 +11,14 @@ export interface StorageProvider {
   // Multipart upload methods
   createMultipartUpload(objectName: string): Promise<string>;
   abortMultipartUploads(objectName: string): Promise<void>;
-  getPresignedPartUrl(objectName: string, uploadId: string, partNumber: number, expires: number): Promise<string>;
+  getUploadedPartsSize(objectName: string, uploadId: string): Promise<number>;
+  getPresignedPartUrl(
+    objectName: string,
+    uploadId: string,
+    partNumber: number,
+    expires: number,
+    length?: number
+  ): Promise<string>;
   completeMultipartUpload(
     objectName: string,
     uploadId: string,

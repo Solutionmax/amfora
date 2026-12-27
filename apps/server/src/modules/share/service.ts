@@ -5,6 +5,7 @@ import { assertLinkLifetime } from "../../shared/link-lifetime";
 import { prisma } from "../../shared/prisma";
 import { chunked, liveFolderCounts, notDeleted } from "../../shared/trash";
 import { EmailService } from "../email/service";
+import type { DownloadShare } from "../file/download-access";
 import { FolderService } from "../folder/service";
 import { isFolderIncludedInShare } from "../folder/share-access";
 import { GroupRefusal, mayReadShare, type Caller } from "../group/access";
@@ -13,6 +14,7 @@ import { isBlockedByScan, scanFieldsOf } from "../scan/status";
 import { UserService } from "../user/service";
 import { downloadsPerShare } from "./downloads";
 import { CreateShareInput, ShareResponseSchema, UpdateShareInput } from "./dto";
+import { NO_MAIL_SENT, pickRecipients } from "./recipients";
 import { IShareRepository, PrismaShareRepository } from "./repository";
 
 /** The fields a shared folder is shown with, the same as the share's own folders. */
@@ -36,6 +38,9 @@ function uniqueById<T extends { id: string }>(items: T[]): T[] {
 function assertShareable(files: Array<{ scanStatus?: string | null }>) {
   if (files.some(isBlockedByScan)) throw new Error("A file that is being checked or is blocked cannot be shared.");
 }
+
+/** Whether the browser that asks opened this share a short while ago; see hasOpenedShare. */
+type OpenedBefore = (share: DownloadShare) => Promise<boolean>;
 
 export class ShareService {
   constructor(private readonly shareRepository: IShareRepository = new PrismaShareRepository()) {}
@@ -157,15 +162,21 @@ export class ShareService {
   }
 
   /** A share opened by its id: the maker is let in without the password, the others are judged by the group rule first. */
-  async getShare(shareId: string, password?: string, caller: Caller | null = null) {
-    return this.openShare(shareId, password, caller?.userId, caller);
+  async getShare(
+    shareId: string,
+    password?: string,
+    caller: Caller | null = null,
+    hasOpened: OpenedBefore = async () => false
+  ) {
+    return this.openShare(shareId, password, caller?.userId, caller, hasOpened);
   }
 
   private async openShare(
     shareId: string,
     password: string | undefined,
     userId: string | undefined,
-    caller: Caller | null
+    caller: Caller | null,
+    hasOpened: OpenedBefore
   ) {
     const share = await this.shareRepository.findShareById(shareId);
 
@@ -184,7 +195,10 @@ export class ShareService {
       throw new Error("Share has expired");
     }
 
-    if (share.security?.maxViews != null && share.views >= share.security.maxViews) {
+    // A reload or a second tab is the same view, and stays welcome when that view was the last one.
+    const isSameView = share.security?.maxViews != null && (await hasOpened(share));
+
+    if (!isSameView && share.security?.maxViews != null && share.views >= share.security.maxViews) {
       throw new Error("Share has reached maximum views");
     }
 
@@ -199,11 +213,13 @@ export class ShareService {
       }
     }
 
-    const admitted = await prisma.share.updateMany({
-      where: { id: shareId, ...(share.security?.maxViews != null ? { views: { lt: share.security.maxViews } } : {}) },
-      data: { views: { increment: 1 } },
-    });
-    if (admitted.count !== 1) throw new Error("Share has reached maximum views");
+    if (!isSameView) {
+      const admitted = await prisma.share.updateMany({
+        where: { id: shareId, ...(share.security?.maxViews != null ? { views: { lt: share.security.maxViews } } : {}) },
+        data: { views: { increment: 1 } },
+      });
+      if (admitted.count !== 1) throw new Error("Share has reached maximum views");
+    }
 
     const updatedShare = await this.shareRepository.findShareById(shareId);
     return ShareResponseSchema.parse(await this.formatShareResponse(await this.withFolderContents(updatedShare!)));
@@ -460,7 +476,12 @@ export class ShareService {
     };
   }
 
-  async getShareByAlias(alias: string, password?: string, caller: Caller | null = null) {
+  async getShareByAlias(
+    alias: string,
+    password?: string,
+    caller: Caller | null = null,
+    hasOpened: OpenedBefore = async () => false
+  ) {
     const shareAlias = await prisma.shareAlias.findUnique({
       where: { alias },
       include: {
@@ -479,10 +500,11 @@ export class ShareService {
     }
 
     // The maker gets no bypass here: opening by the link counts as a visit, as it always did.
-    return this.openShare(shareAlias.shareId, password, undefined, caller);
+    return this.openShare(shareAlias.shareId, password, undefined, caller, hasOpened);
   }
 
-  async notifyRecipients(shareId: string, userId: string) {
+  /** Mails the link to the picked recipients, or to all of them when none are named. */
+  async notifyRecipients(shareId: string, userId: string, picked?: string[]) {
     const share = await this.shareRepository.findShareById(shareId);
 
     if (!share) {
@@ -493,7 +515,8 @@ export class ShareService {
       throw new Error("Unauthorized to access this share");
     }
 
-    if (!share.recipients || share.recipients.length === 0) {
+    const { mail, unknown } = pickRecipients(share.recipients, picked);
+    if (mail.length === 0) {
       throw new Error("No recipients found for this share");
     }
 
@@ -523,25 +546,26 @@ export class ShareService {
     });
 
     const notifiedRecipients: string[] = [];
+    const failedRecipients = [...unknown];
 
-    for (const recipient of share.recipients) {
+    for (const email of mail) {
       try {
-        await this.emailService.sendShareNotification(
-          recipient.email,
-          shareLink,
-          share.name || undefined,
-          senderName,
-          facts
-        );
-        notifiedRecipients.push(recipient.email);
-      } catch (error) {
-        console.error(`Failed to send email to ${recipient.email}:`, error);
+        await this.emailService.sendShareNotification(email, shareLink, share.name || undefined, senderName, facts);
+        notifiedRecipients.push(email);
+      } catch (error: any) {
+        // Switched off is the same for everybody: say so instead of "failed".
+        if (error?.message === "SMTP is not enabled") throw error;
+        console.error(`Failed to send email to ${email}:`, error);
+        failedRecipients.push(email);
       }
     }
+
+    if (notifiedRecipients.length === 0) throw new Error(NO_MAIL_SENT);
 
     return {
       message: `Successfully sent notifications to ${notifiedRecipients.length} recipients`,
       notifiedRecipients,
+      failedRecipients,
     };
   }
 
@@ -583,16 +607,15 @@ export class ShareService {
 
     const isExpired = share.expiration ? new Date(share.expiration) < new Date() : false;
     const isMaxViewsReached = share.security.maxViews !== null ? share.views >= share.security.maxViews : false;
-    const totalFiles = share.files?.length || 0;
-    const totalFolders = share.folders?.length || 0;
     const hasPassword = !!share.security.password;
 
     return {
       groupOnly: false,
+      // The name is the title of the preview; the rest waits for the password.
       name: share.name,
-      description: share.description,
-      totalFiles,
-      totalFolders,
+      description: hasPassword ? null : share.description,
+      totalFiles: hasPassword ? 0 : (share.files?.length ?? 0),
+      totalFolders: hasPassword ? 0 : (share.folders?.length ?? 0),
       hasPassword,
       isExpired,
       isMaxViewsReached,

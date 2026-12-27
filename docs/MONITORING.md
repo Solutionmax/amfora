@@ -14,10 +14,10 @@ and Zabbix can all read it.
 Only an API key of an **administrator**. Make one on your **Profile** page, section **API keys**
 (read only is enough). Everything else is refused:
 
-| Answer | Meaning                                                                      |
-| ------ | ---------------------------------------------------------------------------- |
-| 401    | No key, an unknown or expired key, or an inactive user.                      |
-| 403    | The key belongs to a member, or the request is a browser session, not a key. |
+| Answer | Meaning                                                                                   |
+| ------ | ----------------------------------------------------------------------------------------- |
+| 401    | No key (a browser session is not enough), an unknown or expired key, or an inactive user. |
+| 403    | The key belongs to a member.                                                              |
 
 The key keeps working while two step sign in is required: keys are not asked for a second step.
 Amfora reads the owner of the key from the database at every call, so a key stops opening the

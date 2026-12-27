@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { pathSegment } from "@/lib/path-segment";
 import { getClientHeaders } from "@/lib/proxy-utils";
 import { clientAddressHeaders } from "@/lib/share-password";
 
@@ -8,7 +9,7 @@ const API_BASE_URL = process.env.API_BASE_URL || "http://localhost:3333";
 export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
-    const deleteUrl = `${API_BASE_URL}/auth/trusted-devices/${id}`;
+    const deleteUrl = `${API_BASE_URL}/auth/trusted-devices/${pathSegment(id)}`;
 
     const clientHeaders = getClientHeaders(request);
 

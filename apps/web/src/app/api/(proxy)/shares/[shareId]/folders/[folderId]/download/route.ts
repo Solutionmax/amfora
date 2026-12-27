@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { pathSegment } from "@/lib/path-segment";
 import { clientAddressHeaders, SHARE_PASSWORD_HEADER } from "@/lib/share-password";
 
 const API_BASE_URL = process.env.API_BASE_URL || "http://localhost:3333";
@@ -10,7 +11,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ shar
   const cookieHeader = req.headers.get("cookie");
   const url = new URL(req.url);
   const searchParams = url.searchParams.toString();
-  const fetchUrl = `${API_BASE_URL}/shares/${shareId}/folders/${folderId}/download${searchParams ? `?${searchParams}` : ""}`;
+  const fetchUrl = `${API_BASE_URL}/shares/${pathSegment(shareId)}/folders/${pathSegment(folderId)}/download${searchParams ? `?${searchParams}` : ""}`;
 
   const apiRes = await fetch(fetchUrl, {
     method: "GET",
@@ -35,6 +36,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ shar
   const res = new NextResponse(apiRes.body, {
     status: apiRes.status,
     headers: {
+      "Cache-Control": "no-store",
       "Content-Type": apiRes.headers.get("Content-Type") || "application/json",
       "Content-Length": apiRes.headers.get("Content-Length") || "",
       "Content-Disposition": apiRes.headers.get("Content-Disposition") || "",

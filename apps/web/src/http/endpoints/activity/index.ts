@@ -34,7 +34,6 @@ export interface ActivityQuery {
   kind?: ActivityKind;
   q?: string;
   subjectId?: string;
-  /** Older than this moment: the `createdAt` of the last event already shown. */
   /** Id of the last event already shown; the answer continues after it. */
   cursor?: string;
 }

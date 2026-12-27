@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import { useTrustedDevices } from "../hooks/use-trusted-devices";
 import { useTwoFactor } from "../hooks/use-two-factor";
 import { quietLink, TrustedDevices } from "./trusted-devices";
-import { BackupCodesDialog, DisableTwoFactorDialog, RemoveDevicesDialog } from "./two-factor-dialogs";
+import { BackupCodesDialog, ConfirmPasswordDialog, RemoveDevicesDialog } from "./two-factor-dialogs";
 import { TwoFactorSetup } from "./two-factor-setup";
 
 function StatusTitle({ on, children }: { on: boolean; children: ReactNode }) {
@@ -58,10 +58,14 @@ export function TwoFactorForm() {
           setupData={twoFactor.setupData}
           code={twoFactor.verificationCode}
           onCodeChange={twoFactor.setVerificationCode}
+          needsPassword={twoFactor.needsPassword}
+          password={twoFactor.password}
+          onPasswordChange={twoFactor.setPassword}
           onVerify={() => void twoFactor.verifySetup()}
           onCancel={() => {
             twoFactor.setIsSetupModalOpen(false);
             twoFactor.setVerificationCode("");
+            twoFactor.setPassword("");
           }}
           isBusy={isLoading}
         />
@@ -111,7 +115,12 @@ export function TwoFactorForm() {
               <Button
                 variant="link"
                 className={cn(quietLink, "ms-2")}
-                onClick={() => void twoFactor.generateNewBackupCodes()}
+                onClick={() =>
+                  // An account without a password cannot be asked for one.
+                  twoFactor.needsPassword
+                    ? twoFactor.setIsNewCodesModalOpen(true)
+                    : void twoFactor.generateNewBackupCodes()
+                }
                 disabled={isLoading}
               >
                 {t("profile.calm.newCodes")}
@@ -138,15 +147,33 @@ export function TwoFactorForm() {
     <FormSection title={t("twoFactor.title")} description={t("profile.calm.twoFactorHint")}>
       {body}
 
-      <DisableTwoFactorDialog
+      <ConfirmPasswordDialog
         open={twoFactor.isDisableModalOpen}
         onOpenChange={(open) => {
           twoFactor.setIsDisableModalOpen(open);
-          if (!open) twoFactor.setDisablePassword("");
+          if (!open) twoFactor.setPassword("");
         }}
-        password={twoFactor.disablePassword}
-        onPasswordChange={twoFactor.setDisablePassword}
+        title={t("profile.calm.turnOffTitle")}
+        description={t("twoFactor.disable.description")}
+        confirmLabel={t("profile.calm.turnOff")}
+        isDestructive
+        password={twoFactor.password}
+        onPasswordChange={twoFactor.setPassword}
         onConfirm={() => void twoFactor.disable2FA()}
+        isBusy={isLoading}
+      />
+      <ConfirmPasswordDialog
+        open={twoFactor.isNewCodesModalOpen}
+        onOpenChange={(open) => {
+          twoFactor.setIsNewCodesModalOpen(open);
+          if (!open) twoFactor.setPassword("");
+        }}
+        title={t("twoFactor.backupCodes.generateNew")}
+        description={t("twoFactor.backupCodes.confirmNew")}
+        confirmLabel={t("profile.calm.newCodes")}
+        password={twoFactor.password}
+        onPasswordChange={twoFactor.setPassword}
+        onConfirm={() => void twoFactor.generateNewBackupCodes()}
         isBusy={isLoading}
       />
       <BackupCodesDialog

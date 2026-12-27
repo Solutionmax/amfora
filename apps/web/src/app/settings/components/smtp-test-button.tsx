@@ -18,10 +18,12 @@ interface SmtpTestButtonProps {
     smtpSecure: string;
     smtpNoAuth: string;
     smtpTrustSelfSigned: string;
+    smtpFromName: string;
+    smtpFromEmail: string;
   };
 }
 
-/** Tests the SMTP values in the form as typed, before they are saved. */
+/** Sends a mail to the administrator with the values in the form as typed, before they are saved. */
 export function SmtpTestButton({ getFormValues }: SmtpTestButtonProps) {
   const [isLoading, setIsLoading] = useState(false);
   const t = useTranslations();
@@ -47,12 +49,7 @@ export function SmtpTestButton({ getFormValues }: SmtpTestButtonProps) {
     setIsLoading(true);
     try {
       const response = await testSmtpConnection({ smtpConfig: formValues });
-
-      if (response.data.success) {
-        toast.success(t("settings.messages.smtpTestSuccess"));
-      } else {
-        toast.error(t("settings.messages.smtpTestGenericError"));
-      }
+      toast.success(t("settings.messages.smtpTestSuccess", { email: response.data.to }));
     } catch (error: any) {
       const errorMessage = error?.response?.data?.error || error?.message || t("common.unexpectedError");
       toast.error(t("settings.messages.smtpTestFailed", { error: errorMessage }));

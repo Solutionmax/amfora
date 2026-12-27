@@ -1,18 +1,15 @@
 import { FastifyReply, FastifyRequest } from "fastify";
 
 import { isSecureSite } from "../../env";
+import { errorText } from "../../shared/error-text";
 import { prisma } from "../../shared/prisma";
 import { recordRequestActivity, recordVisitorActivity } from "../activity/activity";
 import { ConfigService } from "../config/service";
 import { relyingParty } from "../passkey/relying-party";
 import { mustSetUpSecondStep } from "../two-factor/second-step";
-import {
-  CompleteTwoFactorLoginSchema,
-  createResetPasswordSchema,
-  LoginSchema,
-  RequestPasswordResetSchema,
-} from "./dto";
-import { AuthService } from "./service";
+import { usersNamed } from "../user/identity";
+import { CompleteTwoFactorLoginSchema, LoginSchema, RequestPasswordResetSchema, ResetPasswordSchema } from "./dto";
+import { AuthService, SignInRefused } from "./service";
 import { isInvalidSessionError, issueSession } from "./session";
 import { TrustedDeviceService } from "./trusted-device.service";
 
@@ -47,12 +44,7 @@ export class AuthController {
   private async recordFailedSignIn(request: FastifyRequest, reason: string) {
     const typed = (request.body as { emailOrUsername?: unknown } | undefined)?.emailOrUsername;
     if (typeof typed !== "string" || !typed) return;
-    const user = await prisma.user
-      .findFirst({
-        where: { OR: [{ email: typed }, { username: typed }] },
-        select: { id: true, firstName: true, lastName: true },
-      })
-      .catch(() => null);
+    const [user] = await usersNamed(typed).catch(() => []);
     await recordVisitorActivity(request, {
       action: "account.sign_in_failed",
       ownerId: user?.id ?? null,
@@ -85,8 +77,8 @@ export class AuthController {
       await this.recordSignIn(request, user);
       return reply.send({ user });
     } catch (error: any) {
-      await this.recordFailedSignIn(request, error.message);
-      return reply.status(400).send({ error: error.message });
+      await this.recordFailedSignIn(request, error instanceof SignInRefused ? error.reason : errorText(error));
+      return reply.status(400).send({ error: errorText(error) });
     }
   }
 
@@ -127,7 +119,7 @@ export class AuthController {
       await this.recordSignIn(request, user);
       return reply.send({ user });
     } catch (error: any) {
-      return reply.status(400).send({ error: error.message });
+      return reply.status(400).send({ error: errorText(error) });
     }
   }
 
@@ -167,18 +159,17 @@ export class AuthController {
         message: "If an account exists with this email, a password reset link will be sent.",
       });
     } catch (error: any) {
-      return reply.status(400).send({ error: error.message });
+      return reply.status(400).send({ error: errorText(error) });
     }
   }
 
   async resetPassword(request: FastifyRequest, reply: FastifyReply) {
     try {
-      const schema = await createResetPasswordSchema();
-      const input = schema.parse(request.body);
+      const input = ResetPasswordSchema.parse(request.body);
       await this.authService.resetPassword(input.token, input.password);
       return reply.send({ message: "Password reset successfully" });
     } catch (error: any) {
-      return reply.status(400).send({ error: error.message });
+      return reply.status(400).send({ error: errorText(error) });
     }
   }
 
@@ -224,7 +215,7 @@ export class AuthController {
         },
       });
     } catch (error: any) {
-      return reply.status(400).send({ error: error.message });
+      return reply.status(400).send({ error: errorText(error) });
     }
   }
 
@@ -238,7 +229,7 @@ export class AuthController {
       const devices = await this.authService.getTrustedDevices(userId);
       return reply.send({ devices });
     } catch (error: any) {
-      return reply.status(400).send({ error: error.message });
+      return reply.status(400).send({ error: errorText(error) });
     }
   }
 
@@ -253,7 +244,7 @@ export class AuthController {
       await this.authService.removeTrustedDevice(userId, id);
       return reply.send({ success: true, message: "Trusted device removed successfully" });
     } catch (error: any) {
-      return reply.status(400).send({ error: error.message });
+      return reply.status(400).send({ error: errorText(error) });
     }
   }
 
@@ -267,7 +258,7 @@ export class AuthController {
       const result = await this.authService.removeAllTrustedDevices(userId);
       return reply.send(result);
     } catch (error: any) {
-      return reply.status(400).send({ error: error.message });
+      return reply.status(400).send({ error: errorText(error) });
     }
   }
 
@@ -277,9 +268,10 @@ export class AuthController {
       return reply.send({
         passwordAuthEnabled: passwordAuthEnabled === "true",
         passkeysAvailable: relyingParty() !== null && passwordAuthEnabled !== "false",
+        passwordMinLength: Number(await this.configService.getValue("passwordMinLength")),
       });
     } catch (error: any) {
-      return reply.status(400).send({ error: error.message });
+      return reply.status(400).send({ error: errorText(error) });
     }
   }
 }

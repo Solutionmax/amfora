@@ -5,6 +5,9 @@ import { prisma } from "../../shared/prisma";
 import { AuthProvidersController } from "./controller";
 import { CreateAuthProviderSchema, UpdateProvidersOrderSchema } from "./dto";
 
+/** Also the shape of a refused body, which has no `success`. */
+const BadRequestSchema = z.object({ success: z.boolean().optional(), error: z.string() });
+
 export async function authProvidersRoutes(fastify: FastifyInstance) {
   const authProvidersController = new AuthProvidersController();
 
@@ -128,10 +131,7 @@ export async function authProvidersRoutes(fastify: FastifyInstance) {
             success: z.boolean(),
             data: z.any(),
           }),
-          400: z.object({
-            success: z.boolean(),
-            error: z.string(),
-          }),
+          400: BadRequestSchema,
           401: z.object({
             success: z.boolean(),
             error: z.string(),
@@ -165,10 +165,7 @@ export async function authProvidersRoutes(fastify: FastifyInstance) {
             success: z.boolean(),
             message: z.string(),
           }),
-          400: z.object({
-            success: z.boolean(),
-            error: z.string(),
-          }),
+          400: BadRequestSchema,
           401: z.object({
             success: z.boolean(),
             error: z.string(),
@@ -206,10 +203,7 @@ export async function authProvidersRoutes(fastify: FastifyInstance) {
             success: z.boolean(),
             data: z.any(),
           }),
-          400: z.object({
-            success: z.boolean(),
-            error: z.string(),
-          }),
+          400: BadRequestSchema,
           401: z.object({
             success: z.boolean(),
             error: z.string(),
@@ -285,10 +279,7 @@ export async function authProvidersRoutes(fastify: FastifyInstance) {
           302: z.object({
             message: z.string(),
           }),
-          400: z.object({
-            success: z.boolean(),
-            error: z.string(),
-          }),
+          400: BadRequestSchema,
         },
       },
     },

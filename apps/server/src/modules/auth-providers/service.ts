@@ -2,6 +2,7 @@ import crypto from "crypto";
 
 import { prisma } from "../../shared/prisma";
 import { createCredentialProof, newSecret, secretHash, SessionClaims } from "../auth/session";
+import { isNameFree } from "../user/identity";
 import {
   detectProviderType,
   DISCOVERY_PATHS,
@@ -18,6 +19,8 @@ export function authBaseUrl(): string {
 }
 const STATE_EXPIRY_TIME = 600000; // 10 minutes
 const DEFAULT_PROVIDER_TYPE = "oidc";
+/** How long a request to a provider may take. */
+const PROVIDER_TIMEOUT_MS = 10_000;
 
 export function redactAuthProvider(provider: Record<string, any>) {
   const { clientSecret, ...safeProvider } = provider;
@@ -147,7 +150,7 @@ export class AuthProvidersService {
         const response = await fetch(discoveryUrl, {
           method: "GET",
           headers: { Accept: "application/json" },
-          signal: AbortSignal.timeout(10000),
+          signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
         });
 
         if (!response.ok) continue;
@@ -539,6 +542,7 @@ export class AuthProvidersService {
       method: "POST",
       headers,
       body,
+      signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
     });
 
     if (!tokenResponse.ok) {
@@ -561,6 +565,7 @@ export class AuthProvidersService {
         Authorization: `Bearer ${tokens.access_token}`,
         Accept: "application/json",
       },
+      signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
     });
 
     if (!userInfoResponse.ok) {
@@ -603,6 +608,7 @@ export class AuthProvidersService {
           Authorization: `Bearer ${accessToken}`,
           Accept: "application/json",
         },
+        signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
       });
 
       if (response.ok) {
@@ -646,8 +652,7 @@ export class AuthProvidersService {
       return await this.updateExistingUserFromProvider(existingAuthProvider.user, userInfo);
     }
 
-    const existingUser = await this.findExistingUserByEmail(userInfo.email);
-    if (existingUser)
+    if (!(await isNameFree(userInfo.email, null)))
       throw new Error(
         "An account with this email already exists. Sign in with its existing method; implicit provider linking is disabled."
       );
@@ -672,12 +677,6 @@ export class AuthProvidersService {
       include: {
         user: true,
       },
-    });
-  }
-
-  private async findExistingUserByEmail(email: string) {
-    return await prisma.user.findUnique({
-      where: { email },
     });
   }
 
@@ -727,11 +726,12 @@ export class AuthProvidersService {
     issuer: string
   ) {
     const { firstName, lastName } = this.generateUserNames(userInfo);
+    const shortName = userInfo.email.split("@")[0];
 
     return await prisma.user.create({
       data: {
         email: userInfo.email,
-        username: userInfo.email.split("@")[0],
+        username: (await isNameFree(shortName, null)) ? shortName : userInfo.email,
         firstName,
         lastName,
         image: userInfo.avatar || null,

@@ -31,6 +31,17 @@ export interface ShareFacts {
 
 /** The mails that are not about activity on a link, worded like the others: plain sentences, no app name in front. */
 
+/** What an administrator gets after "Send a test email". */
+export function testNotice(): Notice {
+  return {
+    subject: "Test email",
+    kicker: "Settings",
+    title: "Sending email works",
+    text: "This is the test email you asked for on the settings page. Your mail server took it and it arrived.",
+    footer: "You do not have to do anything.",
+  };
+}
+
 export function passwordResetNotice(resetUrl: string): Notice {
   return {
     subject: "Reset your password",

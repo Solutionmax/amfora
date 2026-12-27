@@ -52,3 +52,25 @@ test("the dialogs for a new link can read the default and maximum lifetime", asy
   assert.equal(configs.get("shareDefaultExpiryDays"), "0");
   assert.equal(configs.get("shareMaxExpiryDays"), "0");
 });
+
+test("the public list names exactly what the pages use, so the brandpack and the sign in rules are not in it", async () => {
+  await prisma.appConfig.update({ where: { key: "appBrandpack" }, data: { value: "paid-pack-token" } });
+  await prisma.appConfig.create({ data: { key: "addedLater", value: "x", type: "string", group: "general" } });
+  const response = await app.inject({ method: "GET", url: "/app/configs/public" });
+  assert.equal(response.body.includes("paid-pack-token"), false);
+  assert.deepEqual(
+    [...(await publicConfigs()).keys()].sort(),
+    [
+      "activityRetentionDays",
+      "hideVersion",
+      "maxTotalStoragePerUser",
+      "notifyDownloadEnabled",
+      "notifyExpiryEnabled",
+      "notifySecretOpenedEnabled",
+      "shareDefaultExpiryDays",
+      "shareMaxExpiryDays",
+      "smtpEnabled",
+      "trashRetentionDays",
+    ].sort()
+  );
+});

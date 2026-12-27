@@ -181,9 +181,11 @@ export async function sendExpiryReminders(now = new Date()): Promise<number> {
   const origin = getCanonicalOrigin();
   const shares = await prisma.share.findMany({
     where: due,
-    include: { _count: { select: { files: { where: notDeleted } } } },
+    include: { security: { select: { maxViews: true } }, _count: { select: { files: { where: notDeleted } } } },
   });
   for (const share of shares) {
+    // Used up: it has stopped working already.
+    if (share.security.maxViews !== null && share.views >= share.security.maxViews) continue;
     await remind(
       "share",
       share,

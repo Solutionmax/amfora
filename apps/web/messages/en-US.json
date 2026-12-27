@@ -137,11 +137,11 @@
       },
       "maxFileSize": {
         "title": "Largest file",
-        "description": "No single upload can be larger."
+        "description": "No single upload can be larger. 0 or empty means no limit."
       },
       "maxTotalStoragePerUser": {
         "title": "Storage per person",
-        "description": "What everyone may keep, unless a group or their own limit says otherwise."
+        "description": "What everyone may keep, unless a group or their own limit says otherwise. 0 or empty means no limit."
       },
       "shareDefaultExpiryDays": {
         "title": "Links start with an end date of",
@@ -639,13 +639,18 @@
       "registration_disabled": "SSO registration is disabled.",
       "token_expired": "Token expired. Please try again.",
       "config_error": "Configuration error. Please contact support.",
-      "auth_failed": "Authentication failed. Please try again."
+      "auth_failed": "Authentication failed. Please try again.",
+      "oauth_error": "The other service did not let you sign in, or you stopped halfway. Please try again.",
+      "provider_disabled": "This way of signing in is switched off.",
+      "state_expired": "This took too long. Please sign in again.",
+      "email_in_use": "There is already an account with this email address. Sign in the way you did before.",
+      "no_email": "The other service did not give a confirmed email address."
     },
     "calm": {
       "showPassword": "Show password",
       "hidePassword": "Hide password",
       "backToSignIn": "Back to sign in",
-      "passwordRule": "At least 8 characters.",
+      "passwordRule": "At least {min} characters.",
       "continueWith": "Continue with {provider}",
       "providerNotConfigured": "{provider} is not set up correctly. Ask your administrator."
     }
@@ -1234,14 +1239,15 @@
     },
     "directLinkDescription": "Direct URL to the media file",
     "htmlDescription": "Use this code to embed the media in HTML pages",
-    "bbcodeDescription": "Use this code to embed the media in forums that support BBCode"
+    "bbcodeDescription": "Use this code to embed the media in forums that support BBCode",
+    "needsOpenShare": "Links to embed this file work once it is in a share without a password, group or view limit."
   },
   "emptyState": {
     "noFiles": "No files uploaded yet",
     "uploadFile": "Upload File"
   },
   "errors": {
-    "invalidCredentials": "Invalid email or password",
+    "invalidCredentials": "Invalid email or password. After several wrong tries, signing in is paused for a while.",
     "userNotFound": "User not found",
     "accountLocked": "Account locked. Please try again later",
     "unexpectedError": "An unexpected error occurred. Please try again",
@@ -1253,7 +1259,9 @@
     "Invalid two-factor authentication code": "Invalid two-factor authentication code",
     "Two-factor authentication required": "Two-factor authentication required",
     "noUserData": "No user data",
-    "passwordAuthDisabled": "Password sign in is disabled on this server"
+    "passwordAuthDisabled": "Password sign in is disabled on this server",
+    "codeUsed": "This code was used before. Wait for the next one.",
+    "signInExpired": "This took too long. Go back and enter your password again."
   },
   "fileActions": {
     "editFile": "Edit File",
@@ -1340,7 +1348,8 @@
     "openFolder": "Open folder",
     "errors": {
       "moveItemsFailed": "Failed to move items. Please try again.",
-      "cannotMoveHere": "Cannot move items to this location"
+      "cannotMoveHere": "Cannot move items to this location",
+      "folderGone": "This folder is gone. You are back in My Files."
     },
     "empty": {
       "title": "Nothing here yet",
@@ -1846,7 +1855,7 @@
       "accountHint": "How you appear to people you share with.",
       "usernameHint": "Used to sign in, next to your email.",
       "password": "Password",
-      "passwordHint": "At least 8 characters. Other sessions are signed out.",
+      "passwordHint": "At least {min} characters. Other sessions are signed out. API keys keep working until you remove them.",
       "passwordTooShort": "Use at least {count} characters.",
       "passwordMismatch": "Passwords do not match.",
       "changePassword": "Change password",
@@ -2042,7 +2051,7 @@
       "seconds": "{seconds}s",
       "ended": "Expired",
       "maxSize": "Max file size",
-      "perUpload": "Files per upload",
+      "perUpload": "Files in total",
       "transfer": "Transfer",
       "encrypted": "Encrypted",
       "linkOnly": "Link only",
@@ -2082,6 +2091,7 @@
     "sendingNotifications": "Sending notifications...",
     "notifySuccess": "Recipients notified successfully",
     "notifyError": "Failed to notify recipients",
+    "notifyPartly": "Mail sent to {sent}, not to {failed}: {emails}",
     "selectAll": "Select all",
     "selectedCount": "{count} selected",
     "selectRecipient": "Select {email}",
@@ -2107,7 +2117,7 @@
       "lastNameRequired": "Last name is required",
       "usernameMinLength": "Username must be at least 3 characters",
       "invalidEmail": "Invalid email",
-      "passwordMinLength": "Password must be at least 8 characters",
+      "passwordMinLength": "Password must be at least {min} characters",
       "success": "Administrator user created successfully!",
       "error": "Error creating administrator user"
     },
@@ -2149,7 +2159,7 @@
       "lastNameRequired": "Last name is required",
       "usernameMinLength": "Username must be at least 3 characters",
       "invalidEmail": "Invalid email",
-      "passwordMinLength": "Password must be at least 8 characters",
+      "passwordMinLength": "Password must be at least {min} characters",
       "passwordsMatch": "Passwords must match"
     },
     "messages": {
@@ -2171,9 +2181,11 @@
   },
   "releaseNotes": {
     "items": {
-      "security": "Security: Next.js 15.5.31 closes a remote code execution in image optimization, the server libraries get their published fixes, and a share accepts at most 1000 files or folders and 100 recipients per request.",
-      "notices": "Update notices in the bottom right corner for admins. A required security update shows in red and stays until you update; a recommended update (amber) and a new version (blue) can be hidden until the next release. After an update a green notice confirms it.",
-      "saving": "Settings save per block: Save shows right under what you change and turns into Saved, without a message in the corner. Leaving a page with unsaved changes asks first."
+      "security": "Security: the bundled storage server is replaced by a maintained one, which closes three known holes in the old one. Pages run only the scripts of Amfora itself, and visitors see less about a share and its owner.",
+      "sharing": "Ticking one file inside a folder shares only that file. Before 2.6.1 the whole folder was shared with it, without saying so. Older shares keep that folder: open a share and choose Add files to take it out.",
+      "views": "A limit on views now covers downloads, zips and embeds too, and Notify mails only the people you picked.",
+      "signin": "Remember this device works; tick it once more on devices you ticked before. Wrong codes count towards the pause, and the last active administrator cannot be removed.",
+      "files": "Back, Forward and saved addresses work in My Files, an upload stays in the folder where you started it, and a receive link says which files arrived."
     }
   },
   "resetPassword": {
@@ -2570,7 +2582,8 @@
         "selectAtLeastOneFile": "Select at least one file",
         "provideNameOrEmail": "Please provide your name or email",
         "provideNameRequired": "Name is required",
-        "provideEmailRequired": "Email is required"
+        "provideEmailRequired": "Email is required",
+        "fileEmpty": "This file is empty"
       },
       "fileDropzone": {
         "dragActive": "Drop files here",
@@ -2621,6 +2634,11 @@
         "title": "Link expired",
         "description": "This receive link has expired and is no longer accepting files.",
         "contactOwner": "Contact the link owner if you need to send files."
+      },
+      "partial": {
+        "title": "{sent} of {total} files sent",
+        "none": "No files sent",
+        "description": "Not sent: {names}. The reason is next to each file."
       }
     },
     "components": {
@@ -3108,14 +3126,16 @@
       "loadFailed": "Failed to load settings",
       "updateFailed": "Failed to update settings",
       "passwordAuthRequiresProvider": "Cannot disable password authentication without having at least one active authentication provider",
-      "defaultTooLong": "The default cannot be longer than the maximum of {days, plural, one {# day} other {# days}}."
+      "defaultTooLong": "The default cannot be longer than the maximum of {days, plural, one {# day} other {# days}}.",
+      "wholeNumber": "Enter a whole number from {min} to {max}.",
+      "minutes": "Enter a number of minutes from {min} to {max}.",
+      "webAddress": "Enter an address that starts with https:// or http://, or leave it empty."
     },
     "messages": {
       "noChanges": "No changes to save",
       "updateSuccess": "{group} settings updated successfully",
-      "smtpTestSuccess": "SMTP connection successful! Your email configuration is working correctly.",
-      "smtpTestFailed": "SMTP connection failed: {error}",
-      "smtpTestGenericError": "Failed to test SMTP connection. Please check your settings and try again.",
+      "smtpTestSuccess": "Test email sent to {email}. Check that it arrives.",
+      "smtpTestFailed": "The test email was not sent: {error}",
       "smtpNotEnabled": "SMTP is not enabled. Please enable SMTP first.",
       "smtpMissingHostPort": "Please fill in SMTP Host and Port before testing.",
       "smtpMissingAuth": "Please fill in SMTP Username and Password, or enable 'No Authentication' option."
@@ -3134,7 +3154,7 @@
     "calm": {
       "subline": "How this server behaves.",
       "noLimit": "No limit",
-      "smtpTestHint": "Uses the values above, also before you save.",
+      "smtpTestHint": "Goes to your own email address. Uses the values above, also before you save.",
       "units": {
         "seconds": "seconds",
         "unit": "Unit",
@@ -3440,7 +3460,6 @@
     "recipientsUpdateError": "Failed to update recipients",
     "linkGenerateSuccess": "Share link generated successfully",
     "linkGenerateError": "Failed to generate share link",
-    "notifyLoading": "Sending notifications...",
     "notifySuccess": "Recipients notified successfully",
     "notifyError": "Failed to notify recipients",
     "bulkDeleteError": "Failed to delete shares",
@@ -3659,7 +3678,8 @@
         "none": "No end date",
         "ended": "Ended {date}",
         "today": "Today",
-        "tomorrow": "Tomorrow"
+        "tomorrow": "Tomorrow",
+        "usedUp": "Used up"
       },
       "panel": {
         "details": "Details",
@@ -3854,7 +3874,8 @@
         "• Save these codes in a secure location",
         "• Each backup code can only be used once",
         "• You can generate new codes anytime"
-      ]
+      ],
+      "confirmNew": "Enter your password. The codes you have now stop working."
     },
     "verification": {
       "title": "Two-Factor Authentication",
@@ -3982,7 +4003,8 @@
       "expired": "Expired",
       "inactive": "Inactive",
       "protected": "Protected",
-      "public": "Public"
+      "public": "Public",
+      "usedUp": "Used up"
     },
     "showPassword": "Show password",
     "hidePassword": "Hide password",
@@ -4235,7 +4257,7 @@
         "descriptionCreate": "They can sign in right away with this username and password.",
         "descriptionEdit": "Change the details of @{username}.",
         "newPassword": "New password",
-        "passwordHint": "At least 8 characters.",
+        "passwordHint": "At least {min} characters.",
         "storageLimit": "Storage limit",
         "storageLimitHint": "Leave empty to use the default of the installation.",
         "storageDefault": "Default: {size}"
@@ -4276,7 +4298,7 @@
     "usernameLength": "Username must be at least 3 characters long",
     "usernameSpaces": "Username cannot contain spaces",
     "invalidEmail": "Please enter a valid email address",
-    "passwordLength": "Password must be at least 8 characters long",
+    "passwordLength": "Password must be at least {min} characters long",
     "passwordsMatch": "Passwords must match",
     "emailRequired": "Email is required",
     "emailOrUsernameRequired": "Email or username is required",

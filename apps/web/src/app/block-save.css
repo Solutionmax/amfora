@@ -101,8 +101,8 @@
 
 .bsave[data-state="saving"] .bsave-save {
   cursor: default;
-  border-color: color-mix(in oklab, var(--primary) 80%, var(--surface));
-  background: color-mix(in oklab, var(--primary) 80%, var(--surface));
+  border-color: color-mix(in oklab, var(--primary) 80%, var(--ink));
+  background: color-mix(in oklab, var(--primary) 80%, var(--ink));
 }
 
 .bsave[data-state="saved"] .bsave-save {

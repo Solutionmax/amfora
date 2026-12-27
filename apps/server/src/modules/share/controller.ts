@@ -5,7 +5,7 @@ import { prisma } from "../../shared/prisma";
 import { getSharePassword } from "../../shared/share-password";
 import { actorOf, recordRequestActivity, recordVisitorActivity } from "../activity/activity";
 import { capioSourceOf } from "../capio/caller";
-import { grantShareDownload } from "../file/share-download-grant";
+import { grantShareDownload, hasOpenedShare } from "../file/share-download-grant";
 import { callerOf, GroupRefusal, sendGroupRefusal, type Caller } from "../group/access";
 import {
   CreateShareSchema,
@@ -13,13 +13,26 @@ import {
   UpdateSharePasswordSchema,
   UpdateShareRecipientsSchema,
   UpdateShareSchema,
+  VisitorShareSchema,
 } from "./dto";
+import { NO_MAIL_SENT } from "./recipients";
 import { ShareService } from "./service";
 
 /** The member who opened a group share is the actor of the line; a visitor of an open share stays unnamed. */
 async function groupActor(caller: Caller | null, share: { groupId?: string | null }) {
   return caller && share.groupId ? actorOf(caller.userId) : {};
 }
+
+const OPEN_ERROR_STATUS: Record<string, number> = {
+  "Share not found": 404,
+  "Share has reached maximum views": 403,
+  "Share has expired": 410,
+};
+
+const CHANGE_ERROR_STATUS: Record<string, number> = {
+  "Share not found": 404,
+  "Unauthorized to update this share": 401,
+};
 
 export class ShareController {
   private shareService = new ShareService();
@@ -92,8 +105,10 @@ export class ShareController {
       const caller = await callerOf(request);
       const userId = caller?.userId;
 
-      const share = await this.shareService.getShare(shareId, password, caller);
-      await grantShareDownload(reply, share.id);
+      const share = await this.shareService.getShare(shareId, password, caller, (opened) =>
+        hasOpenedShare(request, opened)
+      );
+      await grantShareDownload(request, reply, share.id);
       // The maker looking at their own share is not a visit.
       if (share.creatorId !== userId) {
         await recordVisitorActivity(request, {
@@ -104,23 +119,23 @@ export class ShareController {
           ...(await groupActor(caller, share)),
         });
       }
-      return reply.send({ share });
+      return reply.send({ share: share.creatorId === userId ? share : VisitorShareSchema.parse(share) });
     } catch (error: any) {
       if (error instanceof GroupRefusal) return sendGroupRefusal(reply, error.verdict);
       if (error.message === "Invalid password") {
         await this.recordWrongPassword(request, { id: (request.params as { shareId: string }).shareId });
       }
-      if (error.message === "Share not found") {
-        return reply.status(404).send({ error: error.message });
-      }
-      if (error.message === "Share has reached maximum views") {
-        return reply.status(403).send({ error: error.message });
-      }
-      if (error.message === "Share has expired") {
-        return reply.status(410).send({ error: error.message });
-      }
-      return reply.status(400).send({ error: error.message });
+      return this.sendOpenError(reply, error);
     }
+  }
+
+  private sendOpenError(reply: FastifyReply, error: any) {
+    const status = OPEN_ERROR_STATUS[error.message] ?? 400;
+    return reply.status(status).send({ error: error.message });
+  }
+
+  private sendChangeError(reply: FastifyReply, error: any) {
+    return reply.status(CHANGE_ERROR_STATUS[error.message] ?? 400).send({ error: error.message });
   }
 
   async updateShare(request: FastifyRequest, reply: FastifyReply) {
@@ -140,7 +155,7 @@ export class ShareController {
       return reply.send({ share });
     } catch (error: any) {
       console.error("Update Share Error:", error);
-      return reply.status(400).send({ error: error.message });
+      return this.sendChangeError(reply, error);
     }
   }
 
@@ -230,10 +245,6 @@ export class ShareController {
       const { id } = request.params as { id: string };
 
       const share = await this.shareService.findShareById(id);
-      if (!share) {
-        return reply.status(404).send({ error: "Share not found" });
-      }
-
       if (share.creatorId !== userId) {
         return reply.status(401).send({ error: "Unauthorized to delete this share" });
       }
@@ -248,7 +259,7 @@ export class ShareController {
       });
       return reply.send({ share: deleted });
     } catch (error: any) {
-      return reply.status(400).send({ error: error.message });
+      return this.sendChangeError(reply, error);
     }
   }
 
@@ -309,7 +320,7 @@ export class ShareController {
       const result = await this.shareService.createOrUpdateAlias(shareId, alias, userId);
       return reply.send({ alias: result });
     } catch (error: any) {
-      return reply.status(400).send({ error: error.message });
+      return this.sendChangeError(reply, error);
     }
   }
 
@@ -319,8 +330,10 @@ export class ShareController {
       const password = getSharePassword(request);
 
       const caller = await callerOf(request);
-      const share = await this.shareService.getShareByAlias(alias, password, caller);
-      await grantShareDownload(reply, share.id);
+      const share = await this.shareService.getShareByAlias(alias, password, caller, (opened) =>
+        hasOpenedShare(request, opened)
+      );
+      await grantShareDownload(request, reply, share.id);
       await recordVisitorActivity(request, {
         action: "share.opened",
         ownerId: share.creatorId,
@@ -328,16 +341,13 @@ export class ShareController {
         subjectId: share.id,
         ...(await groupActor(caller, share)),
       });
-      return reply.send({ share });
+      return reply.send({ share: VisitorShareSchema.parse(share) });
     } catch (error: any) {
       if (error instanceof GroupRefusal) return sendGroupRefusal(reply, error.verdict);
       if (error.message === "Invalid password") {
         await this.recordWrongPassword(request, { alias: { alias: (request.params as { alias: string }).alias } });
       }
-      if (error.message === "Share not found") {
-        return reply.status(404).send({ error: error.message });
-      }
-      return reply.status(400).send({ error: error.message });
+      return this.sendOpenError(reply, error);
     }
   }
 
@@ -350,8 +360,9 @@ export class ShareController {
       }
 
       const { shareId } = request.params as { shareId: string };
+      const { emails } = request.body as { emails?: string[] };
 
-      const result = await this.shareService.notifyRecipients(shareId, userId);
+      const result = await this.shareService.notifyRecipients(shareId, userId, emails);
       return reply.send(result);
     } catch (error: any) {
       if (error.message === "Share not found") {
@@ -360,8 +371,8 @@ export class ShareController {
       if (error.message === "Unauthorized to access this share") {
         return reply.status(401).send({ error: error.message });
       }
-      if (error.message === "SMTP is not enabled") {
-        return reply.status(400).send({ error: error.message });
+      if (error.message === NO_MAIL_SENT) {
+        return reply.status(502).send({ error: error.message });
       }
       return reply.status(400).send({ error: error.message });
     }

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { pathSegment } from "@/lib/path-segment";
 import { clientAddressHeaders, SHARE_PASSWORD_HEADER } from "@/lib/share-password";
 
 export const maxDuration = 600000; // 10 minutes timeout for large file copies
@@ -11,7 +12,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ fil
   const sharePassword = req.headers.get(SHARE_PASSWORD_HEADER);
   const { fileId } = await params;
   const cookieHeader = req.headers.get("cookie");
-  const url = `${API_BASE_URL}/reverse-shares/files/${fileId}/copy`;
+  const url = `${API_BASE_URL}/reverse-shares/files/${pathSegment(fileId)}/copy`;
 
   try {
     const testResponse = await fetch(`${API_BASE_URL}/health`, {

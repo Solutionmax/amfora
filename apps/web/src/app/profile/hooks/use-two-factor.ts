@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import { useAppInfo } from "@/contexts/app-info-context";
+import { useAuth } from "@/contexts/auth-context";
 import {
   disableTwoFactor,
   generate2FASetup,
@@ -14,10 +15,12 @@ import {
 } from "@/http/endpoints/auth/two-factor";
 import type { TwoFactorSetupResponse, TwoFactorStatus } from "@/http/endpoints/auth/two-factor/types";
 import { copyText } from "@/lib/clipboard";
+import { loginErrorText } from "@/lib/login-error";
 
 export function useTwoFactor() {
   const t = useTranslations();
   const { appName } = useAppInfo();
+  const { user } = useAuth();
   const [isLoading, setIsLoading] = useState(true);
   /** True once the status has loaded; stays false after a failed load so the page can offer a retry. */
   const [statusLoaded, setStatusLoaded] = useState(false);
@@ -33,7 +36,10 @@ export function useTwoFactor() {
   const [isBackupCodesModalOpen, setIsBackupCodesModalOpen] = useState(false);
   const [backupCodes, setBackupCodes] = useState<string[]>([]);
   const [verificationCode, setVerificationCode] = useState("");
-  const [disablePassword, setDisablePassword] = useState("");
+  /** Typed again for each change: setting up, new codes, switching off. */
+  const [password, setPassword] = useState("");
+  const [isNewCodesModalOpen, setIsNewCodesModalOpen] = useState(false);
+  const needsPassword = user?.hasPassword !== false;
 
   const loadStatus = useCallback(async () => {
     try {
@@ -57,13 +63,9 @@ export function useTwoFactor() {
       const response = await generate2FASetup({ appName });
       setSetupData(response.data);
       setIsSetupModalOpen(true);
-    } catch (error: any) {
+    } catch (error) {
       console.error("Failed to generate 2FA setup:", error);
-      if (error.response?.data?.error) {
-        toast.error(error.response.data.error);
-      } else {
-        toast.error(t("twoFactor.messages.setupFailed"));
-      }
+      toast.error(loginErrorText(t, error, t("twoFactor.messages.setupFailed")));
     } finally {
       setIsLoading(false);
     }
@@ -80,6 +82,7 @@ export function useTwoFactor() {
       const response = await verifyTwoFactorSetup({
         token: verificationCode,
         secret: setupData.secret,
+        ...(needsPassword ? { password } : {}),
       });
 
       if (response.data.success) {
@@ -87,46 +90,37 @@ export function useTwoFactor() {
         setIsSetupModalOpen(false);
         setIsBackupCodesModalOpen(true);
         setVerificationCode("");
+        setPassword("");
         toast.success(t("twoFactor.messages.enabledSuccess"));
         await loadStatus();
       }
-    } catch (error: any) {
+    } catch (error) {
       console.error("Failed to verify 2FA setup:", error);
-      if (error.response?.data?.error) {
-        toast.error(error.response.data.error);
-      } else {
-        toast.error(t("twoFactor.messages.verificationFailed"));
-      }
+      toast.error(loginErrorText(t, error, t("twoFactor.messages.verificationFailed")));
     } finally {
       setIsLoading(false);
     }
   };
 
   const disable2FA = async () => {
-    if (!disablePassword) {
+    if (!password) {
       toast.error(t("twoFactor.messages.enterPassword"));
       return;
     }
 
     try {
       setIsLoading(true);
-      const response = await disableTwoFactor({
-        password: disablePassword,
-      });
+      const response = await disableTwoFactor({ password });
 
       if (response.data.success) {
         setIsDisableModalOpen(false);
-        setDisablePassword("");
+        setPassword("");
         toast.success(t("twoFactor.messages.disabledSuccess"));
         await loadStatus();
       }
-    } catch (error: any) {
+    } catch (error) {
       console.error("Failed to disable 2FA:", error);
-      if (error.response?.data?.error) {
-        toast.error(error.response.data.error);
-      } else {
-        toast.error(t("twoFactor.messages.disableFailed"));
-      }
+      toast.error(loginErrorText(t, error, t("twoFactor.messages.disableFailed")));
     } finally {
       setIsLoading(false);
     }
@@ -135,18 +129,16 @@ export function useTwoFactor() {
   const generateNewBackupCodes = async () => {
     try {
       setIsLoading(true);
-      const response = await generateBackupCodes();
+      const response = await generateBackupCodes(needsPassword ? { password } : {});
+      setIsNewCodesModalOpen(false);
+      setPassword("");
       setBackupCodes(response.data.backupCodes);
       setIsBackupCodesModalOpen(true);
       toast.success(t("twoFactor.messages.backupCodesGenerated"));
       await loadStatus();
-    } catch (error: any) {
+    } catch (error) {
       console.error("Failed to generate backup codes:", error);
-      if (error.response?.data?.error) {
-        toast.error(error.response.data.error);
-      } else {
-        toast.error(t("twoFactor.messages.backupCodesFailed"));
-      }
+      toast.error(loginErrorText(t, error, t("twoFactor.messages.backupCodesFailed")));
     } finally {
       setIsLoading(false);
     }
@@ -186,17 +178,20 @@ export function useTwoFactor() {
     setupData,
     backupCodes,
     verificationCode,
-    disablePassword,
+    password,
+    needsPassword,
 
     isSetupModalOpen,
     isDisableModalOpen,
     isBackupCodesModalOpen,
+    isNewCodesModalOpen,
 
     setVerificationCode,
-    setDisablePassword,
+    setPassword,
     setIsSetupModalOpen,
     setIsDisableModalOpen,
     setIsBackupCodesModalOpen,
+    setIsNewCodesModalOpen,
 
     startSetup,
     verifySetup,

@@ -18,6 +18,7 @@ let prisma: typeof import("../../shared/prisma").prisma;
 const ids: Record<string, string> = {};
 
 const originalStream = FileService.prototype.getObjectStream;
+const originalRange = FileService.prototype.getObjectRange;
 const get = (url: string) => app.inject({ method: "GET", url });
 
 async function addFile(key: string, name: string, extension: string, size: number, extra: object = {}) {
@@ -41,6 +42,7 @@ async function addShare(fileKeys: string[], extra: object = {}, security: object
 
 before(async () => {
   FileService.prototype.getObjectStream = async () => Readable.from([Buffer.from("bytes")]);
+  FileService.prototype.getObjectRange = async (_name, { start, end }) => Readable.from([`${start}-${end}`]);
   ({ prisma } = await import("../../shared/prisma"));
   const { registerRoutes } = await import("../../routes");
   app = fastify({ ignoreTrailingSlash: true });
@@ -76,6 +78,7 @@ before(async () => {
 
 after(async () => {
   FileService.prototype.getObjectStream = originalStream;
+  FileService.prototype.getObjectRange = originalRange;
   await app?.close();
   await prisma?.$disconnect();
   database.cleanup();
@@ -137,14 +140,40 @@ test("the details and the file itself always give the same answer", async () => 
   }
 });
 
-test("the file itself still goes out with the headers it always had", async () => {
+test("a player can skip through a video: it gets the piece it asks for", async () => {
+  const piece = (range: string) => app.inject({ method: "GET", url: `/embed/${ids.film}`, headers: { range } });
+
+  const middle = await piece("bytes=9000000-9000999");
+  assert.equal(middle.statusCode, 206);
+  assert.equal(middle.body, "9000000-9000999");
+  assert.equal(middle.headers["content-range"], "bytes 9000000-9000999/18000000");
+  assert.equal(middle.headers["content-length"], "1000");
+  assert.equal(middle.headers["content-type"], "video/mp4");
+  assert.equal((await piece("bytes=17999000-")).headers["content-range"], "bytes 17999000-17999999/18000000");
+
+  const behind = await piece("bytes=18000000-");
+  assert.equal(behind.statusCode, 416);
+  assert.equal(behind.headers["content-range"], "bytes */18000000");
+  assert.equal(behind.headers["cache-control"], undefined);
+  assert.equal((await get(`/embed/${ids.film}`)).headers["accept-ranges"], "bytes");
+});
+
+test("an embed is not kept by a browser or proxy after the share has ended", async () => {
+  await addFile("brief", "brief.png", "png", 10);
+  await addShare(["brief"], { expiration: new Date(Date.now() + 60_000) });
+  const header = (await get(`/embed/${ids.brief}`)).headers["cache-control"] as string;
+  const seconds = Number(/^public, max-age=(\d+)$/.exec(header)?.[1]);
+  assert.ok(seconds > 0 && seconds <= 60, header);
+});
+
+test("the file itself goes out with its type, size and name", async () => {
   const response = await get(`/embed/${ids.picture}`);
 
   assert.equal(response.statusCode, 200);
   assert.equal(response.body, "bytes");
   assert.equal(response.headers["content-type"], "image/png");
   assert.equal(response.headers["content-length"], "912345");
-  assert.equal(response.headers["cache-control"], "public, max-age=31536000");
+  assert.equal(response.headers["cache-control"], "public, max-age=300");
   assert.equal(
     response.headers["content-disposition"],
     `inline; filename="${encodeURIComponent("harbour at dusk.png")}"`

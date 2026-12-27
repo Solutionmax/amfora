@@ -1,197 +1,84 @@
+import type { Prisma } from "@prisma/client";
+
+import { MAX_NAME_LENGTH } from "../shared/item-name";
 import { prisma } from "../shared/prisma";
 import { notDeleted } from "../shared/trash";
 
-/** A name without an extension must not end in a dot. */
-function withExtension(baseName: string, extension: string): string {
-  return extension ? `${baseName}.${extension}` : baseName;
+/** Inside a transaction that already wrote, two requests at the same time cannot pick the same name. */
+type Db = Prisma.TransactionClient;
+
+/** Moves can arrive together while the database takes one at a time, so the last one may have to wait. */
+export const MOVE_TRANSACTION = { maxWait: 30_000, timeout: 30_000 };
+
+/** The name as it is for 0, then "name (1).txt", "name (2).txt", cut so the whole still fits. */
+export function numberedName(baseName: string, extension: string, number: number): string {
+  // A name without an extension must not end in a dot.
+  const ending = `${number > 0 ? ` (${number})` : ""}${extension ? `.${extension}` : ""}`;
+  if (number === 0 || baseName.length + ending.length <= MAX_NAME_LENGTH) return `${baseName}${ending}`;
+  const cut = baseName.slice(0, Math.max(1, MAX_NAME_LENGTH - ending.length));
+  // Never half of a character that takes two places.
+  return `${cut.replace(/[\uD800-\uDBFF]$/, "")}${ending}`;
+}
+
+async function firstFree(
+  baseName: string,
+  extension: string,
+  isTaken: (name: string) => Promise<boolean>
+): Promise<string> {
+  for (let number = 0; ; number++) {
+    const name = numberedName(baseName, extension, number);
+    if (!(await isTaken(name))) return name;
+  }
 }
 
 /**
- * Generates a unique filename by checking for duplicates in the database
- * and appending a numeric suffix if necessary (e.g., file (1).txt, file (2).txt)
- *
- * @param baseName - The original filename without extension
- * @param extension - The file extension
- * @param userId - The user ID who owns the file
- * @param folderId - The folder ID where the file will be stored (null for root)
- * @returns A unique filename with extension
+ * A name no other file of the user has in that folder: the name itself, or "file (1).txt",
+ * "file (2).txt". `excludeFileId` is the file that is renamed or moved.
  */
 export async function generateUniqueFileName(
   baseName: string,
   extension: string,
   userId: string,
-  folderId: string | null | undefined
-): Promise<string> {
-  const fullName = withExtension(baseName, extension);
-  const targetFolderId = folderId || null;
-
-  // Check if the original filename exists in the target folder
-  const existingFile = await prisma.file.findFirst({
-    where: {
-      name: fullName,
-      userId,
-      folderId: targetFolderId,
-      ...notDeleted,
-    },
-  });
-
-  // If no duplicate, return the original name
-  if (!existingFile) {
-    return fullName;
-  }
-
-  // Find the next available suffix number
-  let suffix = 1;
-  let uniqueName = withExtension(`${baseName} (${suffix})`, extension);
-
-  while (true) {
-    const duplicateFile = await prisma.file.findFirst({
-      where: {
-        name: uniqueName,
-        userId,
-        folderId: targetFolderId,
-        ...notDeleted,
-      },
-    });
-
-    if (!duplicateFile) {
-      return uniqueName;
-    }
-
-    suffix++;
-    uniqueName = withExtension(`${baseName} (${suffix})`, extension);
-  }
-}
-
-/**
- * Generates a unique filename for rename operations by checking for duplicates
- * and appending a numeric suffix if necessary (e.g., file (1).txt, file (2).txt)
- *
- * @param baseName - The original filename without extension
- * @param extension - The file extension
- * @param userId - The user ID who owns the file
- * @param folderId - The folder ID where the file will be stored (null for root)
- * @param excludeFileId - The ID of the file being renamed (to exclude from duplicate check)
- * @returns A unique filename with extension
- */
-export async function generateUniqueFileNameForRename(
-  baseName: string,
-  extension: string,
-  userId: string,
   folderId: string | null | undefined,
-  excludeFileId: string
+  excludeFileId?: string,
+  db: Db = prisma
 ): Promise<string> {
-  const fullName = withExtension(baseName, extension);
-  const targetFolderId = folderId || null;
-
-  // Check if the original filename exists in the target folder (excluding current file)
-  const existingFile = await prisma.file.findFirst({
-    where: {
-      name: fullName,
-      userId,
-      folderId: targetFolderId,
-      id: { not: excludeFileId },
-      ...notDeleted,
-    },
-  });
-
-  // If no duplicate, return the original name
-  if (!existingFile) {
-    return fullName;
-  }
-
-  // Find the next available suffix number
-  let suffix = 1;
-  let uniqueName = withExtension(`${baseName} (${suffix})`, extension);
-
-  while (true) {
-    const duplicateFile = await prisma.file.findFirst({
+  return firstFree(baseName, extension, async (name) => {
+    const other = await db.file.findFirst({
       where: {
-        name: uniqueName,
+        name,
         userId,
-        folderId: targetFolderId,
-        id: { not: excludeFileId },
+        folderId: folderId || null,
+        ...(excludeFileId ? { id: { not: excludeFileId } } : {}),
         ...notDeleted,
       },
+      select: { id: true },
     });
-
-    if (!duplicateFile) {
-      return uniqueName;
-    }
-
-    suffix++;
-    uniqueName = withExtension(`${baseName} (${suffix})`, extension);
-  }
+    return other !== null;
+  });
 }
 
-/**
- * Generates a unique folder name by checking for duplicates in the database
- * and appending a numeric suffix if necessary (e.g., folder (1), folder (2))
- *
- * @param name - The original folder name
- * @param userId - The user ID who owns the folder
- * @param parentId - The parent folder ID (null for root)
- * @param excludeFolderId - The ID of the folder being renamed (to exclude from duplicate check)
- * @returns A unique folder name
- */
+/** The same for a folder: "folder (1)", "folder (2)". */
 export async function generateUniqueFolderName(
   name: string,
   userId: string,
   parentId: string | null | undefined,
-  excludeFolderId?: string
+  excludeFolderId?: string,
+  db: Db = prisma
 ): Promise<string> {
-  const targetParentId = parentId || null;
-
-  // Build the where clause
-  const whereClause: any = {
-    name,
-    userId,
-    parentId: targetParentId,
-    ...notDeleted,
-  };
-
-  // Exclude the current folder if this is a rename operation
-  if (excludeFolderId) {
-    whereClause.id = { not: excludeFolderId };
-  }
-
-  // Check if the original folder name exists in the target location
-  const existingFolder = await prisma.folder.findFirst({
-    where: whereClause,
-  });
-
-  // If no duplicate, return the original name
-  if (!existingFolder) {
-    return name;
-  }
-
-  // Find the next available suffix number
-  let suffix = 1;
-  let uniqueName = `${name} (${suffix})`;
-
-  while (true) {
-    const whereClauseForSuffix: any = {
-      name: uniqueName,
-      userId,
-      parentId: targetParentId,
-      ...notDeleted,
-    };
-
-    if (excludeFolderId) {
-      whereClauseForSuffix.id = { not: excludeFolderId };
-    }
-
-    const duplicateFolder = await prisma.folder.findFirst({
-      where: whereClauseForSuffix,
+  return firstFree(name, "", async (candidate) => {
+    const other = await db.folder.findFirst({
+      where: {
+        name: candidate,
+        userId,
+        parentId: parentId || null,
+        ...(excludeFolderId ? { id: { not: excludeFolderId } } : {}),
+        ...notDeleted,
+      },
+      select: { id: true },
     });
-
-    if (!duplicateFolder) {
-      return uniqueName;
-    }
-
-    suffix++;
-    uniqueName = `${name} (${suffix})`;
-  }
+    return other !== null;
+  });
 }
 
 /**

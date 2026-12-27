@@ -78,11 +78,15 @@ export function UploadFileModal({
   const [isDragOver, setIsDragOver] = useState(false);
   const [showConfirmation, setShowConfirmation] = useState(false);
   const hasShownSuccessToastRef = useRef(false);
+  // The folder the dialog was opened in: Back changes the page behind it, not where the files go.
+  const [target, setTarget] = useState({ isOpen: false, folderId: currentFolderId, name: destinationName });
+  if (target.isOpen !== isOpen) setTarget({ isOpen, folderId: currentFolderId, name: destinationName });
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const { addFiles, startUpload, cancelUpload, retryUpload, removeFile, clearAll, fileUploads, isUploading } =
     useUppyUpload({
-      onValidate: async (file) => {
+      currentFolderId: target.folderId,
+      onValidate: async (file, folderId) => {
         const fileName = file.name;
         const extension = fileName.split(".").pop() || "";
         const safeObjectName = generateSafeFileName(fileName);
@@ -93,7 +97,7 @@ export function UploadFileModal({
             objectName: safeObjectName,
             size: file.size,
             extension: extension,
-            folderId: currentFolderId,
+            folderId,
           });
         } catch (error) {
           console.error("File check failed:", error);
@@ -132,7 +136,7 @@ export function UploadFileModal({
 
         return { url: response.data.url, method: "PUT", actualObjectName };
       },
-      onAfterUpload: async (fileId, file, objectName) => {
+      onAfterUpload: async (fileId, file, objectName, folderId) => {
         const fileName = file.name;
         const extension = fileName.split(".").pop() || "";
 
@@ -142,7 +146,7 @@ export function UploadFileModal({
             objectName,
             size: file.size,
             extension,
-            folderId: currentFolderId,
+            folderId,
           })
         );
       },
@@ -279,7 +283,7 @@ export function UploadFileModal({
             <DialogTitle>{t("uploadFile.multipleTitle")}</DialogTitle>
             <DialogDescription>
               {t.rich("files.calm.uploadTo", {
-                folder: destinationName || t("files.pageTitle"),
+                folder: target.name || t("files.pageTitle"),
                 b: (chunks) => <b className="font-semibold text-ink">{chunks}</b>,
               })}
             </DialogDescription>
@@ -347,7 +351,7 @@ export function UploadFileModal({
                     </span>
 
                     <div className="flex shrink-0 items-center">
-                      {upload.status === "uploading" && (
+                      {upload.status === "uploading" && upload.progress < 100 && (
                         <Button
                           variant="ghost"
                           size="icon"
@@ -363,7 +367,10 @@ export function UploadFileModal({
                           size="icon"
                           aria-label={t("uploadFile.retry")}
                           title={t("uploadFile.retry")}
-                          onClick={() => retryUpload(upload.id)}
+                          onClick={() => {
+                            hasShownSuccessToastRef.current = false; // the list has to be loaded again
+                            retryUpload(upload.id);
+                          }}
                         >
                           <IconRefresh />
                         </Button>

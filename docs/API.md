@@ -72,6 +72,11 @@ administrator. Reading such a share, or downloading its files, works for the use
 when that user is a member, the maker of the share or an administrator; anything else answers 403 with
 `code` `GROUP_NOT_MEMBER`.
 
+### Long file lists
+
+`GET /api/v1/files` answers with every file at once. With `limit` (1 to 1000) it answers in pages: the
+answer then has a `nextCursor`, which goes into the next request as `cursor`. On the last page it is `null`.
+
 ## Things to know
 
 - **Deleting a file or folder moves it to the trash.** Nothing leaves storage at once, and an

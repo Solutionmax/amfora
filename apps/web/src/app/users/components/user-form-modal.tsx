@@ -14,6 +14,7 @@ import {
 import { Field } from "@/components/ui/form-section";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { usePasswordMinLength } from "@/hooks/use-password-min-length";
 import { useSecureConfigValue } from "@/hooks/use-secure-configs";
 import { UserFormModalProps } from "../types";
 
@@ -21,6 +22,7 @@ const BYTES_PER_GB = 1024 * 1024 * 1024;
 
 export function UserFormModal({ isOpen, onClose, modalMode, selectedUser, formMethods, onSubmit }: UserFormModalProps) {
   const t = useTranslations();
+  const minLength = usePasswordMinLength();
   const {
     register,
     watch,
@@ -31,7 +33,8 @@ export function UserFormModal({ isOpen, onClose, modalMode, selectedUser, formMe
   const isAdmin = watch("isAdmin");
   const storageLimit = watch("storageLimitBytes");
   const { value: defaultLimit } = useSecureConfigValue("maxTotalStoragePerUser");
-  const defaultSize = defaultLimit ? formatStorageSize(Number(defaultLimit) / BYTES_PER_GB) : "";
+  const defaultSize =
+    Number(defaultLimit) > 0 ? formatStorageSize(Number(defaultLimit) / BYTES_PER_GB) : t("settings.calm.noLimit");
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -88,7 +91,9 @@ export function UserFormModal({ isOpen, onClose, modalMode, selectedUser, formMe
               label={isCreate ? t("users.form.password") : t("users.calm.form.newPassword")}
               htmlFor="user-password"
               error={errors.password?.message}
-              hint={isCreate ? t("users.calm.form.passwordHint") : t("users.form.passwordPlaceholder")}
+              hint={
+                isCreate ? t("users.calm.form.passwordHint", { min: minLength }) : t("users.form.passwordPlaceholder")
+              }
             >
               <Input
                 id="user-password"
@@ -109,7 +114,7 @@ export function UserFormModal({ isOpen, onClose, modalMode, selectedUser, formMe
                   unitLabel={t("settings.calm.units.unit")}
                   value={storageLimit || "0"}
                   onChange={(bytes) => setValue("storageLimitBytes", bytes, { shouldDirty: true })}
-                  placeholder={defaultSize ? t("users.calm.form.storageDefault", { size: defaultSize }) : undefined}
+                  placeholder={defaultLimit ? t("users.calm.form.storageDefault", { size: defaultSize }) : undefined}
                 />
               </Field>
             )}

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { pathSegment } from "@/lib/path-segment";
 import { clientAddressHeaders, SHARE_PASSWORD_HEADER } from "@/lib/share-password";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +12,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const body = await req.text();
   const { id } = await params;
 
-  const url = `${API_BASE_URL}/reverse-shares/${id}/register-file`;
+  const url = `${API_BASE_URL}/reverse-shares/${pathSegment(id)}/register-file`;
 
   const apiRes = await fetch(url, {
     method: "POST",

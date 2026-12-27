@@ -5,6 +5,7 @@ import { IconCopy } from "@tabler/icons-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
+import { PasswordField } from "@/components/auth/password-field";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/form-section";
 import { Input } from "@/components/ui/input";
@@ -14,11 +15,14 @@ import { digitsOnly, groupKey } from "../utils";
 
 const CODE_LENGTH = 6;
 
-/** Inline setup: QR code, the manual key, and the first code from the app. */
+/** Inline setup: QR code, the manual key, the first code from the app, and the password of the account. */
 export function TwoFactorSetup({
   setupData,
   code,
   onCodeChange,
+  needsPassword,
+  password,
+  onPasswordChange,
   onVerify,
   onCancel,
   isBusy,
@@ -26,12 +30,16 @@ export function TwoFactorSetup({
   setupData: TwoFactorSetupResponse;
   code: string;
   onCodeChange: (code: string) => void;
+  needsPassword: boolean;
+  password: string;
+  onPasswordChange: (value: string) => void;
   onVerify: () => void;
   onCancel: () => void;
   isBusy: boolean;
 }) {
   const t = useTranslations();
   const codeRef = useRef<HTMLInputElement>(null);
+  const isComplete = code.length === CODE_LENGTH && (!needsPassword || !!password);
 
   useEffect(() => {
     codeRef.current?.focus();
@@ -48,7 +56,7 @@ export function TwoFactorSetup({
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    if (code.length === CODE_LENGTH) onVerify();
+    if (isComplete) onVerify();
   };
 
   return (
@@ -90,8 +98,18 @@ export function TwoFactorSetup({
             className="h-11 max-w-[200px] text-center font-mono text-lg font-medium tracking-[0.4em] md:text-lg"
           />
         </Field>
+        {needsPassword && (
+          <Field label={t("twoFactor.disable.password")} htmlFor="two-factor-setup-password">
+            <PasswordField
+              id="two-factor-setup-password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(event) => onPasswordChange(event.target.value)}
+            />
+          </Field>
+        )}
         <div className="flex flex-wrap items-center gap-2">
-          <Button type="submit" disabled={isBusy || code.length !== CODE_LENGTH}>
+          <Button type="submit" disabled={isBusy || !isComplete}>
             {t("profile.calm.verifyAndTurnOn")}
           </Button>
           <Button type="button" variant="ghost" onClick={onCancel} disabled={isBusy}>

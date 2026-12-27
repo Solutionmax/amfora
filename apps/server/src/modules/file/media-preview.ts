@@ -16,6 +16,14 @@ export function isPlayableMedia(contentType: string): boolean {
   return /^(video|audio)\//i.test(contentType);
 }
 
+/**
+ * Whether a page can show the file itself: a picture, a document or text. Asking for the preview of
+ * anything else is a download by another name, and counts as one.
+ */
+export function canPreview(contentType: string): boolean {
+  return /^(image|text)\/|^application\/(pdf|javascript|json|xml|.+\+(json|xml))$/i.test(contentType);
+}
+
 export function refusesMediaPreview({ isPreview, contentType, isOwner }: MediaPreviewInput): boolean {
   return isPreview && !isOwner && isPlayableMedia(contentType);
 }

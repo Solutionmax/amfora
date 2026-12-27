@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { pathSegment } from "@/lib/path-segment";
 import { clientAddressHeaders, SHARE_PASSWORD_HEADER } from "@/lib/share-password";
 
 const API_BASE_URL = process.env.API_BASE_URL || "http://localhost:3333";
@@ -10,7 +11,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ shar
   const url = new URL(req.url);
   const searchParams = url.searchParams.toString();
   const { shareId } = await params;
-  const fetchUrl = `${API_BASE_URL}/shares/${shareId}${searchParams ? `?${searchParams}` : ""}`;
+  const fetchUrl = `${API_BASE_URL}/shares/${pathSegment(shareId)}${searchParams ? `?${searchParams}` : ""}`;
 
   const apiRes = await fetch(fetchUrl, {
     method: "GET",

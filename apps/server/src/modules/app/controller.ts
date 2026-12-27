@@ -1,9 +1,12 @@
 import { FastifyReply, FastifyRequest } from "fastify";
 
+import { errorText } from "../../shared/error-text";
+import { prisma } from "../../shared/prisma";
 import { EmailService } from "../email/service";
 import { BRANDING_IMAGE_MAX_BYTES, BrandingImage } from "./branding-image";
+import type { TestSmtpInput } from "./dto";
 import { LogoService } from "./logo.service";
-import { AppService } from "./service";
+import { AppService, ConfigNotFoundError } from "./service";
 
 export class AppController {
   private appService = new AppService();
@@ -57,7 +60,7 @@ export class AppController {
         return reply.send({ message: `${image.options.label} saved` });
       } catch (error: any) {
         console.error(`${image.options.label} upload error:`, error);
-        return reply.status(400).send({ error: error.message });
+        return reply.status(400).send({ error: errorText(error) });
       }
     };
   }
@@ -75,7 +78,7 @@ export class AppController {
       const brandpack = await this.appService.activateBrandpack(token);
       return reply.send({ brandpack });
     } catch (error: any) {
-      return reply.status(400).send({ error: error.message });
+      return reply.status(400).send({ error: errorText(error) });
     }
   }
 
@@ -89,7 +92,7 @@ export class AppController {
       const appInfo = await this.appService.getAppInfo();
       return reply.send(appInfo);
     } catch (error: any) {
-      return reply.status(400).send({ error: error.message });
+      return reply.status(400).send({ error: errorText(error) });
     }
   }
 
@@ -98,7 +101,7 @@ export class AppController {
       const systemInfo = await this.appService.getSystemInfo();
       return reply.send(systemInfo);
     } catch (error: any) {
-      return reply.status(400).send({ error: error.message });
+      return reply.status(400).send({ error: errorText(error) });
     }
   }
 
@@ -107,7 +110,7 @@ export class AppController {
       const configs = await this.appService.getAllConfigs();
       return reply.send({ configs });
     } catch (error: any) {
-      return reply.status(400).send({ error: error.message });
+      return reply.status(400).send({ error: errorText(error) });
     }
   }
 
@@ -116,7 +119,7 @@ export class AppController {
       const configs = await this.appService.getPublicConfigs();
       return reply.send({ configs });
     } catch (error: any) {
-      return reply.status(400).send({ error: error.message });
+      return reply.status(400).send({ error: errorText(error) });
     }
   }
 
@@ -128,10 +131,10 @@ export class AppController {
       const config = await this.appService.updateConfig(key, value);
       return reply.send({ config });
     } catch (error: any) {
-      if (error.message === "Configuration not found") {
-        return reply.status(404).send({ error: error.message });
+      if (error instanceof ConfigNotFoundError) {
+        return reply.status(404).send({ error: errorText(error) });
       }
-      return reply.status(400).send({ error: error.message });
+      return reply.status(400).send({ error: errorText(error) });
     }
   }
 
@@ -141,7 +144,7 @@ export class AppController {
       const configs = await this.appService.bulkUpdateConfigs(updates);
       return reply.send({ configs });
     } catch (error: any) {
-      return reply.status(400).send({ error: error.message });
+      return reply.status(400).send({ error: errorText(error) });
     }
   }
 
@@ -153,13 +156,15 @@ export class AppController {
         return reply.status(403).send({ error: "Access restricted to administrators" });
       }
 
-      const body = request.body as any;
-      const smtpConfig = body.smtpConfig || undefined;
-
-      const result = await this.emailService.testConnection(smtpConfig);
-      return reply.send(result);
+      const { smtpConfig } = (request.body ?? {}) as TestSmtpInput;
+      const { email } = await prisma.user.findUniqueOrThrow({
+        where: { id: (request as any).user.userId },
+        select: { email: true },
+      });
+      await this.emailService.sendTest(email, smtpConfig);
+      return reply.send({ success: true, message: `Test email sent to ${email}`, to: email });
     } catch (error: any) {
-      return reply.status(400).send({ error: error.message });
+      return reply.status(400).send({ error: errorText(error) });
     }
   }
 
@@ -193,7 +198,7 @@ export class AppController {
       return reply.send({ logo: base64Logo });
     } catch (error: any) {
       console.error("Upload error:", error);
-      return reply.status(400).send({ error: error.message });
+      return reply.status(400).send({ error: errorText(error) });
     }
   }
 
@@ -203,7 +208,7 @@ export class AppController {
       return reply.send({ message: "Logo removed successfully" });
     } catch (error: any) {
       console.error("Logo removal error:", error);
-      return reply.status(400).send({ error: error.message });
+      return reply.status(400).send({ error: errorText(error) });
     }
   }
 }

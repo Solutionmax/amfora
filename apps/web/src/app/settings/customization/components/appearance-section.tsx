@@ -5,12 +5,13 @@ import { useTranslations } from "next-intl";
 import { Field } from "@/components/ui/form-section";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { DEFAULT_ACCENT } from "@/lib/accent";
 import type { CustomizationDraft } from "../hooks/use-customization-draft";
 import { RADIUS_MAX_PX, radiusFeel } from "../lib/draft";
 import { fontName, PREDEFINED_FONTS } from "../lib/fonts";
 import { FormBlock } from "./form-block";
 
-const SWATCHES = ["#0079d2", "#0f766e", "#7c3aed", "#c2410c", "#be123c", "#0e2036"];
+const SWATCHES = [DEFAULT_ACCENT, "#0f766e", "#7c3aed", "#c2410c", "#be123c", "#0e2036"];
 const DEFAULT_FONT = "default";
 const RADIUS_STEP_PX = 2;
 
@@ -42,8 +43,8 @@ export function AppearanceSection({
               aria-label={t("customization.calm.accentSwatch", { color: swatch })}
               aria-pressed={hex.toLowerCase() === swatch}
               onClick={() => update("color", swatch)}
-              className="size-6 rounded-full outline-none ring-1 ring-inset ring-black/10 dark:ring-white/20 transition-shadow focus-visible:ring-[3px] focus-visible:ring-primary/35 aria-pressed:shadow-[0_0_0_2px_var(--background),0_0_0_4px_var(--swatch)]"
-              style={{ backgroundColor: swatch, ["--swatch" as string]: swatch }}
+              className="size-6 rounded-full outline-none ring-1 ring-inset ring-black/10 dark:ring-white/20 transition-shadow focus-visible:ring-[3px] focus-visible:ring-primary/35 aria-pressed:shadow-[0_0_0_2px_var(--background),0_0_0_4px_var(--primary)]"
+              style={{ backgroundColor: swatch }}
             />
           ))}
           <span className="relative ml-1 flex items-center">

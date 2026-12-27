@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/form-section";
 import { Input } from "@/components/ui/input";
 import { useAppInfo } from "@/contexts/app-info-context";
+import { usePasswordMinLength } from "@/hooks/use-password-min-length";
 import { registerUser } from "@/http/endpoints";
 
 interface RegisterFormProps {
@@ -25,13 +26,14 @@ export function RegisterForm({ isVisible, onToggleVisibility }: RegisterFormProp
   const t = useTranslations();
   const { refreshAppInfo } = useAppInfo();
   const [error, setError] = useState<string | null>(null);
+  const minLength = usePasswordMinLength();
 
   const registerSchema = z.object({
     firstName: z.string().min(1, t("register.validation.firstNameRequired")),
     lastName: z.string().min(1, t("register.validation.lastNameRequired")),
     username: z.string().min(3, t("register.validation.usernameMinLength")),
     email: z.string().email(t("register.validation.invalidEmail")),
-    password: z.string().min(8, t("register.validation.passwordMinLength")),
+    password: z.string().min(minLength, t("register.validation.passwordMinLength", { min: minLength })),
   });
 
   const {
@@ -110,7 +112,7 @@ export function RegisterForm({ isVisible, onToggleVisibility }: RegisterFormProp
         <Field
           label={t("register.labels.password")}
           htmlFor="register-password"
-          hint={t("auth.calm.passwordRule")}
+          hint={t("auth.calm.passwordRule", { min: minLength })}
           error={errors.password?.message}
         >
           <PasswordField

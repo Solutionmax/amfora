@@ -1,3 +1,4 @@
+import { numberInUse } from "../modules/config/settings";
 import { prisma } from "./prisma";
 
 const MS_PER_MINUTE = 60 * 1000;
@@ -34,10 +35,6 @@ export function checkLinkLifetime(input: {
 
 const MAX_SETTING_DAYS = 3650;
 
-/** A days setting is plain digits; anything else counts as 0 (no maximum), so a broken value never refuses links. */
-const storedDays = (raw: string | null | undefined) =>
-  raw !== null && raw !== undefined && /^\d+$/.test(raw) ? Number(raw) : 0;
-
 /** What is wrong with a pair of lifetime settings, or null when they are fine. */
 export function lifetimeSettingsError(input: { defaultDays: number; maxDays: number }): string | null {
   const { defaultDays, maxDays } = input;
@@ -55,7 +52,12 @@ export function lifetimeSettingsError(input: { defaultDays: number; maxDays: num
 /** The same check against the maximum set in Settings; throws the reason when the date is refused. */
 export async function assertLinkLifetime(requested: Date | null, current?: Date | null): Promise<void> {
   const setting = await prisma.appConfig.findUnique({ where: { key: "shareMaxExpiryDays" } });
-  const verdict = checkLinkLifetime({ requested, now: new Date(), maxDays: storedDays(setting?.value), current });
+  const verdict = checkLinkLifetime({
+    requested,
+    now: new Date(),
+    maxDays: numberInUse("shareMaxExpiryDays", setting?.value),
+    current,
+  });
   if (!verdict.ok) throw new Error(verdict.reason);
 }
 
@@ -70,7 +72,7 @@ export async function assertLifetimeSettings(updates: Array<{ key: string; value
     const changed = updates.find((update) => update.key === key);
     // A value being saved that is not plain digits is refused (NaN); a broken stored one counts as 0.
     if (changed) return /^\d+$/.test(changed.value) ? Number(changed.value) : Number.NaN;
-    return storedDays(stored.find((row) => row.key === key)?.value);
+    return numberInUse(key, stored.find((row) => row.key === key)?.value);
   };
   const error = lifetimeSettingsError({
     defaultDays: days("shareDefaultExpiryDays"),

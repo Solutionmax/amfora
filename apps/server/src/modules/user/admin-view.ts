@@ -206,7 +206,7 @@ export async function sendResetLink(id: string): Promise<void> {
   }
   if (!user.isActive) throw new AdminUserError("This account is deactivated", 409, "USER_INACTIVE");
   try {
-    await new AuthService().requestPasswordReset(user.email);
+    await new AuthService().sendResetLink({ id, email: user.email });
   } catch (error) {
     console.error("Admin reset link:", error instanceof Error ? error.message : error);
     throw new AdminUserError("The email could not be sent", 502, "SEND_FAILED");

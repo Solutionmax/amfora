@@ -1,8 +1,10 @@
 import { FastifyReply, FastifyRequest } from "fastify";
 import { ZodError } from "zod";
 
+import { RefusedError } from "../../shared/refused";
 import { getSharePassword } from "../../shared/share-password";
 import { actorOf, placeOfRequest, recordRequestActivity } from "../activity/activity";
+import { registerFailure, uploadRefusal } from "../file/upload-refusal";
 import { FileBlockedError, sendFileBlocked } from "../scan/status";
 import {
   CreateReverseShareSchema,
@@ -287,13 +289,8 @@ export class ReverseShareController {
       if (error.message === "Maximum number of files reached") {
         return reply.status(403).send({ error: error.message });
       }
-      if (error.message.includes("File type") && error.message.includes("not allowed")) {
-        return reply.status(400).send({ error: error.message });
-      }
-      if (error.message === "File size exceeds limit") {
-        return reply.status(400).send({ error: error.message });
-      }
-      return reply.status(400).send({ error: error.message });
+      const failure = registerFailure(error);
+      return reply.status(failure.status).send({ error: failure.error });
     }
   }
 
@@ -327,13 +324,8 @@ export class ReverseShareController {
       if (error.message === "Maximum number of files reached") {
         return reply.status(403).send({ error: error.message });
       }
-      if (error.message.includes("File type") && error.message.includes("not allowed")) {
-        return reply.status(400).send({ error: error.message });
-      }
-      if (error.message === "File size exceeds limit") {
-        return reply.status(400).send({ error: error.message });
-      }
-      return reply.status(400).send({ error: error.message });
+      const failure = registerFailure(error);
+      return reply.status(failure.status).send({ error: failure.error });
     }
   }
 
@@ -352,7 +344,7 @@ export class ReverseShareController {
 
       const result = await this.reverseShareService.downloadReverseShareFile(fileId, userId, requestContext);
 
-      return reply.send(result);
+      return reply.header("Cache-Control", "private, no-store").send(result);
     } catch (error: any) {
       if (error instanceof FileBlockedError) return sendFileBlocked(reply, error.file);
       if (error.message === "File not found") {
@@ -479,6 +471,7 @@ export class ReverseShareController {
       if (error.message === "Unauthorized to edit this file") {
         return reply.status(403).send({ error: "Unauthorized to edit this file" });
       }
+      if (error instanceof RefusedError) return reply.status(400).send({ error: error.message });
       console.error("Error in updateFile:", error);
       return reply.status(500).send({ error: "Internal server error" });
     }
@@ -553,6 +546,8 @@ export class ReverseShareController {
       if (error.message === "Password required" || error.message === "Invalid password") {
         return reply.status(401).send({ error: error.message });
       }
+      const refusal = uploadRefusal(error);
+      if (refusal) return reply.status(refusal.status).send(refusal.body);
       return reply.status(500).send({ error: "Failed to create multipart upload" });
     }
   }
@@ -585,6 +580,9 @@ export class ReverseShareController {
       );
       return reply.status(200).send({ url: result.url });
     } catch (error: any) {
+      if (error.message === "The file has no such part") {
+        return reply.status(400).send({ error: error.message });
+      }
       console.error("[Multipart] Get part URL error:", error);
       if (error.message === "Reverse share not found") {
         return reply.status(404).send({ error: error.message });
@@ -598,6 +596,8 @@ export class ReverseShareController {
       if (error.message === "Password required" || error.message === "Invalid password") {
         return reply.status(401).send({ error: error.message });
       }
+      const refusal = uploadRefusal(error);
+      if (refusal) return reply.status(refusal.status).send(refusal.body);
       return reply.status(500).send({ error: "Failed to get presigned URL for part" });
     }
   }
@@ -638,6 +638,8 @@ export class ReverseShareController {
       if (error.message === "Password required" || error.message === "Invalid password") {
         return reply.status(401).send({ error: error.message });
       }
+      const refusal = uploadRefusal(error);
+      if (refusal) return reply.status(refusal.status).send(refusal.body);
       return reply.status(500).send({ error: "Failed to complete multipart upload" });
     }
   }
@@ -671,6 +673,8 @@ export class ReverseShareController {
       if (error.message === "Password required" || error.message === "Invalid password") {
         return reply.status(401).send({ error: error.message });
       }
+      const refusal = uploadRefusal(error);
+      if (refusal) return reply.status(refusal.status).send(refusal.body);
       return reply.status(500).send({ error: "Failed to abort multipart upload" });
     }
   }

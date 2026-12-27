@@ -1,8 +1,6 @@
 import { z } from "zod";
 
-import { ConfigService } from "../config/service";
-
-const configService = new ConfigService();
+import { NewPasswordSchema } from "../auth/dto";
 
 export const BaseRegisterUserSchema = z.object({
   firstName: z.string().min(1),
@@ -15,12 +13,7 @@ export const BaseRegisterUserSchema = z.object({
 
 export type BaseRegisterUserInput = z.infer<typeof BaseRegisterUserSchema>;
 
-export const createRegisterUserSchema = async () => {
-  const minLength = Number(await configService.getValue("passwordMinLength"));
-  return BaseRegisterUserSchema.extend({
-    password: z.string().min(minLength, `Password must be at least ${minLength} characters`),
-  });
-};
+export const RegisterUserSchema = BaseRegisterUserSchema.extend({ password: NewPasswordSchema });
 
 export type RegisterUserInput = BaseRegisterUserInput & {
   password: string;
@@ -34,7 +27,7 @@ export const UpdateUserSchema = z.object({
   username: z.string().min(3).optional(),
   email: z.string().email().optional(),
   image: z.string().optional(),
-  password: z.string().optional(),
+  password: NewPasswordSchema.optional(),
   currentPassword: z.string().optional(),
   isAdmin: z.boolean().optional(),
   storageLimitBytes: z.number().int().positive().max(Number.MAX_SAFE_INTEGER).nullable().optional(),

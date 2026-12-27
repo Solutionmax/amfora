@@ -100,7 +100,7 @@ export function StageShell({
           </Link>
           <div
             className={cn(
-              "flex shrink-0 items-center gap-0.5 rounded-full px-1 [&_button]:text-white [&_button:hover]:bg-white/15 [&_button:hover]:text-white",
+              "flex shrink-0 items-center gap-0.5 rounded-full px-1 [&_button]:text-white [&_svg]:text-white! [&_button:hover]:bg-white/15 [&_button:hover]:text-white",
               glass
             )}
           >
@@ -163,7 +163,7 @@ export function StageStory({
     <section className="min-w-0">
       {sender && (
         <div className="share-rise share-text mb-6 flex items-center gap-3 text-[15px] md:mb-7">
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white font-display text-lg font-bold text-primary shadow-[0_0_0_6px_rgba(255,255,255,.12)]">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white font-display text-lg font-bold text-[var(--accent-stage)] shadow-[0_0_0_6px_rgba(255,255,255,.12)]">
             {initials(sender.name) || "A"}
           </span>
           <span className="min-w-0">

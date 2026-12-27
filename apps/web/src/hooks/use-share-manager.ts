@@ -4,10 +4,30 @@ import { useCallback, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
-import { addRecipients, createShareAlias, deleteShare, notifyRecipients, updateShare } from "@/http/endpoints";
-import { updateFolder } from "@/http/endpoints/folders";
+import { isScanBlocked, type ScanInfo } from "@/components/files/scan-status";
+import { useNotifyRecipients } from "@/hooks/use-notify-recipients";
+import { addRecipients, createShareAlias, deleteShare, updateShare } from "@/http/endpoints";
+import { listFiles } from "@/http/endpoints/files";
+import { listFolders, updateFolder } from "@/http/endpoints/folders";
 import type { Share } from "@/http/endpoints/shares/types";
 import { getCachedDownloadUrl } from "@/lib/download-url-cache";
+import { downloadItemsOf, leaveOut, pickedEntries } from "@/utils/zip-entries";
+
+/** What a visitor of the share would get: the shared files, and what the shared folders hold now. */
+async function shareEntries(share: Share) {
+  const [files, folders] =
+    share.folders.length > 0
+      ? await Promise.all([listFiles(), listFolders()]).then(([a, b]) => [a.data.files, b.data.folders] as const)
+      : [[], []];
+  return leaveOut(
+    pickedEntries<ScanInfo & { name: string; objectName: string; folderId?: string | null }>(
+      { files: share.files, folders: share.folders },
+      files,
+      folders
+    ),
+    isScanBlocked
+  );
+}
 
 export interface ShareManagerHook {
   shareToDelete: Share | null;
@@ -50,6 +70,7 @@ export interface ShareManagerHook {
 
 export function useShareManager(onSuccess: () => void) {
   const t = useTranslations();
+  const notify = useNotifyRecipients();
   const [shareToDelete, setShareToDelete] = useState<Share | null>(null);
   const [shareToEdit, setShareToEdit] = useState<Share | null>(null);
   const [shareToManageFiles, setShareToManageFiles] = useState<Share | null>(null);
@@ -156,17 +177,7 @@ export function useShareManager(onSuccess: () => void) {
   };
 
   const handleNotifyRecipients = async (share: Share) => {
-    const link = `${window.location.origin}/s/${share.alias?.alias}`;
-    const loadingToast = toast.loading(t("shareManager.notifyLoading"));
-
-    try {
-      await notifyRecipients(share.id, { shareLink: link });
-      toast.dismiss(loadingToast);
-      toast.success(t("shareManager.notifySuccess"));
-    } catch {
-      toast.dismiss(loadingToast);
-      toast.error(t("shareManager.notifyError"));
-    }
+    await notify(share.id, { success: t("shareManager.notifySuccess"), error: t("shareManager.notifyError") });
   };
 
   const handleBulkDownloadWithZip = async (shares: Share[], zipName: string) => {
@@ -174,64 +185,19 @@ export function useShareManager(onSuccess: () => void) {
       if (shares.length === 1) {
         const share = shares[0];
 
-        const allItems: Array<{
-          objectName?: string;
-          name: string;
-          id?: string;
-          type?: "file" | "folder";
-        }> = [];
-
-        if (share.files) {
-          share.files.forEach((file) => {
-            if (!file.folderId) {
-              allItems.push({
-                objectName: file.objectName,
-                name: file.name,
-                type: "file",
-              });
-            }
-          });
-        }
-
-        if (share.folders) {
-          const folderIds = new Set(share.folders.map((f) => f.id));
-          share.folders.forEach((folder) => {
-            if (!folder.parentId || !folderIds.has(folder.parentId)) {
-              allItems.push({
-                id: folder.id,
-                name: folder.name,
-                type: "folder",
-              });
-            }
-          });
-        }
-
-        if (allItems.length === 0) {
-          toast.error(t("shareManager.noFilesToDownload"));
-          return;
-        }
-
         const loadingToast = toast.loading(t("shareManager.preparingDownload"));
 
         try {
-          // Get presigned URLs for all files
-          const downloadItems = await Promise.all(
-            allItems
-              .filter((item) => item.type === "file" && item.objectName)
-              .map(async (item) => {
-                const url = await getCachedDownloadUrl(item.objectName!);
-                return {
-                  url,
-                  name: item.name,
-                };
-              })
-          );
-
-          if (downloadItems.length === 0) {
+          const { entries, leftOut } = await shareEntries(share);
+          if (!entries.some((entry) => entry.file)) {
             toast.dismiss(loadingToast);
-            toast.error(t("shareManager.noFilesToDownload"));
+            toast.error(
+              leftOut > 0 ? t("share.messages.filesLeftOut", { count: leftOut }) : t("shareManager.noFilesToDownload")
+            );
             return;
           }
+
+          const downloadItems = await downloadItemsOf(entries, (file) => getCachedDownloadUrl(file.objectName));
 
           // Create ZIP with all files
           const { downloadFilesAsZip } = await import("@/utils/zip-download");
@@ -239,6 +205,7 @@ export function useShareManager(onSuccess: () => void) {
 
           toast.dismiss(loadingToast);
           toast.success(t("shareManager.zipDownloadSuccess"));
+          if (leftOut > 0) toast.warning(t("share.messages.filesLeftOut", { count: leftOut }));
 
           if (clearSelectionCallback) {
             clearSelectionCallback();

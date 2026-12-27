@@ -12,8 +12,11 @@ import { registerSwagger } from "./config/swagger.config";
 import { envTimeoutOverrides } from "./config/timeout.config";
 import { prisma } from "./shared/prisma";
 
-/** Megabytes that may be posted to the API in one request. Uploads bypass this entirely. */
-const bodyLimitBytes = Number(process.env.API_BODY_LIMIT_MB || 256) * 1024 * 1024;
+/**
+ * Megabytes of JSON that may be posted in one request. The largest is the list of 10,000 parts that ends an
+ * upload, under one megabyte. Files go straight to storage, and a logo or avatar has its own limit in server.ts.
+ */
+const bodyLimitBytes = Number(process.env.API_BODY_LIMIT_MB || 2) * 1024 * 1024;
 
 /** Requests per minute per IP across every route. Sensitive routes set their own lower limit. */
 const globalRateLimit = Number(process.env.RATE_LIMIT_MAX || 600);

@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import { toLocalInputValue } from "@/app/(shares)/shares/lib/share-list";
+import { isScanBlocked } from "@/components/files/scan-status";
 import { RecipientSelector } from "@/components/general/recipient-selector";
 import { FileTree, TreeFile, TreeFolder } from "@/components/tables/files-tree";
 import { Button } from "@/components/ui/button";
@@ -274,16 +275,22 @@ function ManageFilesDialog({ share, onClose, onSuccess }: { share: any; onClose:
     try {
       const [foldersResponse, filesResponse] = await Promise.all([
         listFolders(),
-        fetch("/api/files?recursive=true").then((res) => res.json()),
+        fetch("/api/files?recursive=true").then((res) => {
+          if (!res.ok) throw new Error(`The files could not be read (${res.status})`);
+          return res.json();
+        }),
       ]);
       setTreeFiles(
-        (filesResponse.files || []).map((file: any) => ({
-          id: file.id,
-          name: file.name,
-          type: "file" as const,
-          size: file.size,
-          parentId: file.folderId || null,
-        }))
+        // A file that is being checked or is blocked cannot be shared, and would stop the whole change.
+        (filesResponse.files || [])
+          .filter((file: any) => !isScanBlocked(file))
+          .map((file: any) => ({
+            id: file.id,
+            name: file.name,
+            type: "file" as const,
+            size: file.size,
+            parentId: file.folderId || null,
+          }))
       );
       setTreeFolders(
         (foldersResponse.data.folders || []).map((folder: any) => ({
@@ -329,14 +336,22 @@ function ManageFilesDialog({ share, onClose, onSuccess }: { share: any; onClose:
       const currentFolderIds: string[] = share.folders?.map((f: any) => f.id) || [];
 
       const filesToAdd = selectedFiles.filter((id) => !currentFileIds.includes(id));
-      const filesToRemove = currentFileIds.filter((id) => !selectedFiles.includes(id));
+      // Only what is in the tree can have been unticked.
+      const filesToRemove = currentFileIds.filter(
+        (id) => !selectedFiles.includes(id) && treeFiles.some((file) => file.id === id)
+      );
       const foldersToAdd = selectedFolders.filter((id) => !currentFolderIds.includes(id));
-      const foldersToRemove = currentFolderIds.filter((id) => !selectedFolders.includes(id));
+      const foldersToRemove = currentFolderIds.filter(
+        (id) => !selectedFolders.includes(id) && treeFolders.some((folder) => folder.id === id)
+      );
 
+      // First what comes in: when that is refused, the share still has all it had.
       await Promise.all([
         filesToAdd.length > 0 ? addFiles(share.id, { files: filesToAdd }) : null,
-        filesToRemove.length > 0 ? removeFiles(share.id, { files: filesToRemove }) : null,
         foldersToAdd.length > 0 ? addFolders(share.id, { folders: foldersToAdd }) : null,
+      ]);
+      await Promise.all([
+        filesToRemove.length > 0 ? removeFiles(share.id, { files: filesToRemove }) : null,
         foldersToRemove.length > 0 ? removeFolders(share.id, { folders: foldersToRemove }) : null,
       ]);
       onSuccess();

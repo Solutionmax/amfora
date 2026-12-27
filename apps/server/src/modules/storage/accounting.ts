@@ -1,7 +1,7 @@
 import type { Prisma } from "@prisma/client";
 
 import { prisma } from "../../shared/prisma";
-import { defaultStorageLimit, groupStorageLimitOf } from "./limit";
+import { defaultStorageLimit, exceedsLimit, groupStorageLimitOf } from "./limit";
 
 type DB = Prisma.TransactionClient;
 export async function ownerUsage(ownerId: string, db: DB = prisma, exceptObject?: string): Promise<bigint> {
@@ -74,7 +74,7 @@ export async function checkOwnerQuota(tx: DB, ownerId: string, size: bigint, exc
   if (!user.isActive) throw new Error("Account is inactive");
   const limit = user.storageLimitBytes ?? (await groupStorageLimitOf(ownerId, tx)) ?? (await defaultStorageLimit(tx));
   const used = await ownerUsage(ownerId, tx, exceptObject);
-  if (used + size > limit)
+  if (exceedsLimit(used + size, limit))
     throw new Error(
       `Insufficient storage space (quota). You have ${(Math.max(0, Number(limit - used)) / 1024 ** 2).toFixed(2)}MB available`
     );

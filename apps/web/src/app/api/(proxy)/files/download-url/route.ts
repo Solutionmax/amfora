@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 
-import { clientAddressHeaders } from "@/lib/share-password";
+import { clientAddressHeaders, SHARE_PASSWORD_HEADER } from "@/lib/share-password";
 
 const API_BASE_URL = process.env.API_BASE_URL || "http://localhost:3333";
 
 export async function GET(req: NextRequest) {
   const cookieHeader = req.headers.get("cookie");
+  const sharePassword = req.headers.get(SHARE_PASSWORD_HEADER);
   const searchParams = req.nextUrl.searchParams;
   const objectName = searchParams.get("objectName");
 
@@ -25,6 +26,7 @@ export async function GET(req: NextRequest) {
   const apiRes = await fetch(url, {
     method: "GET",
     headers: {
+      ...(sharePassword ? { [SHARE_PASSWORD_HEADER]: sharePassword } : {}),
       ...clientAddressHeaders(req.headers),
       cookie: cookieHeader || "",
     },
@@ -35,6 +37,7 @@ export async function GET(req: NextRequest) {
   return new NextResponse(JSON.stringify(data), {
     status: apiRes.status,
     headers: {
+      "Cache-Control": "no-store",
       "Content-Type": "application/json",
     },
   });

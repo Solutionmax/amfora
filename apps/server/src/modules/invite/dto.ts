@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { NewPasswordSchema } from "../auth/dto";
+
 export const CreateInviteTokenResponseSchema = z.object({
   token: z.string().describe("Invite token"),
   expiresAt: z.coerce.date().describe("Token expiration date"),
@@ -17,7 +19,7 @@ export const RegisterWithInviteSchema = z.object({
   lastName: z.string().min(1, "Last name is required").describe("User last name"),
   username: z.string().min(3, "Username must be at least 3 characters").describe("User username"),
   email: z.string().email("Invalid email").describe("User email"),
-  password: z.string().min(8, "Password must be at least 8 characters").describe("User password"),
+  password: NewPasswordSchema,
 });
 
 export const RegisterWithInviteResponseSchema = z.object({

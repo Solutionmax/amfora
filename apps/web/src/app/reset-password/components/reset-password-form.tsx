@@ -3,6 +3,7 @@ import { useTranslations } from "next-intl";
 import { PasswordField } from "@/components/auth/password-field";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/form-section";
+import { usePasswordMinLength } from "@/hooks/use-password-min-length";
 import { ResetPasswordFormProps } from "../types";
 
 export function ResetPasswordForm({
@@ -14,6 +15,7 @@ export function ResetPasswordForm({
   onSubmit,
 }: ResetPasswordFormProps) {
   const t = useTranslations();
+  const minLength = usePasswordMinLength();
   const {
     register,
     handleSubmit,
@@ -25,7 +27,7 @@ export function ResetPasswordForm({
       <Field
         label={t("resetPassword.form.newPassword")}
         htmlFor="reset-password"
-        hint={t("auth.calm.passwordRule")}
+        hint={t("auth.calm.passwordRule", { min: minLength })}
         error={errors.password?.message}
       >
         <PasswordField

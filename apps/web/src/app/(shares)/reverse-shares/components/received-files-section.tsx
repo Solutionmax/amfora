@@ -116,6 +116,14 @@ export function ReceivedFilesSection({ files, onFileDeleted }: ReceivedFilesSect
                     <>
                       <span className="sm:hidden">{size} · </span>
                       {sender || t("reverseShares.components.fileRow.anonymous")} · {time}
+                      {file.description && (
+                        <span
+                          className="block text-ink-2 max-sm:truncate sm:line-clamp-2 sm:whitespace-normal"
+                          title={file.description}
+                        >
+                          {file.description}
+                        </span>
+                      )}
                       <ScanLine file={file} />
                     </>
                   }

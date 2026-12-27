@@ -50,6 +50,7 @@ export async function fileRoutes(app: FastifyInstance) {
   app.post(
     "/files",
     {
+      preValidation,
       schema: {
         tags: ["File"],
         operationId: "registerFile",
@@ -95,6 +96,7 @@ export async function fileRoutes(app: FastifyInstance) {
         response: {
           201: z.object({
             message: z.string().describe("The file check success message"),
+            suggestedName: z.string().optional().describe("The free name, when this one is taken in the folder"),
           }),
           400: z.object({
             error: z.string().describe("Error message"),
@@ -135,6 +137,7 @@ export async function fileRoutes(app: FastifyInstance) {
             "A video or audio preview is refused, or the share is limited to a group"
           ),
           404: z.object({ error: z.string().describe("Error message") }),
+          429: z.object({ error: z.string().describe("Too many wrong share passwords") }),
           500: z.object({ error: z.string().describe("Error message") }),
         },
       },
@@ -243,6 +246,11 @@ export async function fileRoutes(app: FastifyInstance) {
                 updatedAt: z.date().describe("The file last update date"),
               })
             ),
+            nextCursor: z
+              .string()
+              .nullable()
+              .optional()
+              .describe("Only with a limit: the cursor of the next page, null on the last one"),
           }),
           500: z.object({ error: z.string().describe("Error message") }),
         },
@@ -432,6 +440,7 @@ export async function fileRoutes(app: FastifyInstance) {
                 ETag: z.string().min(1).describe("The ETag returned from uploading the part"),
               })
             )
+            .min(1, "At least one part is required")
             .describe("Array of uploaded parts"),
         }),
         response: {

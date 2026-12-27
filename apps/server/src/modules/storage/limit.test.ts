@@ -176,3 +176,52 @@ test("the message never shows a negative amount when the limit is below the usag
   await prisma.file.delete({ where: { id: used.id } });
   await setLimit("alice", null);
 });
+
+test("0 or an empty setting means no limit, and an own limit still counts", async () => {
+  const free = process.env.MINIO_DATA_DIR;
+  process.env.MINIO_DATA_DIR = ".";
+  try {
+    for (const value of ["0", ""]) {
+      await prisma.appConfig.update({ where: { key: "maxTotalStoragePerUser" }, data: { value } });
+      await prisma.appConfig.update({ where: { key: "maxFileSize" }, data: { value } });
+      await setLimit("bob", null);
+      assert.equal((await check("bob", 5000 * MB)).statusCode, 201);
+
+      const { reserveUpload } = await import("./accounting");
+      await reserveUpload("bob", `o-${value}`, BigInt(5000 * MB), new Date(Date.now() + 1000));
+      await prisma.uploadReservation.deleteMany({ where: { ownerId: "bob" } });
+
+      const disk = await app.inject({ url: "/storage/disk-space", cookies: await session("bob") });
+      assert.equal(disk.statusCode, 200, disk.body);
+      assert.equal(disk.json().diskSizeGB, 0, "the pages read 0 as no limit");
+      assert.equal(disk.json().uploadAllowed, true);
+      const usage = await app.inject({ url: "/storage/usage", cookies: await session("bob") });
+      assert.equal(usage.json().limitBytes, null);
+
+      await setLimit("bob", 10 * MB);
+      assert.equal((await check("bob", 11 * MB)).json().code, "insufficientStorage");
+    }
+  } finally {
+    if (free === undefined) delete process.env.MINIO_DATA_DIR;
+    else process.env.MINIO_DATA_DIR = free;
+    await setLimit("bob", null);
+  }
+});
+
+test("a broken setting from before counts as the default, nothing breaks", async () => {
+  await prisma.appConfig.update({ where: { key: "maxTotalStoragePerUser" }, data: { value: "1.5" } });
+  assert.equal(await storageLimitOf("bob"), 10737418240n);
+  for (const url of ["/storage/usage", "/storage/disk-space"]) {
+    assert.equal((await app.inject({ url, cookies: await session("bob") })).statusCode, 200, url);
+  }
+});
+
+test("an upload that does not say its size can start when there is no limit", async () => {
+  const { ConfigService } = await import("../config/service");
+  const size = async (value: string) => {
+    await prisma.appConfig.update({ where: { key: "maxFileSize" }, data: { value } });
+    return new ConfigService().unknownFileSize();
+  };
+  assert.equal(await size("0"), 0n);
+  assert.equal(await size("1000"), 1000n);
+});

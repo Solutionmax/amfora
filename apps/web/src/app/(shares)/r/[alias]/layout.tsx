@@ -6,11 +6,12 @@ import { fetchAppInfo } from "@/lib/app-info.server";
 import { DEFAULT_BRAND } from "@/lib/brand";
 import { firstForwardedValue, forwardedProtocol } from "@/lib/forwarded-headers";
 import { buildOgImage } from "@/lib/og-image";
+import { pathSegment } from "@/lib/path-segment";
 
 async function getReverseShareMetadata(alias: string) {
   try {
     const API_BASE_URL = process.env.API_BASE_URL || "http://localhost:3333";
-    const response = await fetch(`${API_BASE_URL}/reverse-shares/alias/${alias}/metadata`, {
+    const response = await fetch(`${API_BASE_URL}/reverse-shares/alias/${pathSegment(alias)}/metadata`, {
       cache: "no-store",
     });
 

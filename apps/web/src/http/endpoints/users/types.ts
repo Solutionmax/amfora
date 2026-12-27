@@ -45,10 +45,6 @@ export interface UpdateUserBody {
   storageLimitBytes?: number | null;
 }
 
-export interface UpdateUserImageBody {
-  image: string;
-}
-
 export interface UploadAvatarBody {
   file?: unknown;
 }
@@ -59,7 +55,6 @@ export type DeleteUser200 = User;
 export type GetUserById200 = User;
 export type UpdateUser200 = User;
 export type RemoveAvatar200 = User;
-export type UpdateUserImage200 = User;
 export type UploadAvatar200 = User;
 export type RegisterUser201 = UserWithMessageResponse;
 
@@ -70,6 +65,5 @@ export type GetUserByIdResult = AxiosResponse<GetUserById200>;
 export type DeleteUserResult = AxiosResponse<DeleteUser200>;
 export type ActivateUserResult = AxiosResponse<ActivateUser200>;
 export type DeactivateUserResult = AxiosResponse<DeactivateUser200>;
-export type UpdateUserImageResult = AxiosResponse<UpdateUserImage200>;
 export type UploadAvatarResult = AxiosResponse<UploadAvatar200>;
 export type RemoveAvatarResult = AxiosResponse<RemoveAvatar200>;

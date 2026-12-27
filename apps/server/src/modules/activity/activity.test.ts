@@ -354,6 +354,12 @@ test("a reminder goes out once per end date, and again when the end date moves",
   await makeShare("alice", "Ends later", { remindBeforeExpiry: true, expiration: new Date(Date.now() + 10 * day) });
   await makeShare("alice", "Not asked", { expiration: new Date(Date.now() + day) });
   await makeShare("alice", "Already over", { remindBeforeExpiry: true, expiration: new Date(Date.now() - day) });
+  const usedUp = await makeShare("alice", "Used up", {
+    remindBeforeExpiry: true,
+    expiration: new Date(Date.now() + day),
+    views: 2,
+  });
+  await prisma.shareSecurity.update({ where: { id: usedUp.securityId }, data: { maxViews: 2 } });
   await prisma.reverseShare.updateMany({ data: { remindBeforeExpiry: false } });
 
   assert.equal(await notify.sendExpiryReminders(), 1);
@@ -391,7 +397,12 @@ test("a visitor repeating themselves is one line, and a flood stops at the ceili
   assert.equal(await lines(), 2, "another visitor is another line");
 
   const already = await prisma.activityEvent.count({
-    where: { ownerId: "bob", actorId: null, createdAt: { gt: new Date(Date.now() - 60 * 60 * 1000) } },
+    where: {
+      ownerId: "bob",
+      actorId: null,
+      createdAt: { gt: new Date(Date.now() - 60 * 60 * 1000) },
+      action: { not: "share.downloaded" },
+    },
   });
   await prisma.activityEvent.createMany({
     data: Array.from({ length: 300 - already }, () => ({ kind: "share", action: "share.opened", ownerId: "bob" })),
@@ -400,6 +411,13 @@ test("a visitor repeating themselves is one line, and a flood stops at the ceili
   assert.equal(await lines(), 2, "past the ceiling a stranger adds nothing");
   assert.equal((await visit("203.0.113.3")).statusCode, 200, "the share itself keeps working");
   await prisma.activityEvent.deleteMany({ where: { ownerId: "bob", subject: null, action: "share.opened" } });
+
+  await prisma.activityEvent.createMany({
+    data: Array.from({ length: 300 }, () => ({ kind: "share", action: "share.downloaded", ownerId: "bob" })),
+  });
+  await visit("203.0.113.4");
+  assert.equal(await lines(), 3, "the files of one large zip do not hide what comes after them");
+  await prisma.activityEvent.deleteMany({ where: { ownerId: "bob", subject: null, action: "share.downloaded" } });
 });
 
 test("the label of a secret is for its maker, also in an administrator's view and export", async () => {
@@ -468,7 +486,7 @@ test("webhook address and key are not in the public settings", async () => {
   const keys = (publicConfigs.json().configs as Array<{ key: string }>).map((config) => config.key);
   assert.equal(keys.includes("webhookSecret"), false);
   assert.equal(keys.includes("webhookUrl"), false);
-  assert.equal(keys.includes("activityPlace"), true);
+  assert.equal(keys.includes("activityRetentionDays"), true, "the Activity page shows it");
 });
 
 test("storage usage splits own files, files in shares and received files", async () => {

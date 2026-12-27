@@ -11,8 +11,6 @@ import type {
   RegisterUserResult,
   RemoveAvatarResult,
   UpdateUserBody,
-  UpdateUserImageBody,
-  UpdateUserImageResult,
   UpdateUserResult,
   UploadAvatarBody,
   UploadAvatarResult,
@@ -81,18 +79,6 @@ export const deactivateUser = <TData = DeactivateUserResult>(
   options?: AxiosRequestConfig
 ): Promise<TData> => {
   return apiInstance.patch(`/api/users/deactivate/${id}`, undefined, options);
-};
-
-/**
- * Update user profile image (admin only)
- * @summary Update User Image
- */
-export const updateUserImage = <TData = UpdateUserImageResult>(
-  id: string,
-  updateUserImageBody: UpdateUserImageBody,
-  options?: AxiosRequestConfig
-): Promise<TData> => {
-  return apiInstance.patch(`/api/users/update-image/${id}`, updateUserImageBody, options);
 };
 
 /**

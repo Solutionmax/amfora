@@ -29,6 +29,20 @@ user-info subjects must match the validated ID token. Manual OAuth endpoints rem
 supported. Manual OIDC endpoints without a discoverable issuer now fail with a precise
 configuration error; do not weaken validation to make them work.
 
+A wrong password, a wrong second step code and a wrong backup code all count for the same
+pause of an account. An unknown name, a wrong password, an inactive account and a paused
+account get the same answer. A second step code works once. Switching two step sign in on and
+making new backup codes ask for the password, when the account has one. "Remember this device"
+skips the second step on that browser until it ends, or until the password changes, two step
+sign in is switched off or the account is deactivated.
+
+A failed sign in through a provider returns to the sign in page with a code only. The page has
+its own text for each code and never shows text from the address.
+
+Links for a new password and for an invitation are stored as a hash; links that were sent by an
+older version keep working until they end. The last active administrator cannot be deactivated,
+deleted or made a member.
+
 Sign-in identifies accounts by provider, pinned issuer and exact external subject.
 An email match never links an existing account, including a verified email match.
 Existing provider associations get their current issuer pinned once during seeding;

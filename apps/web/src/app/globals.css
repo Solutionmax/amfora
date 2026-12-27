@@ -59,18 +59,23 @@
 }
 
 /*
- * Palette shared with Portalis and Pharos. An installation overrides --primary,
+ * Palette shared with Portalis and Pharos. An installation overrides --accent-light, --accent-dark,
  * --radius and the font variables inline on <html> (see components/brand/brand-style.tsx);
  * everything derived from --primary follows through color-mix.
  */
 :root {
   --radius: 0.5rem;
-  --primary: #0079d2;
+  /* One accent, a shade per theme: each can be read as text on every surface of its theme. */
+  --accent-light: #0070c4;
+  --accent-dark: #3b9cf0;
+  --primary: var(--accent-light);
+  /* Colour behind white text and on paper, the same in both themes. */
+  --accent-stage: var(--primary);
   --primary-foreground: #ffffff;
   --primary-soft: color-mix(in oklab, var(--primary) 7%, #ffffff);
   --ink: #0e2036;
   --ink-2: #3a4a5c;
-  --ink-3: #6f7b8b;
+  --ink-3: #5d6979;
   --ink-icon: #9aa4b1;
   --surface: #ffffff;
   --surface-2: #f6f7f9;
@@ -117,7 +122,8 @@
 }
 
 .dark {
-  --primary: #3b9cf0;
+  --primary: var(--accent-dark);
+  --accent-stage: var(--accent-light);
   --primary-foreground: #06111f;
   --primary-soft: color-mix(in oklab, var(--primary) 18%, #0d1520);
   --ink: #e8edf3;
@@ -301,12 +307,18 @@
     font-family: var(--font-jetbrains), ui-monospace, monospace;
     font-variant-numeric: tabular-nums;
   }
-  /* Download and receive pages: the cover (or accent) fills the screen and drifts slowly. */
+  /* Download and receive pages: the cover (or accent) fills the screen and drifts slowly.
+     The type on it is white in both themes, so this is the light accent in both too. */
   .share-backdrop {
     position: fixed;
     inset: -24px;
     overflow: hidden;
-    background: linear-gradient(135deg, var(--primary), color-mix(in oklab, var(--primary) 55%, #0c1626) 60%, #0c1626);
+    background: linear-gradient(
+      135deg,
+      var(--accent-stage),
+      color-mix(in oklab, var(--accent-stage) 55%, #0c1626) 60%,
+      #0c1626
+    );
     transition: translate 0.4s ease-out;
   }
   .share-backdrop-image {
@@ -349,7 +361,7 @@
     left: -10vw;
     top: -20vw;
     opacity: 0.7;
-    background: color-mix(in oklab, var(--primary) 75%, white);
+    background: color-mix(in oklab, var(--accent-stage) 75%, white);
     animation: share-drift-a 26s ease-in-out infinite alternate;
   }
   .share-blob-2 {
@@ -358,7 +370,7 @@
     right: -12vw;
     top: 10vh;
     opacity: 0.45;
-    background: color-mix(in oklab, var(--primary) 50%, white);
+    background: color-mix(in oklab, var(--accent-stage) 50%, white);
     animation: share-drift-b 32s ease-in-out infinite alternate;
   }
   .share-blob-3 {
@@ -413,8 +425,8 @@
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: color-mix(in oklab, var(--primary) 35%, white);
-    box-shadow: 0 0 16px color-mix(in oklab, var(--primary) 35%, white);
+    background: color-mix(in oklab, var(--accent-stage) 35%, white);
+    box-shadow: 0 0 16px color-mix(in oklab, var(--accent-stage) 35%, white);
   }
   .share-card {
     background: color-mix(in oklab, var(--surface) 94%, transparent);

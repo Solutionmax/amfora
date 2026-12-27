@@ -90,7 +90,7 @@ export const checkUploadAllowed = <TData = CheckUploadAllowedResult>(
   });
 };
 
-export type TestSmtpConnectionResult = { success: boolean; message: string };
+export type TestSmtpConnectionResult = { success: boolean; message: string; to: string };
 
 export interface TestSmtpConnectionBody {
   smtpConfig?: {
@@ -102,6 +102,8 @@ export interface TestSmtpConnectionBody {
     smtpSecure: string;
     smtpNoAuth: string;
     smtpTrustSelfSigned: string;
+    smtpFromName: string;
+    smtpFromEmail: string;
   };
 }
 

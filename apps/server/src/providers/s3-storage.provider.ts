@@ -7,6 +7,7 @@ import {
   GetObjectCommand,
   HeadObjectCommand,
   ListMultipartUploadsCommand,
+  ListPartsCommand,
   PutObjectCommand,
   UploadPartCommand,
   UploadPartCopyCommand,
@@ -16,6 +17,12 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { bucketName, createPublicS3Client, s3Client } from "../config/storage.config";
 import { StorageProvider } from "../types/storage";
 import { getContentType } from "../utils/mime-types";
+
+/** The longest a signed S3 link can live: a week. */
+const MAX_LINK_SECONDS = 7 * 24 * 3600;
+
+/** A lifetime that can be signed: whole seconds, at least one, at most a week. */
+const linkSeconds = (seconds: number) => Math.min(Math.max(Math.floor(seconds), 1), MAX_LINK_SECONDS);
 
 /** A HEAD that takes longer than this is treated as storage not answering. */
 const HEAD_TIMEOUT_MS = 5000;
@@ -98,7 +105,7 @@ export class S3StorageProvider implements StorageProvider {
     });
 
     return await getSignedUrl(client, command, {
-      expiresIn: expires,
+      expiresIn: linkSeconds(expires),
       unsignableHeaders: new Set(["x-amz-checksum-crc32"]),
     });
   }
@@ -129,7 +136,7 @@ export class S3StorageProvider implements StorageProvider {
       ResponseContentType: getContentType(rcdFileName),
     });
 
-    return await getSignedUrl(client, command, { expiresIn: expires });
+    return await getSignedUrl(client, command, { expiresIn: linkSeconds(expires) });
   }
 
   async deleteObject(objectName: string): Promise<void> {
@@ -285,14 +292,29 @@ export class S3StorageProvider implements StorageProvider {
     return response.UploadId;
   }
 
+  /** The bytes that storage already holds of an upload in progress. */
+  async getUploadedPartsSize(objectName: string, uploadId: string): Promise<number> {
+    let total = 0;
+    let marker: string | undefined;
+    do {
+      const page = await this.ensureClient().send(
+        new ListPartsCommand({ Bucket: bucketName, Key: objectName, UploadId: uploadId, PartNumberMarker: marker })
+      );
+      for (const part of page.Parts ?? []) total += part.Size ?? 0;
+      marker = page.IsTruncated ? page.NextPartNumberMarker : undefined;
+    } while (marker);
+    return total;
+  }
+
   /**
-   * Get presigned URL for uploading a specific part
+   * Get presigned URL for uploading a specific part. With its length, storage refuses any other length.
    */
   async getPresignedPartUrl(
     objectName: string,
     uploadId: string,
     partNumber: number,
-    expires: number
+    expires: number,
+    length?: number
   ): Promise<string> {
     const client = createPublicS3Client();
     if (!client) {
@@ -300,6 +322,7 @@ export class S3StorageProvider implements StorageProvider {
     }
 
     const command = new UploadPartCommand({
+      ...(length !== undefined ? { ContentLength: length } : {}),
       Bucket: bucketName,
       Key: objectName,
       UploadId: uploadId,
@@ -307,7 +330,7 @@ export class S3StorageProvider implements StorageProvider {
     });
 
     const url = await getSignedUrl(client, command, {
-      expiresIn: expires,
+      expiresIn: linkSeconds(expires),
       unsignableHeaders: new Set(["x-amz-checksum-crc32"]),
     });
     return url;

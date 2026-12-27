@@ -48,7 +48,9 @@ export class StorageService {
         const localDisk = await this._getDiskSpaceMultiplePaths();
         const diskInfo =
           localDisk ??
-          (env.ENABLE_S3 === "true" && userId ? { available: Number(await storageLimitOf(userId)), total: 0 } : null);
+          (env.ENABLE_S3 === "true" && userId
+            ? { available: Number(await storageLimitOf(userId)) || Number.MAX_SAFE_INTEGER, total: 0 }
+            : null);
 
         if (!diskInfo) {
           throw new Error("Unable to determine actual disk space - system configuration issue");
@@ -69,7 +71,10 @@ export class StorageService {
         if (userId && (ownLimit !== null || env.ENABLE_S3 === "true")) {
           shownUsed = Number(await ownerUsage(userId));
           available = Math.max(
-            Math.min(Number(ownLimit ?? (await storageLimitOf(userId))) - shownUsed, diskInfo.available),
+            Math.min(
+              (Number(ownLimit ?? (await storageLimitOf(userId))) || Number.MAX_SAFE_INTEGER) - shownUsed,
+              diskInfo.available
+            ),
             0
           );
         }
@@ -91,6 +96,17 @@ export class StorageService {
         const maxStorageGB = this._ensureNumber(Number(maxTotalStorage) / (1024 * 1024 * 1024), 10);
 
         const totalUsedStorage = await ownerUsage(userId);
+        if (maxTotalStorage <= 0n) {
+          // No limit: a size of 0 says so to the pages, and what is free is what the disk has.
+          const disk = await this._getDiskSpaceMultiplePaths();
+          const free = disk ? disk.available : Number.MAX_SAFE_INTEGER;
+          return {
+            diskSizeGB: 0,
+            diskUsedGB: Number(totalUsedStorage) / (1024 * 1024 * 1024),
+            diskAvailableGB: free / (1024 * 1024 * 1024),
+            uploadAllowed: free > 0,
+          };
+        }
         const usedStorageGB = this._ensureNumber(Number(totalUsedStorage) / (1024 * 1024 * 1024), 0);
         const availableStorageGB = this._ensureNumber(maxStorageGB - usedStorageGB, 0);
 

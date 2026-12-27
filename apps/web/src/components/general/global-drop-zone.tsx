@@ -27,7 +27,8 @@ export function GlobalDropZone({ onSuccess, children, currentFolderId }: GlobalD
   const [isDragOver, setIsDragOver] = useState(false);
 
   const { addFiles, startUpload, fileUploads, removeFile, retryUpload } = useUppyUpload({
-    onValidate: async (file) => {
+    currentFolderId: currentFolderId ?? undefined,
+    onValidate: async (file, folderId) => {
       const fileName = file.name;
       const extension = fileName.split(".").pop() || "";
       const safeObjectName = generateSafeFileName(fileName);
@@ -38,7 +39,7 @@ export function GlobalDropZone({ onSuccess, children, currentFolderId }: GlobalD
           objectName: safeObjectName,
           size: file.size,
           extension: extension,
-          folderId: currentFolderId ?? undefined,
+          folderId,
         });
       } catch (error) {
         console.error("File check failed:", error);
@@ -74,7 +75,7 @@ export function GlobalDropZone({ onSuccess, children, currentFolderId }: GlobalD
 
       return { url: response.data.url, method: "PUT", actualObjectName };
     },
-    onAfterUpload: async (fileId, file, objectName) => {
+    onAfterUpload: async (fileId, file, objectName, folderId) => {
       const fileName = file.name;
       const extension = fileName.split(".").pop() || "";
 
@@ -84,7 +85,7 @@ export function GlobalDropZone({ onSuccess, children, currentFolderId }: GlobalD
           objectName,
           size: file.size,
           extension,
-          folderId: currentFolderId ?? undefined,
+          folderId,
         })
       );
     },

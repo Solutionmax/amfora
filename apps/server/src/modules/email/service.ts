@@ -4,7 +4,7 @@ import { getCanonicalOrigin } from "../../shared/canonical-origin";
 import { ConfigService } from "../config/service";
 import { mailShowsCredit } from "./credit";
 import { mailLogo } from "./logo";
-import { filesReceivedNotice, passwordResetNotice, shareReceivedNotice, type ShareFacts } from "./messages";
+import { filesReceivedNotice, passwordResetNotice, shareReceivedNotice, testNotice, type ShareFacts } from "./messages";
 import { noticeMessage, type Notice } from "./notice";
 
 interface SmtpConfig {
@@ -16,144 +16,60 @@ interface SmtpConfig {
   smtpSecure?: string;
   smtpNoAuth?: string;
   smtpTrustSelfSigned?: string;
+  smtpFromName?: string;
+  smtpFromEmail?: string;
 }
 
 export class EmailService {
   private configService = new ConfigService();
 
-  private async createTransporter() {
-    const smtpEnabled = await this.configService.getValue("smtpEnabled");
-    if (smtpEnabled !== "true") {
-      return null;
-    }
-
-    const port = Number(await this.configService.getValue("smtpPort"));
-    const smtpSecure = (await this.configService.getValue("smtpSecure")) || "auto";
-    const smtpNoAuth = await this.configService.getValue("smtpNoAuth");
-    const smtpTrustSelfSigned = await this.configService.getValue("smtpTrustSelfSigned");
-
-    let secure = false;
-    let requireTLS = false;
-
-    if (smtpSecure === "ssl") {
-      secure = true;
-    } else if (smtpSecure === "tls") {
-      requireTLS = true;
-    } else if (smtpSecure === "none") {
-      secure = false;
-      requireTLS = false;
-    } else if (smtpSecure === "auto") {
-      if (port === 465) {
-        secure = true;
-      } else if (port === 587 || port === 25) {
-        requireTLS = true;
-      }
-    }
-
-    const transportConfig: any = {
-      host: await this.configService.getValue("smtpHost"),
-      port: port,
-      secure: secure,
-      requireTLS: requireTLS,
+  private async storedConfig(): Promise<SmtpConfig> {
+    const value = (key: string) => this.configService.getValue(key);
+    return {
+      smtpEnabled: await value("smtpEnabled"),
+      smtpHost: await value("smtpHost"),
+      smtpPort: await value("smtpPort"),
+      smtpUser: await value("smtpUser"),
+      smtpPass: await value("smtpPass"),
+      smtpSecure: await value("smtpSecure"),
+      smtpNoAuth: await value("smtpNoAuth"),
+      smtpTrustSelfSigned: await value("smtpTrustSelfSigned"),
+      smtpFromName: await value("smtpFromName"),
+      smtpFromEmail: await value("smtpFromEmail"),
     };
-
-    if (smtpSecure !== "none") {
-      transportConfig.tls = {
-        rejectUnauthorized: smtpTrustSelfSigned === "true" ? false : true,
-      };
-    }
-
-    if (smtpNoAuth !== "true") {
-      transportConfig.auth = {
-        user: await this.configService.getValue("smtpUser"),
-        pass: await this.configService.getValue("smtpPass"),
-      };
-    }
-
-    return nodemailer.createTransport(transportConfig);
   }
 
-  async testConnection(config?: SmtpConfig) {
-    let smtpConfig: SmtpConfig;
+  private transporterFor(config: SmtpConfig) {
+    const port = Number(config.smtpPort);
+    const security = config.smtpSecure || "auto";
+    return nodemailer.createTransport({
+      host: config.smtpHost,
+      port,
+      secure: security === "ssl" || (security === "auto" && port === 465),
+      requireTLS: security === "tls" || (security === "auto" && (port === 587 || port === 25)),
+      ...(security === "none" ? {} : { tls: { rejectUnauthorized: config.smtpTrustSelfSigned !== "true" } }),
+      ...(config.smtpNoAuth === "true" ? {} : { auth: { user: config.smtpUser, pass: config.smtpPass } }),
+    });
+  }
 
-    if (config) {
-      smtpConfig = config;
-    } else {
-      smtpConfig = {
-        smtpEnabled: await this.configService.getValue("smtpEnabled"),
-        smtpHost: await this.configService.getValue("smtpHost"),
-        smtpPort: await this.configService.getValue("smtpPort"),
-        smtpUser: await this.configService.getValue("smtpUser"),
-        smtpPass: await this.configService.getValue("smtpPass"),
-        smtpSecure: (await this.configService.getValue("smtpSecure")) || "auto",
-        smtpNoAuth: await this.configService.getValue("smtpNoAuth"),
-        smtpTrustSelfSigned: await this.configService.getValue("smtpTrustSelfSigned"),
-      };
-    }
-
-    if (smtpConfig.smtpEnabled !== "true") {
-      throw new Error("SMTP is not enabled");
-    }
-
-    const port = Number(smtpConfig.smtpPort);
-    const smtpSecure = smtpConfig.smtpSecure || "auto";
-    const smtpNoAuth = smtpConfig.smtpNoAuth;
-
-    let secure = false;
-    let requireTLS = false;
-
-    if (smtpSecure === "ssl") {
-      secure = true;
-    } else if (smtpSecure === "tls") {
-      requireTLS = true;
-    } else if (smtpSecure === "none") {
-      secure = false;
-      requireTLS = false;
-    } else if (smtpSecure === "auto") {
-      if (port === 465) {
-        secure = true;
-      } else if (port === 587 || port === 25) {
-        requireTLS = true;
-      }
-    }
-
-    const transportConfig: any = {
-      host: smtpConfig.smtpHost,
-      port: port,
-      secure: secure,
-      requireTLS: requireTLS,
-    };
-
-    if (smtpSecure !== "none") {
-      transportConfig.tls = {
-        rejectUnauthorized: smtpConfig.smtpTrustSelfSigned === "true" ? false : true,
-      };
-    }
-
-    if (smtpNoAuth !== "true") {
-      transportConfig.auth = {
-        user: smtpConfig.smtpUser,
-        pass: smtpConfig.smtpPass,
-      };
-    }
-
-    const transporter = nodemailer.createTransport(transportConfig);
-
-    try {
-      await transporter.verify();
-      return { success: true, message: "SMTP connection successful" };
-    } catch (error: any) {
-      throw new Error(`SMTP connection failed: ${error.message}`);
-    }
+  /** Sends a short mail to this address, with the given settings or else the saved ones. Throws why it failed. */
+  async sendTest(to: string, config?: SmtpConfig): Promise<void> {
+    const stored = await this.storedConfig();
+    // An older caller does not send the sender: then the saved one counts.
+    const used = { ...stored, ...config };
+    if (used.smtpEnabled !== "true") throw new Error("SMTP is not enabled");
+    await this.send(used, to, testNotice());
   }
 
   /** Sends one mail in the notice layout. Resolves false when sending email is switched off. */
   private async deliver(to: string, notice: Notice): Promise<boolean> {
-    const transporter = await this.createTransporter();
-    if (!transporter) return false;
+    const config = await this.storedConfig();
+    if (config.smtpEnabled !== "true") return false;
+    await this.send(config, to, notice);
+    return true;
+  }
 
-    const fromName = await this.configService.getValue("smtpFromName");
-    const fromEmail = await this.configService.getValue("smtpFromEmail");
+  private async send(config: SmtpConfig, to: string, notice: Notice): Promise<void> {
     const appName = await this.configService.getValue("appName");
     const color = await this.configService.getValue("appPrimaryColor").catch(() => undefined);
     // A missing setting is no logo.
@@ -165,12 +81,11 @@ export class EmailService {
 
     const footerLine = await this.configService.getValue("appMailFooter").catch(() => "");
 
-    await transporter.sendMail({
-      from: { name: fromName, address: fromEmail },
+    await this.transporterFor(config).sendMail({
+      from: { name: config.smtpFromName ?? "", address: config.smtpFromEmail ?? "" },
       to,
       ...noticeMessage(notice, { appName, color, logo, credit, footerLine }),
     });
-    return true;
   }
 
   private async deliverOrThrow(to: string, notice: Notice): Promise<void> {

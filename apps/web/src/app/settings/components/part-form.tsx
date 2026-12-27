@@ -190,6 +190,8 @@ export function PartForm({ partId, before, after }: { partId: PartId; before?: R
                       smtpSecure: valueOf("smtpSecure", "auto"),
                       smtpNoAuth: valueOf("smtpNoAuth", "false"),
                       smtpTrustSelfSigned: valueOf("smtpTrustSelfSigned", "false"),
+                      smtpFromName: valueOf("smtpFromName", ""),
+                      smtpFromEmail: valueOf("smtpFromEmail", ""),
                     })}
                   />
                 )}

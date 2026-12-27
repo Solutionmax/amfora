@@ -1,4 +1,4 @@
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyReply } from "fastify";
 
 import { prisma } from "../../shared/prisma";
 import { apiKeyCallers, apiKeyRequests } from "../auth/session";
@@ -7,6 +7,13 @@ import { extractApiKey, hashApiKey, isRouteAllowed } from "./key";
 
 /** How often the "last used" time of a key is written, at most. */
 const LAST_USED_INTERVAL_MS = 60_000;
+
+/**
+ * As text: the schema of a route describes its own answers, and an object that does not fit it
+ * would turn this refusal into a server error.
+ */
+const refuse = (reply: FastifyReply, status: number, error: string) =>
+  reply.status(status).type("application/json").send(JSON.stringify({ error }));
 
 /**
  * Lets a request authenticate with an API key instead of a session.
@@ -28,11 +35,11 @@ export function registerApiKeyAuth(app: FastifyInstance) {
 
     const now = new Date();
     if (!key || !key.user.isActive || (key.expiresAt && key.expiresAt <= now)) {
-      return reply.status(401).send({ error: "Invalid or expired API key." });
+      return refuse(reply, 401, "Invalid or expired API key.");
     }
 
     if (!isRouteAllowed(key.scope, request.method, request.routeOptions.url)) {
-      return reply.status(403).send({ error: "This API key is not allowed to call this endpoint." });
+      return refuse(reply, 403, "This API key is not allowed to call this endpoint.");
     }
 
     if (!key.lastUsedAt || now.getTime() - key.lastUsedAt.getTime() > LAST_USED_INTERVAL_MS) {

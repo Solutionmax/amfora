@@ -1,16 +1,15 @@
 import { FastifyReply, FastifyRequest } from "fastify";
 
-import { env } from "../../env";
-import { verifyCapability } from "../../shared/capability";
 import { prisma } from "../../shared/prisma";
 import { getSharePassword } from "../../shared/share-password";
 import { notDeleted } from "../../shared/trash";
-import { canDownloadFromShares } from "../file/download-access";
+import { downloadSeconds, passDownloadGate, TOO_MANY_PASSWORDS } from "../file/download-gate";
 import { FileService } from "../file/service";
-import { shareGrantSubject } from "../file/share-download-grant";
-import { callerOf, GROUP_DOWNLOAD_SECONDS, GroupRefusal, mayReadShare, sendGroupRefusal } from "../group/access";
+import { callerOf, GroupRefusal, mayReadShare, sendGroupRefusal } from "../group/access";
 import { blockedByScanNow, scanFieldsOf } from "../scan/status";
 import { isFolderIncludedInShare } from "./share-access";
+
+const OPEN_FIRST = "Open the share first: it has a view limit.";
 
 type SharedFolder = {
   id: string;
@@ -44,44 +43,22 @@ export class FolderShareController {
     });
 
     if (!share) throw new Error("Share not found");
-    const verdict = mayReadShare(share, await callerOf(request));
+    const caller = await callerOf(request);
+    const verdict = mayReadShare(share, caller);
     if (!verdict.allowed) throw new GroupRefusal(verdict);
     if (share.expiration && share.expiration <= new Date()) throw new Error("Share has expired");
 
-    const admitted = new Set<string>();
-    if (
-      await verifyCapability(request.cookies[`share-access-${share.id}`], "share-download", shareGrantSubject(share))
-    ) {
-      admitted.add(share.id);
-    }
-
     const password = this.getPassword(request);
-    if (share.security?.maxViews != null && share.views >= share.security.maxViews && !admitted.has(share.id)) {
-      throw new Error("Share has reached maximum views");
-    }
+    const { opened, isLimited } = await passDownloadGate(request, [share], password);
+    if (opened.length > 0) return share;
+    if (isLimited) throw new Error(TOO_MANY_PASSWORDS);
 
-    if (share.security?.password && !password && !admitted.has(share.id)) {
-      throw new Error("Password required");
+    if (share.security?.maxViews != null) {
+      // The maker's own visits are never counted, so the limit cannot be asked of them.
+      if (caller && caller.userId === share.creatorId) return share;
+      throw new Error(share.views >= share.security.maxViews ? "Share has reached maximum views" : OPEN_FIRST);
     }
-
-    if (
-      !(await canDownloadFromShares(
-        [
-          {
-            id: share.id,
-            expiration: share.expiration,
-            views: share.views,
-            security: share.security,
-          },
-        ],
-        password,
-        admitted
-      ))
-    ) {
-      throw new Error("Invalid password");
-    }
-
-    return share;
+    throw new Error(password ? "Invalid password" : "Password required");
   }
 
   private async getSharedFolderGraph(share: {
@@ -180,8 +157,7 @@ export class FolderShareController {
       // A blocked file is left out, the rest is served: the page says how many are not available.
       const blocked = new Set((await blockedByScanNow(allFiles)).map((file) => file.id));
       const files = allFiles.filter((file) => !blocked.has(file.id));
-      const full = parseInt(env.PRESIGNED_URL_EXPIRATION);
-      const expires = share.groupId ? Math.min(full, GROUP_DOWNLOAD_SECONDS) : full;
+      const expires = downloadSeconds([share], [share]);
       const filesWithUrls = await Promise.all(
         files.map(async (file) => ({
           ...this.serializeFile(file),
@@ -189,6 +165,7 @@ export class FolderShareController {
         }))
       );
 
+      reply.header("Cache-Control", "private, no-store");
       return reply.send({ files: filesWithUrls, expiresIn: expires, unavailable: blocked.size });
     } catch (error: any) {
       return this.sendAccessError(reply, error);
@@ -202,7 +179,8 @@ export class FolderShareController {
     }
     if (error.message === "Share has expired") return reply.status(410).send({ error: error.message });
     if (error.message === "Share has reached maximum views") return reply.status(403).send({ error: error.message });
-    if (error.message === "Password required" || error.message === "Invalid password") {
+    if (error.message === TOO_MANY_PASSWORDS) return reply.status(429).send({ error: error.message });
+    if (["Password required", "Invalid password", OPEN_FIRST].includes(error.message)) {
       return reply.status(401).send({ error: error.message });
     }
     console.error("Folder share access error:", error);

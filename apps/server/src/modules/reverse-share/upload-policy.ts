@@ -1,3 +1,5 @@
+import { RefusedError } from "../../shared/refused";
+
 export function assertUploadGrant(
   grant: { reverseShareId: string; expiresAt: Date; consumed: boolean; uploadId: string | null } | null,
   reverseShareId: string,
@@ -10,8 +12,19 @@ export function assertUploadGrant(
     grant.expiresAt <= new Date() ||
     (uploadId !== undefined && grant.uploadId !== uploadId)
   )
-    throw new Error("Invalid or expired upload authorization");
+    throw new RefusedError("Invalid or expired upload authorization");
 }
+
+/**
+ * Whether an upload may be registered under this name. The upload page sends a name in two parts
+ * and gives a file without an extension its whole name as extension: README comes as README.README.
+ */
+export function isGrantedName(granted: string, name: string): boolean {
+  return granted === name || (!name.includes(".") && granted === `${name}.${name}`);
+}
+
+/** The id in the name an upload was given, or nothing for any other name. */
+export const uploadIdOf = (objectName: string) => /^pending-reverse\/[^/]+\/([0-9a-f-]{36})$/.exec(objectName)?.[1];
 
 export function assertUploadedFile(
   share: {
@@ -24,11 +37,12 @@ export function assertUploadedFile(
   actualSize: number
 ) {
   if (!Number.isSafeInteger(file.size) || file.size <= 0 || actualSize !== file.size)
-    throw new Error("Stored file size does not match upload");
-  if (share.maxFileSize && BigInt(actualSize) > share.maxFileSize) throw new Error("File size exceeds limit");
+    throw new RefusedError("Stored file size does not match upload");
+  if (share.maxFileSize && BigInt(actualSize) > share.maxFileSize) throw new RefusedError("File size exceeds limit");
   const extension = file.name.includes(".") ? file.name.split(".").pop()!.toLowerCase() : "";
-  if (extension !== file.extension.replace(/^\./, "").toLowerCase())
-    throw new Error("File extension does not match filename");
+  const sent = file.extension.replace(/^\./, "").toLowerCase();
+  if (extension !== sent && !(extension === "" && sent === file.name.toLowerCase()))
+    throw new RefusedError("File extension does not match filename");
   if (
     share.allowedFileTypes &&
     !share.allowedFileTypes
@@ -36,9 +50,9 @@ export function assertUploadedFile(
       .map((x) => x.trim().replace(/^\./, "").toLowerCase())
       .includes(extension)
   )
-    throw new Error("File type not allowed");
+    throw new RefusedError("File type not allowed");
   if (share.nameFieldRequired === "REQUIRED" && !file.uploaderName?.trim())
-    throw new Error("Uploader name is required");
+    throw new RefusedError("Uploader name is required");
   if (share.emailFieldRequired === "REQUIRED" && !file.uploaderEmail?.trim())
-    throw new Error("Uploader email is required");
+    throw new RefusedError("Uploader email is required");
 }

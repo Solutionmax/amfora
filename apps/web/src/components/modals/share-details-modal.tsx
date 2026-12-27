@@ -161,6 +161,8 @@ export function ShareDetailsModal({
                   <>
                     <LinkTags
                       expiration={share.expiration}
+                      views={share.views}
+                      security={share.security}
                       hasPassword={share.security?.hasPassword ?? false}
                       groupName={share.group?.name}
                     />

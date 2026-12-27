@@ -1,7 +1,9 @@
 import type { Prisma } from "@prisma/client";
 
+import { S3StorageProvider } from "../../providers/s3-storage.provider";
 import { prisma } from "../../shared/prisma";
 import { FileService } from "../file/service";
+import { exceedsLimit, storageLimitOf } from "./limit";
 
 export async function queueDeletion(
   tx: Prisma.TransactionClient,
@@ -90,6 +92,33 @@ export async function sweepStorageCleanup(now: Date) {
     await prisma.storageDeletion.updateMany({ where: { objectName: d.objectName }, data: { lastAttemptAt: now } });
   }
 }
+/**
+ * The parts of a large upload go straight to storage, which does not know how large the whole file was
+ * said to be. An upload that already holds more is ended here, and not only when it says it is done.
+ */
+export async function endOversizedUploads(now: Date) {
+  const store = new S3StorageProvider();
+  const running = await prisma.uploadReservation.findMany({
+    where: { uploadId: { not: null }, expiresAt: { gt: now } },
+  });
+  for (const { objectName, uploadId, size, ownerId, expiresAt } of running) {
+    if (!uploadId || uploadId === "pending") continue;
+    try {
+      const allowed = size > 0n ? size : await storageLimitOf(ownerId);
+      if (!exceedsLimit(BigInt(await store.getUploadedPartsSize(objectName, uploadId)), allowed)) continue;
+      await prisma.$transaction(async (tx) => {
+        await queueDeletion(tx, objectName, uploadId, expiresAt, now);
+        await tx.reverseUpload.deleteMany({ where: { objectName } });
+        await tx.uploadReservation.deleteMany({ where: { objectName } });
+      });
+      console.warn("Ended an upload that holds more than its declared size:", objectName);
+    } catch (error: any) {
+      // Completed or cancelled in the meantime. An external storage may also not allow this question.
+      if (!["NoSuchUpload", "AccessDenied"].includes(error?.name))
+        console.error("Could not check an upload in progress:", objectName, error);
+    }
+  }
+}
 export async function queueReceiveDeletion(tx: Prisma.TransactionClient, id: string) {
   for (const f of await tx.reverseShareFile.findMany({ where: { reverseShareId: id } }))
     await queueDeletion(tx, f.objectName);
@@ -100,6 +129,10 @@ export async function queueReceiveDeletion(tx: Prisma.TransactionClient, id: str
   await tx.reverseUpload.deleteMany({ where: { reverseShareId: id } });
 }
 export function startStorageCleanupJobs() {
-  setTimeout(() => void sweepStorageCleanup(new Date()).catch(console.error), 1000).unref();
-  setInterval(() => void sweepStorageCleanup(new Date()).catch(console.error), 60000).unref();
+  const run = async () => {
+    await endOversizedUploads(new Date());
+    await sweepStorageCleanup(new Date());
+  };
+  setTimeout(() => void run().catch(console.error), 1000).unref();
+  setInterval(() => void run().catch(console.error), 60000).unref();
 }

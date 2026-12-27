@@ -1,5 +1,6 @@
 import { FastifyReply, FastifyRequest } from "fastify";
 
+import { RegisterWithInviteSchema } from "./dto";
 import { InviteService } from "./service";
 
 export class InviteController {
@@ -33,30 +34,9 @@ export class InviteController {
     }
   }
 
-  async registerWithInvite(
-    request: FastifyRequest<{
-      Body: {
-        token: string;
-        firstName: string;
-        lastName: string;
-        username: string;
-        email: string;
-        password: string;
-      };
-    }>,
-    reply: FastifyReply
-  ) {
+  async registerWithInvite(request: FastifyRequest, reply: FastifyReply) {
     try {
-      const { token, firstName, lastName, username, email, password } = request.body;
-
-      const user = await this.inviteService.registerWithInvite({
-        token,
-        firstName,
-        lastName,
-        username,
-        email,
-        password,
-      });
+      const user = await this.inviteService.registerWithInvite(RegisterWithInviteSchema.parse(request.body));
 
       return reply.send({
         message: "User registered successfully",

@@ -10,7 +10,7 @@ import { StorageConfig } from "../types/storage";
  * This provides S3-compatible storage automatically when ENABLE_S3=false
  */
 function loadInternalStorageCredentials(): Partial<StorageConfig> | null {
-  const credentialsPath = "/app/server/.minio-credentials";
+  const credentialsPath = "/app/server/.storage-credentials";
 
   try {
     if (fs.existsSync(credentialsPath)) {

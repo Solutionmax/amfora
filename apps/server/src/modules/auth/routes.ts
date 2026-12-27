@@ -2,26 +2,12 @@ import { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 
 import { credentialRateLimit } from "../../config/rate-limit.config";
-import { ConfigService } from "../config/service";
 import { validatePasswordMiddleware } from "../user/middleware";
 import { AuthController } from "./controller";
-import { CompleteTwoFactorLoginSchema, createResetPasswordSchema, RequestPasswordResetSchema } from "./dto";
-
-const configService = new ConfigService();
-
-const createPasswordSchema = async () => {
-  const minLength = Number(await configService.getValue("passwordMinLength"));
-  return z.string().min(minLength, `Password must be at least ${minLength} characters`).describe("User password");
-};
+import { CompleteTwoFactorLoginSchema, LoginSchema, RequestPasswordResetSchema, ResetPasswordSchema } from "./dto";
 
 export async function authRoutes(app: FastifyInstance) {
   const authController = new AuthController();
-
-  const passwordSchema = await createPasswordSchema();
-  const loginSchema = z.object({
-    emailOrUsername: z.string().min(1, "Email or username is required").describe("User email or username"),
-    password: passwordSchema,
-  });
 
   app.post(
     "/auth/login",
@@ -32,7 +18,7 @@ export async function authRoutes(app: FastifyInstance) {
         operationId: "login",
         summary: "Login",
         description: "Performs login and returns user data",
-        body: loginSchema,
+        body: LoginSchema,
         response: {
           200: z.union([
             z.object({
@@ -141,7 +127,7 @@ export async function authRoutes(app: FastifyInstance) {
         operationId: "resetPassword",
         summary: "Reset Password",
         description: "Reset password using token",
-        body: await createResetPasswordSchema(),
+        body: ResetPasswordSchema,
         response: {
           200: z.object({
             message: z.string().describe("Reset password message"),
@@ -299,6 +285,7 @@ export async function authRoutes(app: FastifyInstance) {
           200: z.object({
             passwordAuthEnabled: z.boolean().describe("Whether password authentication is enabled"),
             passkeysAvailable: z.boolean().describe("Whether passkeys can work on this address (https or localhost)"),
+            passwordMinLength: z.number().describe("Shortest new password"),
           }),
           400: z.object({ error: z.string().describe("Error message") }),
         },

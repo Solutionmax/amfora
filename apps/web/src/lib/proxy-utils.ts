@@ -45,3 +45,9 @@ export function getClientHeaders(req: NextRequest): Record<string, string> {
     "X-User-Agent": userAgent,
   };
 }
+
+/** The cookie of a device that is remembered for the second step, when it looks like one. */
+export function trustedDeviceOf(req: NextRequest): string | null {
+  const value = req.cookies.get("trusted-device")?.value;
+  return value && /^[a-f0-9]{64}$/.test(value) ? value : null;
+}

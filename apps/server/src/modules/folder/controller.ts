@@ -1,8 +1,12 @@
+import type { Prisma } from "@prisma/client";
 import { FastifyReply, FastifyRequest } from "fastify";
 
 import { env } from "../../env";
+import { assertName, nameProblem } from "../../shared/item-name";
 import { prisma } from "../../shared/prisma";
+import { RefusedError } from "../../shared/refused";
 import { liveFolderCounts, liveFolderOf, notDeleted } from "../../shared/trash";
+import { generateUniqueFolderName, MOVE_TRANSACTION } from "../../utils/file-name-generator";
 import { ConfigService } from "../config/service";
 import { isObjectRegistered } from "../file/object-name";
 import { moveFolderToTrash } from "../trash/service";
@@ -14,6 +18,9 @@ import {
   UpdateFolderSchema,
 } from "./dto";
 import { FolderService } from "./service";
+import { isFolderIncludedInShare as isWithin } from "./share-access";
+
+const INTO_ITSELF = "Cannot move a folder into itself or its subfolders";
 
 export class FolderController {
   private folderService = new FolderService();
@@ -28,6 +35,7 @@ export class FolderController {
       }
 
       const input = RegisterFolderSchema.parse(request.body);
+      assertName(input.name);
 
       if (input.parentId && !(await liveFolderOf(userId, input.parentId))) {
         return reply.status(400).send({ error: "Parent folder not found or access denied" });
@@ -38,7 +46,6 @@ export class FolderController {
       }
 
       // Check for duplicates and auto-rename if necessary
-      const { generateUniqueFolderName } = await import("../../utils/file-name-generator.js");
       const uniqueName = await generateUniqueFolderName(input.name, userId, input.parentId);
 
       const folderRecord = await prisma.folder.create({
@@ -92,13 +99,8 @@ export class FolderController {
 
       const input = CheckFolderSchema.parse(request.body);
 
-      if (input.name.length > 100) {
-        return reply.status(400).send({
-          code: "folderNameTooLong",
-          error: "Folder name exceeds maximum length of 100 characters",
-          details: "100",
-        });
-      }
+      const problem = nameProblem(input.name);
+      if (problem) return reply.status(400).send({ code: "invalidName", error: problem });
 
       const existingFolder = await prisma.folder.findFirst({
         where: {
@@ -137,6 +139,8 @@ export class FolderController {
       const { parentId, recursive: recursiveStr } = input;
       const recursive = recursiveStr === "false" ? false : true;
 
+      const targetParentId = parentId === "null" || !parentId ? null : parentId;
+
       let folders: any[];
 
       if (recursive) {
@@ -145,9 +149,13 @@ export class FolderController {
           include: { _count: liveFolderCounts },
           orderBy: [{ name: "asc" }],
         });
+        if (targetParentId) {
+          const parents = new Map(folders.map((folder) => [folder.id, folder.parentId]));
+          const top = new Set([targetParentId]);
+          folders = folders.filter((folder) => folder.id !== targetParentId && isWithin(folder.id, top, parents));
+        }
       } else {
         // Get only direct children of specified parent
-        const targetParentId = parentId === "null" || parentId === "" || !parentId ? null : parentId;
         folders = await prisma.folder.findMany({
           where: {
             userId,
@@ -209,8 +217,8 @@ export class FolderController {
       }
 
       // If renaming the folder, check for duplicates and auto-rename if necessary
-      if (updateData.name && updateData.name !== folderRecord.name) {
-        const { generateUniqueFolderName } = await import("../../utils/file-name-generator.js");
+      if (updateData.name !== undefined && updateData.name !== folderRecord.name) {
+        assertName(updateData.name);
         const uniqueName = await generateUniqueFolderName(updateData.name, userId, folderRecord.parentId, id);
         updateData.name = uniqueName;
       }
@@ -280,17 +288,23 @@ export class FolderController {
         }
 
         if (await this.isDescendantOf(validatedInput.parentId, id, userId)) {
-          return reply.status(400).send({ error: "Cannot move a folder into itself or its subfolders" });
+          return reply.status(400).send({ error: INTO_ITSELF });
         }
       }
 
-      const updatedFolder = await prisma.folder.update({
-        where: { id },
-        data: { parentId: validatedInput.parentId },
-        include: {
-          _count: liveFolderCounts,
-        },
-      });
+      const { parentId } = validatedInput;
+      const updatedFolder = await prisma.$transaction(async (tx) => {
+        // A write first: two moves at the same time then wait for each other, and see each other's names.
+        const { name } = await tx.folder.update({ where: { id }, data: { parentId } });
+        if (parentId && (await this.isDescendantOf(parentId, id, userId, tx))) throw new RefusedError(INTO_ITSELF);
+        return tx.folder.update({
+          where: { id },
+          data: { name: await generateUniqueFolderName(name, userId, parentId, id, tx) },
+          include: {
+            _count: liveFolderCounts,
+          },
+        });
+      }, MOVE_TRANSACTION);
 
       const totalSize = await this.folderService.calculateFolderSize(updatedFolder.id, userId);
 
@@ -346,7 +360,12 @@ export class FolderController {
     }
   }
 
-  private async isDescendantOf(potentialDescendantId: string, ancestorId: string, userId: string): Promise<boolean> {
+  private async isDescendantOf(
+    potentialDescendantId: string,
+    ancestorId: string,
+    userId: string,
+    db: Prisma.TransactionClient = prisma
+  ): Promise<boolean> {
     let currentId: string | null = potentialDescendantId;
 
     while (currentId) {
@@ -354,7 +373,7 @@ export class FolderController {
         return true;
       }
 
-      const folder: { parentId: string | null } | null = await prisma.folder.findFirst({
+      const folder: { parentId: string | null } | null = await db.folder.findFirst({
         where: { id: currentId, userId },
       });
 

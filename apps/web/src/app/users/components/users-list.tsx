@@ -16,7 +16,7 @@ import { useWhenText } from "../lib/use-when-text";
 export type UserRow = ListedUser & { groupNames: string[] };
 
 const GRID =
-  "lg:grid lg:grid-cols-[30px_minmax(0,1.25fr)_minmax(0,1.45fr)_minmax(0,1.25fr)_150px_96px_28px] lg:gap-[18px] lg:items-center";
+  "lg:grid lg:grid-cols-[30px_minmax(0,1.25fr)_minmax(0,1.45fr)_minmax(0,1.25fr)_150px_132px_28px] lg:gap-[18px] lg:items-center";
 
 const SECTION_LABEL: Record<UserSection, string> = {
   admins: "admin.users.sections.admins",
@@ -109,7 +109,7 @@ export function UsersList({ users, currentUserId }: { users: readonly UserRow[];
         <section key={section} aria-labelledby={`users-${section}`}>
           <GroupLabel className="!pb-1.5 !pt-5 lg:!pt-5">
             <span id={`users-${section}`}>{t(SECTION_LABEL[section])}</span>
-            <span className="text-ink-icon">{rows.length}</span>
+            <span className="text-ink-3">{rows.length}</span>
           </GroupLabel>
           <ul className="border-t border-line [&>li+li]:border-t [&>li+li]:border-line">
             {rows.map((user) => (

@@ -1,5 +1,7 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 
+import { numberInUse } from "../config/settings";
+
 /** Wrong passphrases a secret survives. The next one destroys it. */
 export const MAX_FAILED_ATTEMPTS = 3;
 
@@ -27,28 +29,20 @@ export interface SecretSettings {
   signedIn: SecretLimits;
 }
 
-const DEFAULTS = {
-  secretsAnonymousEnabled: "false",
-  secretsAnonymousMaxDays: "7",
-  secretsAnonymousMaxOpens: "3",
-  secretsAnonymousMaxLength: "5000",
-  secretsAnonymousPerHour: "10",
-  secretsMaxDays: "30",
-  secretsMaxOpens: "10",
-} as const;
-
-export const SECRET_CONFIG_KEYS = Object.keys(DEFAULTS);
-
-/** A whole number of at least one; anything else (a missing or mangled setting) gives the default. */
-function positive(value: string | undefined, fallback: string): number {
-  const number = Number(value);
-  return Number.isInteger(number) && number >= 1 ? number : Number(fallback);
-}
+export const SECRET_CONFIG_KEYS = [
+  "secretsAnonymousEnabled",
+  "secretsAnonymousMaxDays",
+  "secretsAnonymousMaxOpens",
+  "secretsAnonymousMaxLength",
+  "secretsAnonymousPerHour",
+  "secretsMaxDays",
+  "secretsMaxOpens",
+];
 
 /** Settings from the stored configuration. A missing key (an older installation) means the default. */
 export function secretSettings(configs: ReadonlyArray<{ key: string; value: string }>): SecretSettings {
   const stored = new Map(configs.map((config) => [config.key, config.value]));
-  const number = (key: keyof typeof DEFAULTS) => positive(stored.get(key), DEFAULTS[key]);
+  const number = (key: string) => numberInUse(key, stored.get(key));
   return {
     anonymousEnabled: stored.get("secretsAnonymousEnabled") === "true",
     anonymousPerHour: number("secretsAnonymousPerHour"),

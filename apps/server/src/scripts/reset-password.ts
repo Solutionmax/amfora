@@ -21,8 +21,20 @@ function isValidEmail(email: string): boolean {
   return emailRegex.test(email);
 }
 
-function isValidPassword(password: string): boolean {
-  return password.length >= 8;
+const DEFAULT_MIN_LENGTH = 8;
+
+/** "Shortest password" of the Settings page, within the limits that count there. */
+async function minimumLength(): Promise<number> {
+  const stored = await prisma.appConfig.findUnique({ where: { key: "passwordMinLength" } });
+  const length = Number(stored?.value);
+  return Number.isInteger(length) && length >= 6 && length <= 64 ? length : DEFAULT_MIN_LENGTH;
+}
+
+/** Capitals in a mail address do not count, but an exact match goes first. */
+async function findUserId(email: string): Promise<string> {
+  const rows = await prisma.$queryRaw<Array<{ id: string }>>`
+    SELECT "id" FROM "users" WHERE "email" = ${email} COLLATE NOCASE ORDER BY "email" = ${email} DESC LIMIT 1`;
+  return rows[0]?.id ?? "";
 }
 
 async function resetUserPassword() {
@@ -45,13 +57,13 @@ async function resetUserPassword() {
         continue;
       }
 
-      if (!isValidEmail(email)) {
+      if (!isValidEmail(email.trim())) {
         console.log("❌ Please enter a valid email address.\n");
         continue;
       }
 
       user = await prisma.user.findUnique({
-        where: { email: email.toLowerCase() },
+        where: { id: await findUserId(email.trim()) },
         select: {
           id: true,
           firstName: true,
@@ -90,10 +102,17 @@ async function resetUserPassword() {
       return;
     }
 
+    // Without this somebody who is switched off still cannot sign in with the new password.
+    const activate =
+      !user.isActive &&
+      (await question(rl, "This user is inactive and cannot sign in. Make active again? (y/n): ")).toLowerCase() ===
+        "y";
+
+    const minLength = await minimumLength();
     let newPassword: string;
     while (true) {
       console.log("\n🔑 Enter new password requirements:");
-      console.log("   - Minimum 8 characters");
+      console.log(`   - Minimum ${minLength} characters`);
 
       newPassword = await question(rl, "\nEnter new password: ");
 
@@ -102,8 +121,8 @@ async function resetUserPassword() {
         continue;
       }
 
-      if (!isValidPassword(newPassword)) {
-        console.log("❌ Password must be at least 8 characters long. Please try again.");
+      if (newPassword.length < minLength) {
+        console.log(`❌ Password must be at least ${minLength} characters long. Please try again.`);
         continue;
       }
 
@@ -124,18 +143,24 @@ async function resetUserPassword() {
     await prisma.$transaction([
       prisma.user.update({
         where: { id: user.id },
-        data: { password: hashedPassword, sessionVersion: { increment: 1 } },
+        data: { password: hashedPassword, sessionVersion: { increment: 1 }, ...(activate ? { isActive: true } : {}) },
       }),
       prisma.session.deleteMany({ where: { userId: user.id } }),
       prisma.trustedDevice.deleteMany({ where: { userId: user.id } }),
       prisma.loginChallenge.deleteMany({ where: { userId: user.id } }),
       prisma.credentialProof.deleteMany({ where: { userId: user.id } }),
       prisma.passwordReset.deleteMany({ where: { userId: user.id, used: false } }),
+      // The pause was for guesses at the old password.
+      prisma.loginAttempt.deleteMany({ where: { userId: user.id } }),
     ]);
 
     console.log("\n✅ Password reset successful!");
     console.log(`   User: ${user.firstName} ${user.lastName} (${user.email})`);
-    console.log("   The user can now login with the new password.");
+    console.log(
+      user.isActive || activate
+        ? "   The user can now login with the new password."
+        : "   The user is still inactive and cannot sign in."
+    );
     console.log("\n🔐 Security Note: The password has been encrypted using bcrypt with salt rounds of 10.");
   } catch (error) {
     console.error("\n❌ Error resetting password:", error);

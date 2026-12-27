@@ -1,5 +1,6 @@
 import { S3StorageProvider } from "../../providers/s3-storage.provider";
 import { StorageProvider } from "../../types/storage";
+import { ByteRange, openObjectRange } from "./object-range";
 
 export class FileService {
   private storageProvider: StorageProvider;
@@ -47,6 +48,10 @@ export class FileService {
     }
   }
 
+  async getObjectRange(objectName: string, range: ByteRange): Promise<NodeJS.ReadableStream> {
+    return openObjectRange(objectName, range);
+  }
+
   // Multipart upload methods
   async abortMultipartUploads(objectName: string): Promise<void> {
     await this.storageProvider.abortMultipartUploads(objectName);
@@ -60,9 +65,10 @@ export class FileService {
     objectName: string,
     uploadId: string,
     partNumber: number,
-    expires: number = 3600
+    expires: number = 3600,
+    length?: number
   ): Promise<string> {
-    return await this.storageProvider.getPresignedPartUrl(objectName, uploadId, partNumber, expires);
+    return await this.storageProvider.getPresignedPartUrl(objectName, uploadId, partNumber, expires, length);
   }
 
   async completeMultipartUpload(

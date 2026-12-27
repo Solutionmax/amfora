@@ -1,13 +1,17 @@
 import { randomUUID } from "node:crypto";
 
 import { env } from "../../env";
+import { assertName } from "../../shared/item-name";
 import { assertLinkLifetime } from "../../shared/link-lifetime";
 import { prisma } from "../../shared/prisma";
+import { RefusedError } from "../../shared/refused";
+import { generateUniqueFileName, parseFileName } from "../../utils/file-name-generator";
 import { recordActivity } from "../activity/activity";
 import { noteStorageUsage } from "../activity/notifications";
 import { afterFilesReceived } from "../activity/notify";
 import { EmailService } from "../email/service";
 import { FileService } from "../file/service";
+import { storedSizeOf } from "../file/stored-size";
 import { kickScanQueue } from "../scan/queue";
 import { FileBlockedError, initialScanFields, isBlockedByScan, scanFieldsOf } from "../scan/status";
 import { checkOwnerQuota, reserveUpload } from "../storage/accounting";
@@ -19,6 +23,7 @@ import {
   queueReceiveDeletion,
   sweepStorageCleanup,
 } from "../storage/cleanup";
+import { partLength } from "../storage/part-size";
 import { UserService } from "../user/service";
 import {
   CreateReverseShareInput,
@@ -27,7 +32,7 @@ import {
   UploadToReverseShareInput,
 } from "./dto";
 import { ReverseShareRepository } from "./repository";
-import { assertUploadedFile, assertUploadGrant } from "./upload-policy";
+import { assertUploadedFile, assertUploadGrant, isGrantedName, uploadIdOf } from "./upload-policy";
 
 interface ReverseShareData {
   id: string;
@@ -322,6 +327,9 @@ export class ReverseShareService {
     share: ReverseShareData,
     metadata: { filename: string; extension: string; size: number }
   ) {
+    const { filename, extension } = metadata;
+    // A file without an extension comes as README.README, see isGrantedName.
+    assertName(filename === `${extension}.${extension}` ? extension : filename);
     assertUploadedFile(
       { ...share, nameFieldRequired: "OPTIONAL", emailFieldRequired: "OPTIONAL" },
       { name: metadata.filename, extension: metadata.extension, size: metadata.size },
@@ -331,7 +339,7 @@ export class ReverseShareService {
       share.maxFiles &&
       (await prisma.reverseShareFile.count({ where: { reverseShareId: share.id } })) >= share.maxFiles
     )
-      throw new Error("Maximum number of files reached");
+      throw new RefusedError("Maximum number of files reached");
   }
 
   async registerFileUpload(
@@ -398,19 +406,46 @@ export class ReverseShareService {
     return this.finishUpload(reverseShare, fileData, place);
   }
 
+  /** Registers an upload once: who asks again, because the answer got lost, gets the file that is there. */
   private async finishUpload(
+    reverseShare: ReverseShareData,
+    fileData: UploadToReverseShareInput,
+    place: string | null
+  ) {
+    try {
+      return await this.commitUpload(reverseShare, fileData, place);
+    } catch (error) {
+      const upload = uploadIdOf(fileData.objectName);
+      const file =
+        upload &&
+        (await prisma.reverseShareFile.findFirst({
+          where: {
+            reverseShareId: reverseShare.id,
+            objectName: { startsWith: `reverse-shares/${reverseShare.id}/${upload}-` },
+          },
+        }));
+      if (!file) throw error;
+      return this.formatFileResponse(file);
+    }
+  }
+
+  private async commitUpload(
     reverseShare: ReverseShareData,
     fileData: UploadToReverseShareInput,
     place: string | null
   ) {
     const grant = await prisma.reverseUpload.findUnique({ where: { objectName: fileData.objectName } });
     assertUploadGrant(grant, reverseShare.id);
-    if (grant!.filename !== fileData.name || grant!.size !== BigInt(fileData.size))
-      throw new Error("Upload metadata does not match authorization");
-    const actualSize = await this.fileService.getObjectSize(fileData.objectName);
-    assertUploadedFile(reverseShare, fileData, actualSize);
+    if (!isGrantedName(grant!.filename, fileData.name) || grant!.size !== BigInt(fileData.size))
+      throw new RefusedError("Upload metadata does not match authorization");
+    const stored = await storedSizeOf(this.fileService, fileData.objectName);
+    if (stored.state === "unavailable") throw new Error("Storage did not answer");
+    if (stored.state === "missing") throw new RefusedError("The file was not found in storage. Upload it first.");
+    assertUploadedFile(reverseShare, fileData, Number(stored.size));
     // A signed PUT can be replayed until expiry. Commit a private copy so replays never overwrite accepted files.
-    const finalKey = `reverse-shares/${reverseShare.id}/${randomUUID()}`;
+    // The upload it came from is in the name, so that a second request for it finds the file.
+    const name = [uploadIdOf(fileData.objectName), randomUUID()].filter(Boolean).join("-");
+    const finalKey = `reverse-shares/${reverseShare.id}/${name}`;
     await prisma.$transaction((tx) => prepareCopy(tx, finalKey));
     try {
       await this.fileService.copyObject(fileData.objectName, finalKey);
@@ -428,7 +463,7 @@ export class ReverseShareService {
           },
           data: { consumed: true },
         });
-        if (consumed.count !== 1) throw new Error("Upload already registered or expired");
+        if (consumed.count !== 1) throw new RefusedError("Upload already registered or expired");
         const current = await tx.reverseShare.findUnique({ where: { id: reverseShare.id } });
         if (
           !current ||
@@ -436,13 +471,13 @@ export class ReverseShareService {
           (current.expiration && current.expiration <= new Date()) ||
           current.password !== reverseShare.password
         )
-          throw new Error("Reverse share access changed");
+          throw new RefusedError("Reverse share access changed");
         assertUploadedFile(current, fileData, committedSize);
         if (
           current.maxFiles &&
           (await tx.reverseShareFile.count({ where: { reverseShareId: reverseShare.id } })) >= current.maxFiles
         )
-          throw new Error("Maximum number of files reached");
+          throw new RefusedError("Maximum number of files reached");
         await tx.uploadReservation.deleteMany({ where: { objectName: fileData.objectName } });
         await queueDeletion(tx, fileData.objectName, grant!.uploadId, grant!.expiresAt);
         return tx.reverseShareFile.create({
@@ -636,11 +671,10 @@ export class ReverseShareService {
     }
 
     const updateData = { ...data };
-    if (data.name) {
-      const originalExtension = file.extension;
-      const nameWithoutExtension = data.name.replace(/\.[^/.]+$/, "");
-      const extensionWithDot = originalExtension.startsWith(".") ? originalExtension : `.${originalExtension}`;
-      updateData.name = `${nameWithoutExtension}${extensionWithDot}`;
+    if (data.name && data.name !== file.name) {
+      const { extension } = parseFileName(file.name);
+      updateData.name = extension ? `${data.name.replace(/\.[^/.]+$/, "")}.${extension}` : data.name;
+      assertName(updateData.name);
     }
 
     const updatedFile = await this.reverseShareRepository.updateFile(fileId, updateData);
@@ -681,9 +715,10 @@ export class ReverseShareService {
           await checkOwnerQuota(tx, creatorId, actualSize, newObjectName);
           await commitCopy(tx, newObjectName);
           await tx.uploadReservation.deleteMany({ where: { objectName: newObjectName } });
+          const { baseName, extension } = parseFileName(file.name);
           return tx.file.create({
             data: {
-              name: file.name,
+              name: await generateUniqueFileName(baseName, extension, creatorId, null, undefined, tx),
               description: file.description || `Copied from: ${file.reverseShare.name || "Unnamed"}`,
               extension: file.extension,
               size: actualSize,
@@ -917,11 +952,22 @@ export class ReverseShareService {
     password?: string
   ): Promise<{ url: string }> {
     const share = await this.validateReverseShareAccessByAlias(alias, password);
-    assertUploadGrant(await prisma.reverseUpload.findUnique({ where: { objectName } }), share.id, uploadId);
+    const grant = await prisma.reverseUpload.findUnique({ where: { objectName } });
+    assertUploadGrant(grant, share.id, uploadId);
+
+    // A visitor is held to the size they gave: each part is signed for its own length and no more.
+    const length = partLength(Number(grant?.size), partNumber);
+    if (length === null) throw new Error("The file has no such part");
 
     const expires = parseInt(env.PRESIGNED_URL_EXPIRATION);
-    const url = await this.fileService.getPresignedPartUrl(objectName, uploadId, partNumber, expires);
+    const url = await this.fileService.getPresignedPartUrl(objectName, uploadId, partNumber, expires, length);
 
+    // A large file can take longer than an hour, so every part gives the upload another one.
+    const expiresAt = new Date(Date.now() + 3600000);
+    await prisma.$transaction([
+      prisma.reverseUpload.updateMany({ where: { objectName }, data: { expiresAt } }),
+      prisma.uploadReservation.updateMany({ where: { objectName }, data: { expiresAt } }),
+    ]);
     return { url };
   }
 
@@ -994,17 +1040,17 @@ export class ReverseShareService {
     // Check if inactive
     const isInactive = !reverseShare.isActive;
 
-    const totalFiles = reverseShare.files?.length || 0;
     const hasPassword = !!reverseShare.password;
 
     return {
+      // The name is the title of the preview; the rest waits for the password.
       name: reverseShare.name,
-      description: reverseShare.description,
-      totalFiles,
+      description: hasPassword ? null : reverseShare.description,
+      totalFiles: hasPassword ? 0 : (reverseShare.files?.length ?? 0),
       hasPassword,
       isExpired,
       isInactive,
-      maxFiles: reverseShare.maxFiles,
+      maxFiles: hasPassword ? null : reverseShare.maxFiles,
     };
   }
 }

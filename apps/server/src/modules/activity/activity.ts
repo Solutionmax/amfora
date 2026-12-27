@@ -1,6 +1,7 @@
 import type { FastifyRequest } from "fastify";
 
 import { prisma } from "../../shared/prisma";
+import { numberInUse } from "../config/settings";
 import { clientAddress, placeOf, type PlaceMode } from "./place";
 import { QuietPeriod } from "./quiet";
 
@@ -68,21 +69,24 @@ const clip = (text: string | null | undefined) => (text ? text.slice(0, MAX_TEXT
 /** The same visitor doing the same thing to the same link is one line an hour, not one per request. */
 const visitorRepeats = new QuietPeriod(60 * 60 * 1000);
 
-/** Lines visitors may add to one maker's log in an hour. Past it, a flood no longer buries the rest. */
+/**
+ * Lines visitors may add to one maker's log in an hour. Past it, a flood no longer buries the rest.
+ * Downloads are counted apart: one zip of a large share is a line per file, and may not hide a wrong
+ * password that comes after it.
+ */
 const MAX_VISITOR_LINES_PER_HOUR = 300;
 const HOUR_MS = 60 * 60 * 1000;
+const DOWNLOAD = "share.downloaded";
 
-const DEFAULT_RETENTION_DAYS = 90;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 export async function activitySettings(): Promise<{ placeMode: PlaceMode; retentionDays: number }> {
   const rows = await prisma.appConfig.findMany({ where: { key: { in: ["activityPlace", "activityRetentionDays"] } } });
   const stored = new Map(rows.map((row) => [row.key, row.value]));
   const mode = stored.get("activityPlace");
-  const days = Number(stored.get("activityRetentionDays"));
   return {
     placeMode: mode === "country" || mode === "off" ? mode : "city",
-    retentionDays: Number.isInteger(days) && days >= 1 ? days : DEFAULT_RETENTION_DAYS,
+    retentionDays: numberInUse("activityRetentionDays", stored.get("activityRetentionDays")),
   };
 }
 
@@ -136,14 +140,21 @@ export async function recordRequestActivity(
  */
 export async function recordVisitorActivity(
   request: Pick<FastifyRequest, "headers" | "ip">,
-  input: ActivityInput
+  input: ActivityInput,
+  /** What else makes it a different thing: the file, for a download from a share with more than one. */
+  part = ""
 ): Promise<string | null> {
   const place = await placeOfRequest(request).catch(() => null);
   try {
-    const key = `${input.action} ${input.subjectId ?? input.ownerId ?? ""} ${clientAddress(request)}`;
+    const key = `${input.action} ${input.subjectId ?? input.ownerId ?? ""} ${part} ${clientAddress(request)}`;
     if (visitorRepeats.isRepeat(key)) return place;
     const recent = await prisma.activityEvent.count({
-      where: { ownerId: input.ownerId ?? null, actorId: null, createdAt: { gt: new Date(Date.now() - HOUR_MS) } },
+      where: {
+        ownerId: input.ownerId ?? null,
+        actorId: null,
+        createdAt: { gt: new Date(Date.now() - HOUR_MS) },
+        action: input.action === DOWNLOAD ? DOWNLOAD : { not: DOWNLOAD },
+      },
     });
     if (recent >= MAX_VISITOR_LINES_PER_HOUR) return place;
   } catch (error) {

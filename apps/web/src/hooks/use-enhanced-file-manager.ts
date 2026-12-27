@@ -2,10 +2,12 @@ import { useCallback, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
+import { isScanBlocked, type ScanInfo } from "@/components/files/scan-status";
 import { deleteFile, updateFile } from "@/http/endpoints";
 import { deleteFolder, registerFolder, updateFolder } from "@/http/endpoints/folders";
 import { getCachedDownloadUrl } from "@/lib/download-url-cache";
 import { ignoreNotFound, runInTurn } from "@/lib/run-in-turn";
+import { downloadItemsOf, leaveOut, pickedEntries } from "@/utils/zip-entries";
 
 interface FileToRename {
   id: string;
@@ -256,74 +258,25 @@ export function useEnhancedFileManager(
       const loadingToast = toast.loading(t("shareManager.creatingZip"));
 
       try {
-        // Collect all files including those in folders recursively
-        const allFilesToDownload: Array<{ url: string; name: string }> = [];
-
-        // Helper function to get all files in a folder recursively with paths
-        const getFolderFilesWithPath = (
-          targetFolderId: string,
-          currentPath: string = ""
-        ): Array<{ file: BulkFile; path: string }> => {
-          if (!allFiles || !allFolders) return [];
-
-          const filesWithPath: Array<{ file: BulkFile; path: string }> = [];
-
-          // Get direct files in this folder
-          const directFiles = allFiles.filter((f) => f.folderId === targetFolderId);
-          directFiles.forEach((file) => {
-            filesWithPath.push({ file, path: currentPath });
-          });
-
-          // Get subfolders and process them recursively
-          const subfolders = allFolders.filter((f) => f.parentId === targetFolderId);
-          for (const subfolder of subfolders) {
-            const subfolderPath = currentPath ? `${currentPath}/${subfolder.name}` : subfolder.name;
-            filesWithPath.push(...getFolderFilesWithPath(subfolder.id, subfolderPath));
-          }
-
-          return filesWithPath;
-        };
-
-        // Get presigned URLs for direct files (not in folders)
-        const directFileItems = await Promise.all(
-          files.map(async (file) => {
-            const url = await getCachedDownloadUrl(file.objectName);
-            return {
-              url,
-              name: file.name,
-            };
-          })
-        );
-        allFilesToDownload.push(...directFileItems);
-
-        // Get presigned URLs for files in selected folders
-        for (const folder of folders) {
-          const folderFilesWithPath = getFolderFilesWithPath(folder.id, folder.name);
-
-          const folderFileItems = await Promise.all(
-            folderFilesWithPath.map(async ({ file, path }) => {
-              const url = await getCachedDownloadUrl(file.objectName);
-              return {
-                url,
-                name: path ? `${path}/${file.name}` : file.name,
-              };
-            })
-          );
-          allFilesToDownload.push(...folderFileItems);
-        }
-
-        if (allFilesToDownload.length === 0) {
+        const everything = pickedEntries({ files, folders }, allFiles ?? [], allFolders ?? []);
+        const { entries, leftOut } = leaveOut(everything, (file) => isScanBlocked(file as ScanInfo));
+        if (!entries.some((entry) => entry.file)) {
           toast.dismiss(loadingToast);
-          toast.error(t("shareManager.noFilesToDownload"));
+          toast.error(
+            leftOut > 0 ? t("share.messages.filesLeftOut", { count: leftOut }) : t("shareManager.noFilesToDownload")
+          );
           return;
         }
 
+        const downloadItems = await downloadItemsOf(entries, (file) => getCachedDownloadUrl(file.objectName));
+
         // Create ZIP with all files
         const { downloadFilesAsZip } = await import("@/utils/zip-download");
-        await downloadFilesAsZip(allFilesToDownload, zipName.endsWith(".zip") ? zipName : `${zipName}.zip`);
+        await downloadFilesAsZip(downloadItems, zipName.endsWith(".zip") ? zipName : `${zipName}.zip`);
 
         toast.dismiss(loadingToast);
         toast.success(t("shareManager.zipDownloadSuccess"));
+        if (leftOut > 0) toast.warning(t("share.messages.filesLeftOut", { count: leftOut }));
       } catch (error) {
         toast.dismiss(loadingToast);
         toast.error(t("shareManager.zipDownloadError"));

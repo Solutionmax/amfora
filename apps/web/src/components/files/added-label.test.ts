@@ -9,6 +9,11 @@ test("today shows the time", () => {
   assert.deepEqual(addedLabel(new Date(2026, 8, 30, 9, 5), now, "en-GB"), { kind: "today", time: "09:05" });
 });
 
+test("today follows the clock of the language, as every other time in the app does", () => {
+  const label = addedLabel(new Date(2026, 8, 30, 14, 40), now, "en-US");
+  assert.match(label?.kind === "today" ? label.time : "", /^02:40\sPM$/);
+});
+
 test("yesterday is named", () => {
   assert.deepEqual(addedLabel(new Date(2026, 8, 29, 23, 59), now, "en-GB"), { kind: "yesterday" });
 });

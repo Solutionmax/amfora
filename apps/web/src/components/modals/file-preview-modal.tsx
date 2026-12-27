@@ -3,8 +3,7 @@
 import { IconDownload } from "@tabler/icons-react";
 import { useTranslations } from "next-intl";
 
-import { EmbedCodeDisplay } from "@/components/files/embed-code-display";
-import { MediaEmbedLink } from "@/components/files/media-embed-link";
+import { EmbedLinks } from "@/components/files/embed-links";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -29,6 +28,8 @@ interface FilePreviewModalProps {
     description?: string;
   };
   isReverseShare?: boolean;
+  /** The one who looks owns the file, and can put it in a share. */
+  isOwner?: boolean;
   sharePassword?: string;
 }
 
@@ -37,14 +38,14 @@ export function FilePreviewModal({
   onClose,
   file,
   isReverseShare = false,
+  isOwner = false,
   sharePassword,
 }: FilePreviewModalProps) {
   const t = useTranslations();
   const previewState = useFilePreview({ file, isOpen, isReverseShare, sharePassword });
   const fileType = getFileType(file.name);
   const isImage = fileType === "image";
-  const isVideo = fileType === "video";
-  const isAudio = fileType === "audio";
+  const isMedia = isImage || fileType === "video" || fileType === "audio";
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
@@ -71,11 +72,13 @@ export function FilePreviewModal({
             description={file.description}
             onDownload={previewState.handleDownload}
           />
-          {!isReverseShare && isImage && previewState.previewUrl && !previewState.isLoading && file.id && (
-            <EmbedCodeDisplay imageUrl={previewState.previewUrl} fileName={file.name} fileId={file.id} />
-          )}
-          {!isReverseShare && (isVideo || isAudio) && !previewState.isLoading && file.id && (
-            <MediaEmbedLink fileId={file.id} />
+          {isOpen && !isReverseShare && isMedia && !previewState.isLoading && file.id && (
+            <EmbedLinks
+              fileId={file.id}
+              fileName={file.name}
+              imageUrl={isImage ? (previewState.previewUrl ?? undefined) : undefined}
+              isOwner={isOwner}
+            />
           )}
         </div>
         <DialogFooter>

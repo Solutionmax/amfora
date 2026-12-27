@@ -41,7 +41,7 @@ installation in the block **Notifications**.
 
 | Email            | Asked for                                  | Sent                                              |
 | ---------------- | ------------------------------------------ | ------------------------------------------------- |
-| Share downloaded | Per share: "Tell me when it is downloaded" | Once per visitor per hour, however many files     |
+| Share downloaded | Per share: "Tell me when it is downloaded" | Once per share per hour, however many downloads   |
 | Expiry reminder  | Per share or receive link: "Remind me"     | Three days before the end date, once per end date |
 | Secret opened    | For everyone, by the administrator         | Each time a secret is opened. Never its text.     |
 

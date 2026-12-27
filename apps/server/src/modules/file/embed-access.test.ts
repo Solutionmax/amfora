@@ -33,9 +33,9 @@ test("a share at its view limit does not make a file embeddable", () => {
   assert.equal(isPubliclyEmbeddable([spent], now), false);
 });
 
-test("a share below its view limit still counts", () => {
+test("a share below its view limit does not count either: an embed is not a counted view", () => {
   const left = { ...open, views: 4, security: { password: null, maxViews: 5 } };
-  assert.equal(isPubliclyEmbeddable([left], now), true);
+  assert.equal(isPubliclyEmbeddable([left], now), false);
 });
 
 test("one open share is enough even when another is locked", () => {

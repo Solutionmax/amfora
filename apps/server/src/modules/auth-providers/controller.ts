@@ -1,5 +1,8 @@
+import { Prisma } from "@prisma/client";
 import { FastifyReply, FastifyRequest } from "fastify";
+import { ZodError } from "zod";
 
+import { errorText } from "../../shared/error-text";
 import { issueSession, newSecret, SessionClaims } from "../auth/session";
 import { ConfigService } from "../config/service";
 import { UpdateAuthProviderSchema } from "./dto";
@@ -36,8 +39,19 @@ const ERROR_MESSAGES = {
   OFFICIAL_CANNOT_DELETE: "Official providers cannot be deleted",
   INVALID_PROVIDERS_ARRAY: "Invalid providers array",
   AUTHORIZATION_FAILED: "Authorization failed",
-  AUTHENTICATION_FAILED: "Authentication failed",
 } as const;
+
+/** Why a sign in through a provider failed, as a code the sign in page has a text for. */
+function callbackErrorCode(error: unknown): string {
+  const message = error instanceof Error ? error.message : "";
+  if (message.includes("registration via")) return "registration_disabled";
+  if (message.includes("not found or disabled")) return "provider_disabled";
+  if (message.includes("expired state")) return "state_expired";
+  if (message.includes("Account is inactive")) return "account_inactive";
+  if (message.includes("already exists")) return "email_in_use";
+  if (message.includes("No email") || message.includes("verified email")) return "no_email";
+  return "auth_failed";
+}
 
 export class AuthProvidersController {
   private authProvidersService: AuthProvidersService;
@@ -77,6 +91,10 @@ export class AuthProvidersController {
 
     if (error instanceof Error && error.message.includes("Either provide issuerUrl")) {
       return this.sendErrorResponse(reply, 400, error.message);
+    }
+
+    if (error instanceof Prisma.PrismaClientKnownRequestError) {
+      return this.sendErrorResponse(reply, 400, errorText(error));
     }
 
     return this.sendErrorResponse(reply, 500, defaultMessage);
@@ -126,57 +144,6 @@ export class AuthProvidersController {
       maxAge: COOKIE_MAX_AGE,
       path: "/",
     });
-  }
-
-  private determineCallbackError(error: Error, provider: string): { type: string; message: string } {
-    const errorMessage = error.message;
-
-    if (errorMessage.includes("registration via") && errorMessage.includes("disabled")) {
-      return {
-        type: "registration_disabled",
-        message: `Registration via ${provider} is disabled. Contact your administrator.`,
-      };
-    }
-
-    if (errorMessage.includes("not enabled")) {
-      return {
-        type: "provider_disabled",
-        message: `${provider} authentication is currently disabled.`,
-      };
-    }
-
-    if (errorMessage.includes("expired")) {
-      return {
-        type: "state_expired",
-        message: "Authentication session expired. Please try again.",
-      };
-    }
-
-    if (errorMessage.includes("No email found")) {
-      return {
-        type: "no_email",
-        message: `No email address found in your ${provider} account.`,
-      };
-    }
-
-    if (errorMessage.includes("Token exchange failed")) {
-      return {
-        type: "token_exchange_failed",
-        message: `Failed to authenticate with ${provider}. Please try again.`,
-      };
-    }
-
-    if (errorMessage.includes("Missing required user information")) {
-      return {
-        type: "missing_user_info",
-        message: `Incomplete user information from ${provider}.`,
-      };
-    }
-
-    return {
-      type: "unknown_error",
-      message: ERROR_MESSAGES.AUTHENTICATION_FAILED,
-    };
   }
 
   async getProviders(request: FastifyRequest, reply: FastifyReply) {
@@ -273,8 +240,12 @@ export class AuthProvidersController {
       const provider = await this.authProvidersService.updateProvider(id, validatedData);
       return this.sendSuccessResponse(reply, provider);
     } catch (validationError) {
-      console.error("Validation error for custom provider:", validationError);
-      console.error("Raw data that failed validation:", data);
+      // Only which fields: the values hold the client secret.
+      const reason =
+        validationError instanceof ZodError
+          ? validationError.issues.map((issue) => issue.path.join(".")).join(", ")
+          : (validationError as Error)?.name;
+      console.error("Custom provider refused:", reason);
       return this.sendErrorResponse(reply, 400, ERROR_MESSAGES.INVALID_DATA);
     }
   }
@@ -373,15 +344,11 @@ export class AuthProvidersController {
       const baseUrl = this.buildBaseUrl(requestContext);
 
       if (error) {
-        return reply.redirect(`${baseUrl}/login?error=oauth_error&provider=${providerName}`);
+        return this.backToLogin(reply, "oauth_error");
       }
 
-      if (!code) {
-        return reply.redirect(`${baseUrl}/login?error=missing_code&provider=${providerName}`);
-      }
-
-      if (!state) {
-        return reply.redirect(`${baseUrl}/login?error=missing_parameters&provider=${providerName}`);
+      if (!code || !state) {
+        return this.backToLogin(reply, "auth_failed");
       }
 
       let currentSession: SessionClaims | undefined;
@@ -426,18 +393,11 @@ export class AuthProvidersController {
   private handleCallbackError(request: FastifyRequest<CallbackRequest>, reply: FastifyReply, error: unknown) {
     // Log error for debugging
     console.error("Auth callback error for provider:", request.params.provider, error);
+    return this.backToLogin(reply, callbackErrorCode(error));
+  }
 
-    const { type: errorType, message: errorMessage } =
-      error instanceof Error
-        ? this.determineCallbackError(error, request.params.provider)
-        : { type: "unknown_error", message: ERROR_MESSAGES.AUTHENTICATION_FAILED };
-
-    const requestContext = this.buildRequestContext(request);
-    const baseUrl = this.buildBaseUrl(requestContext);
-    const encodedMessage = encodeURIComponent(errorMessage);
-
-    return reply.redirect(
-      `${baseUrl}/login?error=${errorType}&provider=${request.params.provider}&message=${encodedMessage}`
-    );
+  /** The sign in page has its own text for each code; no text ever travels in the address. */
+  private backToLogin(reply: FastifyReply, code: string) {
+    return reply.redirect(`${authBaseUrl()}/login?error=${code}`);
   }
 }

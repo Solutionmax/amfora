@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { pathSegment } from "@/lib/path-segment";
 import { clientAddressHeaders } from "@/lib/share-password";
 
 const API_BASE_URL = process.env.API_BASE_URL || "http://localhost:3333";
@@ -8,7 +9,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
   try {
     const body = await request.json();
     const { id } = await params;
-    const updateUrl = `${API_BASE_URL}/auth/providers/${id}`;
+    const updateUrl = `${API_BASE_URL}/auth/providers/${pathSegment(id)}`;
 
     const apiRes = await fetch(updateUrl, {
       method: "PUT",
@@ -42,7 +43,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
 export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
-    const deleteUrl = `${API_BASE_URL}/auth/providers/${id}`;
+    const deleteUrl = `${API_BASE_URL}/auth/providers/${pathSegment(id)}`;
 
     const apiRes = await fetch(deleteUrl, {
       method: "DELETE",

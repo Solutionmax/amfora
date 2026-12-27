@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { forwardedProtocol } from "@/lib/forwarded-headers";
+import { pathSegment } from "@/lib/path-segment";
 import { clientAddressHeaders } from "@/lib/share-password";
 
 const API_BASE_URL = process.env.API_BASE_URL || "http://localhost:3333";
@@ -12,7 +13,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const queryString = url.search;
     const originalHost = request.headers.get("host") || url.host;
     const originalProtocol = forwardedProtocol(request.headers.get("x-forwarded-proto"), url.protocol.replace(":", ""));
-    const authorizeUrl = `${API_BASE_URL}/auth/providers/${provider}/authorize${queryString}`;
+    const authorizeUrl = `${API_BASE_URL}/auth/providers/${pathSegment(provider)}/authorize${queryString}`;
 
     const apiRes = await fetch(authorizeUrl, {
       method: "GET",

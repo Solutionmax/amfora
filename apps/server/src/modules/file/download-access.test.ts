@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { canDownloadFromShares } from "./download-access";
+import { sharesThatAllow } from "./download-access";
+
+const canDownloadFromShares = async (...args: Parameters<typeof sharesThatAllow>) =>
+  (await sharesThatAllow(...args)).length > 0;
 
 const now = new Date("2026-09-17T12:00:00Z");
 const share = { id: "share", expiration: null, views: 0, security: { password: null, maxViews: null } };
@@ -56,4 +59,10 @@ test("unshared and protected files remain private; a valid separate public share
     ),
     true
   );
+});
+
+test("a view limit that is not reached yet still asks for a counted view, also with the password", async () => {
+  const limited = { ...share, security: { password: null, maxViews: 5 } };
+  assert.equal(await canDownloadFromShares([limited], undefined, new Set(), now), false);
+  assert.equal(await canDownloadFromShares([limited], undefined, new Set(["share"]), now), true);
 });

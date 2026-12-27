@@ -3,10 +3,9 @@ import { useTranslations } from "next-intl";
 import { PasswordField } from "@/components/auth/password-field";
 import { Button } from "@/components/ui/button";
 import { Field, FormSection } from "@/components/ui/form-section";
+import { usePasswordMinLength } from "@/hooks/use-password-min-length";
 import { PasswordFormProps } from "../types";
 import { CredentialVerification } from "./credential-verification";
-
-const MIN_LENGTH = 8;
 
 /** New password twice; the button unlocks only when both match and are long enough. */
 export function PasswordForm({
@@ -19,6 +18,7 @@ export function PasswordForm({
   onSubmit,
 }: PasswordFormProps) {
   const t = useTranslations();
+  const minLength = usePasswordMinLength();
   const {
     register,
     handleSubmit,
@@ -30,15 +30,15 @@ export function PasswordForm({
   const confirmPassword = watch("confirmPassword") ?? "";
   const problem = !newPassword
     ? null
-    : newPassword.length < MIN_LENGTH
-      ? t("profile.calm.passwordTooShort", { count: MIN_LENGTH })
+    : newPassword.length < minLength
+      ? t("profile.calm.passwordTooShort", { count: minLength })
       : confirmPassword && newPassword !== confirmPassword
         ? t("profile.calm.passwordMismatch")
         : null;
-  const isValid = newPassword.length >= MIN_LENGTH && newPassword === confirmPassword;
+  const isValid = newPassword.length >= minLength && newPassword === confirmPassword;
 
   return (
-    <FormSection title={t("profile.calm.password")} description={t("profile.calm.passwordHint")}>
+    <FormSection title={t("profile.calm.password")} description={t("profile.calm.passwordHint", { min: minLength })}>
       <form className="grid gap-[18px]" onSubmit={handleSubmit(onSubmit)} noValidate>
         <Field label={t("profile.password.newPassword")} htmlFor="profile-new-password">
           <PasswordField

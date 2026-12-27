@@ -54,6 +54,7 @@ export async function folderRoutes(app: FastifyInstance) {
           403: GroupRefusalBodySchema,
           404: z.object({ error: z.string() }),
           410: z.object({ error: z.string() }),
+          429: z.object({ error: z.string() }).describe("Too many wrong passwords"),
         },
       },
     },
@@ -77,6 +78,7 @@ export async function folderRoutes(app: FastifyInstance) {
           403: GroupRefusalBodySchema,
           404: z.object({ error: z.string() }),
           410: z.object({ error: z.string() }),
+          429: z.object({ error: z.string() }).describe("Too many wrong passwords"),
         },
       },
     },
@@ -86,6 +88,7 @@ export async function folderRoutes(app: FastifyInstance) {
   app.post(
     "/folders",
     {
+      preValidation,
       schema: {
         tags: ["Folder"],
         operationId: "registerFolder",

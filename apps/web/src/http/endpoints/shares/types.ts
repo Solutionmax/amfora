@@ -100,8 +100,14 @@ export interface GetShare200 {
   share: Share;
 }
 
+/** What a visitor gets: the files, without the recipients and the accounts behind them. */
+export type VisitorShare = Omit<
+  Share,
+  "creatorId" | "recipients" | "notifyOnDownload" | "remindBeforeExpiry" | "source" | "files"
+> & { files: Omit<ShareFile, "userId">[] };
+
 export interface GetShareByAlias200 {
-  share: Share;
+  share: VisitorShare;
 }
 
 export interface DeleteShare200 {
@@ -141,6 +147,8 @@ export interface CreateShareAlias200 {
 export interface NotifyRecipients200 {
   message: string;
   notifiedRecipients: string[];
+  /** Addresses that did not get the mail. When none got it the request itself fails. */
+  failedRecipients: string[];
 }
 
 export interface CreateShareBody {
@@ -193,7 +201,8 @@ export interface CreateShareAliasBody {
 }
 
 export interface NotifyRecipientsBody {
-  shareLink: string;
+  /** Recipients of the share to mail. Left out: all of them. */
+  emails?: string[];
 }
 
 export interface GetShareParams {

@@ -137,11 +137,11 @@
       },
       "maxFileSize": {
         "title": "File più grande",
-        "description": "Nessun caricamento può essere più grande."
+        "description": "Nessun caricamento può essere più grande. 0 o vuoto significa nessun limite."
       },
       "maxTotalStoragePerUser": {
         "title": "Spazio per persona",
-        "description": "Quanto ognuno può tenere, salvo che un gruppo o un limite proprio dica altro."
+        "description": "Quanto ognuno può tenere, salvo che un gruppo o un limite proprio dica altro. 0 o vuoto significa nessun limite."
       },
       "shareDefaultExpiryDays": {
         "title": "I link partono con una scadenza di",
@@ -639,13 +639,18 @@
       "registration_disabled": "Registrazione tramite SSO disattivata.",
       "token_expired": "Token scaduto. Riprova.",
       "config_error": "Errore di configurazione. Contatta il supporto.",
-      "auth_failed": "Autenticazione non riuscita. Riprova."
+      "auth_failed": "Autenticazione non riuscita. Riprova.",
+      "oauth_error": "L'altro servizio non ha consentito l'accesso, oppure lo hai interrotto. Riprova.",
+      "provider_disabled": "Questo modo di accedere è disattivato.",
+      "state_expired": "Ci è voluto troppo tempo. Accedi di nuovo.",
+      "email_in_use": "Esiste già un account con questo indirizzo email. Accedi come facevi prima.",
+      "no_email": "L'altro servizio non ha fornito un indirizzo email confermato."
     },
     "calm": {
       "showPassword": "Mostra password",
       "hidePassword": "Nascondi password",
       "backToSignIn": "Torna all'accesso",
-      "passwordRule": "Almeno 8 caratteri.",
+      "passwordRule": "Almeno {min} caratteri.",
       "continueWith": "Continua con {provider}",
       "providerNotConfigured": "{provider} non è configurato correttamente. Chiedi al tuo amministratore."
     }
@@ -1234,14 +1239,15 @@
     },
     "directLinkDescription": "URL diretto al file multimediale",
     "htmlDescription": "Usa questo codice per incorporare il contenuto multimediale nelle pagine HTML",
-    "bbcodeDescription": "Usa questo codice per incorporare il contenuto multimediale nei forum che supportano BBCode"
+    "bbcodeDescription": "Usa questo codice per incorporare il contenuto multimediale nei forum che supportano BBCode",
+    "needsOpenShare": "I link per incorporare questo file funzionano quando si trova in una condivisione senza password, gruppo o limite di visualizzazioni."
   },
   "emptyState": {
     "noFiles": "Nessun file caricato ancora",
     "uploadFile": "Carica file"
   },
   "errors": {
-    "invalidCredentials": "Email o password non validi",
+    "invalidCredentials": "Email o password non validi. Dopo più tentativi errati l'accesso viene sospeso per un po'.",
     "userNotFound": "Utente non trovato",
     "accountLocked": "Account bloccato. Riprova più tardi",
     "unexpectedError": "Si è verificato un errore imprevisto. Riprova",
@@ -1253,7 +1259,9 @@
     "Invalid two-factor authentication code": "Codice di autenticazione a due fattori non valido",
     "Two-factor authentication required": "Autenticazione a due fattori richiesta",
     "noUserData": "Nessun dato utente",
-    "passwordAuthDisabled": "L'accesso con password è disattivato su questo server"
+    "passwordAuthDisabled": "L'accesso con password è disattivato su questo server",
+    "codeUsed": "Questo codice è già stato usato. Attendi il prossimo.",
+    "signInExpired": "Ci è voluto troppo tempo. Torna indietro e inserisci di nuovo la password."
   },
   "fileActions": {
     "editFile": "Modifica file",
@@ -1340,7 +1348,8 @@
     "openFolder": "Apri cartella",
     "errors": {
       "moveItemsFailed": "Impossibile spostare gli elementi. Riprova.",
-      "cannotMoveHere": "Impossibile spostare gli elementi in questa posizione"
+      "cannotMoveHere": "Impossibile spostare gli elementi in questa posizione",
+      "folderGone": "Questa cartella non esiste più. Sei di nuovo in I miei file."
     },
     "empty": {
       "title": "Ancora nessun file o cartella",
@@ -1695,7 +1704,7 @@
     "storageFree": "{size} liberi",
     "storageOnlyFree": "Solo {size} liberi",
     "storageNoLimit": "Nessun limite",
-    "logoutFailed": "Sign out failed. Your session is still active. Try again."
+    "logoutFailed": "Uscita non riuscita. La sessione è ancora attiva. Riprova."
   },
   "navigation": {
     "dashboard": "Dashboard"
@@ -1846,7 +1855,7 @@
       "accountHint": "Come ti vedono le persone con cui condividi.",
       "usernameHint": "Si usa per accedere, insieme alla tua email.",
       "password": "Password",
-      "passwordHint": "Almeno 8 caratteri. Le altre sessioni vengono chiuse.",
+      "passwordHint": "Almeno {min} caratteri. Le altre sessioni vengono chiuse. Le chiavi API continuano a funzionare finché non le rimuovi.",
       "passwordTooShort": "Usa almeno {count} caratteri.",
       "passwordMismatch": "Le password non coincidono.",
       "changePassword": "Cambia password",
@@ -1912,10 +1921,10 @@
       "monitoringLink": "Come configurarlo"
     },
     "verification": {
-      "password": "Current password",
-      "ready": "Verified. Save your password or email change within five minutes.",
-      "failed": "Verification failed. Try again.",
-      "provider": "Verify with {name}",
+      "password": "Password attuale",
+      "ready": "Verificato. Salva la nuova password o email entro cinque minuti.",
+      "failed": "Verifica non riuscita. Riprova.",
+      "provider": "Verifica con {name}",
       "hintShort": "Serve solo per cambiare email o password.",
       "passkeyInstead": "Verifica invece con una passkey"
     }
@@ -2042,7 +2051,7 @@
       "seconds": "{seconds}s",
       "ended": "Scaduto",
       "maxSize": "Dimensione max file",
-      "perUpload": "File per caricamento",
+      "perUpload": "File in totale",
       "transfer": "Trasferimento",
       "encrypted": "Crittografato",
       "linkOnly": "Solo tramite link",
@@ -2082,6 +2091,7 @@
     "sendingNotifications": "Invio notifiche in corso...",
     "notifySuccess": "Destinatari notificati con successo",
     "notifyError": "Errore durante la notifica dei destinatari",
+    "notifyPartly": "Email inviata a {sent}, non a {failed}: {emails}",
     "selectAll": "Seleziona tutto",
     "selectedCount": "{count} selezionati",
     "selectRecipient": "Seleziona {email}",
@@ -2107,7 +2117,7 @@
       "lastNameRequired": "Il cognome è obbligatorio",
       "usernameMinLength": "Il nome utente deve essere di almeno 3 caratteri",
       "invalidEmail": "Indirizzo email non valido",
-      "passwordMinLength": "La password deve essere di almeno 8 caratteri",
+      "passwordMinLength": "La password deve essere di almeno {min} caratteri",
       "success": "Utente amministratore creato con successo!",
       "error": "Errore durante la creazione dell'utente amministratore"
     },
@@ -2149,7 +2159,7 @@
       "lastNameRequired": "Il cognome è obbligatorio",
       "usernameMinLength": "Il nome utente deve essere di almeno 3 caratteri",
       "invalidEmail": "Email non valida",
-      "passwordMinLength": "La password deve essere di almeno 8 caratteri",
+      "passwordMinLength": "La password deve essere di almeno {min} caratteri",
       "passwordsMatch": "Le password devono corrispondere"
     },
     "messages": {
@@ -2171,9 +2181,11 @@
   },
   "releaseNotes": {
     "items": {
-      "security": "Sicurezza: Next.js 15.5.31 chiude un'esecuzione di codice remoto nell'ottimizzazione delle immagini, le librerie del server ricevono le correzioni pubblicate e una condivisione accetta al massimo 1000 file o cartelle e 100 destinatari per richiesta.",
-      "notices": "Avvisi di aggiornamento in basso a destra per gli amministratori. Un aggiornamento di sicurezza obbligatorio appare in rosso e resta finché non aggiorni; un aggiornamento consigliato (arancione) e una nuova versione (blu) si possono nascondere fino alla prossima versione. Dopo un aggiornamento un avviso verde lo conferma.",
-      "saving": "Le impostazioni si salvano per blocco: Salva compare subito sotto la modifica e lì diventa Salvato, senza messaggio nell'angolo. Se lasci una pagina con modifiche non salvate, prima ti viene chiesto."
+      "security": "Sicurezza: il server di archiviazione incluso è sostituito da uno mantenuto, che chiude tre falle note del precedente. Le pagine eseguono solo gli script di Amfora, e i visitatori vedono meno informazioni su una condivisione e sul suo proprietario.",
+      "sharing": "Se selezioni un file in una cartella, condividi solo quel file. Prima della 2.6.1 veniva condivisa tutta la cartella senza avvisare. Le condivisioni precedenti mantengono quella cartella: apri la condivisione e scegli Aggiungi file per toglierla.",
+      "views": "Un limite di visualizzazioni vale ora anche per download, file zip e incorporamenti, e gli avvisi arrivano solo alle persone scelte.",
+      "signin": "Ricorda questo dispositivo funziona; selezionalo ancora una volta sui dispositivi già ricordati. I codici errati contano per la pausa, e l'ultimo amministratore attivo non può essere rimosso.",
+      "files": "Indietro, Avanti e gli indirizzi salvati funzionano in I miei file, un caricamento resta nella cartella in cui l'hai iniziato e un link di ricezione dice quali file sono arrivati."
     }
   },
   "resetPassword": {
@@ -2570,7 +2582,8 @@
         "selectAtLeastOneFile": "Seleziona almeno un file",
         "provideNameOrEmail": "Inserisci il tuo nome o email",
         "provideNameRequired": "È richiesto il nome",
-        "provideEmailRequired": "È richiesta l'email"
+        "provideEmailRequired": "È richiesta l'email",
+        "fileEmpty": "Questo file è vuoto"
       },
       "fileDropzone": {
         "dragActive": "Rilascia i file qui",
@@ -2621,6 +2634,11 @@
         "title": "Link scaduto",
         "description": "Questo link di ricezione è scaduto e non accetta più file.",
         "contactOwner": "Contatta il proprietario del link se hai bisogno di inviare file."
+      },
+      "partial": {
+        "title": "{sent} di {total} file inviati",
+        "none": "Nessun file inviato",
+        "description": "Non inviati: {names}. Il motivo è indicato accanto a ogni file."
       }
     },
     "components": {
@@ -3108,14 +3126,16 @@
       "loadFailed": "Errore durante il caricamento delle impostazioni",
       "updateFailed": "Errore durante l'aggiornamento delle impostazioni",
       "passwordAuthRequiresProvider": "Impossibile disattivare l'autenticazione password senza avere almeno un provider di autenticazione attivo",
-      "defaultTooLong": "Il valore predefinito non può superare il massimo di {days, plural, one {# giorno} other {# giorni}}."
+      "defaultTooLong": "Il valore predefinito non può superare il massimo di {days, plural, one {# giorno} other {# giorni}}.",
+      "wholeNumber": "Inserisci un numero intero da {min} a {max}.",
+      "minutes": "Inserisci un numero di minuti da {min} a {max}.",
+      "webAddress": "Inserisci un indirizzo che inizia con https:// o http://, oppure lascia vuoto."
     },
     "messages": {
       "noChanges": "Nessuna modifica da salvare",
       "updateSuccess": "Impostazioni {group} aggiornate con successo",
-      "smtpTestSuccess": "Connessione SMTP riuscita! La configurazione email funziona correttamente.",
-      "smtpTestFailed": "Connessione SMTP non riuscita: {error}",
-      "smtpTestGenericError": "Impossibile testare la connessione SMTP. Controlla le impostazioni e riprova.",
+      "smtpTestSuccess": "Email di prova inviata a {email}. Controlla che arrivi.",
+      "smtpTestFailed": "L'email di prova non è stata inviata: {error}",
       "smtpNotEnabled": "SMTP non è attivato. Attivalo prima di procedere.",
       "smtpMissingHostPort": "Inserisci host e porta SMTP prima di effettuare il test.",
       "smtpMissingAuth": "Inserisci nome utente e password SMTP, oppure attiva l'opzione 'Nessuna autenticazione'."
@@ -3134,7 +3154,7 @@
     "calm": {
       "subline": "Come si comporta questo server.",
       "noLimit": "Nessun limite",
-      "smtpTestHint": "Usa i valori qui sopra, anche prima di salvare.",
+      "smtpTestHint": "Arriva al tuo indirizzo email. Usa i valori qui sopra, anche prima di salvare.",
       "units": {
         "seconds": "secondi",
         "unit": "Unità",
@@ -3440,7 +3460,6 @@
     "recipientsUpdateError": "Errore durante l'aggiornamento dei destinatari",
     "linkGenerateSuccess": "Link di condivisione generato con successo",
     "linkGenerateError": "Errore durante la generazione del link di condivisione",
-    "notifyLoading": "Invio notifiche in corso...",
     "notifySuccess": "Destinatari notificati con successo",
     "notifyError": "Errore durante la notifica dei destinatari",
     "bulkDeleteError": "Errore nell'eliminazione delle condivisioni",
@@ -3659,7 +3678,8 @@
         "none": "Nessuna scadenza",
         "ended": "Terminata il {date}",
         "today": "Oggi",
-        "tomorrow": "Domani"
+        "tomorrow": "Domani",
+        "usedUp": "Esaurito"
       },
       "panel": {
         "details": "Dettagli",
@@ -3854,7 +3874,8 @@
         "• Salva questi codici in un luogo sicuro",
         "• Ogni codice di backup può essere utilizzato una sola volta",
         "• Puoi generare nuovi codici in qualsiasi momento"
-      ]
+      ],
+      "confirmNew": "Inserisci la password. I codici che hai ora smetteranno di funzionare."
     },
     "verification": {
       "title": "Autenticazione a due fattori",
@@ -3982,7 +4003,8 @@
       "expired": "Scaduto",
       "inactive": "Inattivo",
       "protected": "Protetto",
-      "public": "Pubblico"
+      "public": "Pubblico",
+      "usedUp": "Esaurito"
     },
     "showPassword": "Mostra password",
     "hidePassword": "Nascondi password",
@@ -4235,7 +4257,7 @@
         "descriptionCreate": "Può accedere subito con questo nome utente e questa password.",
         "descriptionEdit": "Cambia i dati di @{username}.",
         "newPassword": "Nuova password",
-        "passwordHint": "Almeno 8 caratteri.",
+        "passwordHint": "Almeno {min} caratteri.",
         "storageLimit": "Limite di archiviazione",
         "storageLimitHint": "Lascia vuoto per usare il valore predefinito dell'installazione.",
         "storageDefault": "Predefinito: {size}"
@@ -4276,7 +4298,7 @@
     "usernameLength": "Il nome utente deve essere di almeno 3 caratteri",
     "usernameSpaces": "Il nome utente non può contenere spazi",
     "invalidEmail": "Inserisci un indirizzo email valido",
-    "passwordLength": "La password deve essere di almeno 8 caratteri",
+    "passwordLength": "La password deve essere di almeno {min} caratteri",
     "passwordsMatch": "Le password devono corrispondere",
     "emailRequired": "L'indirizzo email è obbligatorio",
     "emailOrUsernameRequired": "L'indirizzo email o il nome utente è obbligatorio",

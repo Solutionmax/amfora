@@ -2,18 +2,21 @@ import type { User } from "@prisma/client";
 
 import { prisma } from "../../shared/prisma";
 import type { RegisterUserInput, UpdateUserInput } from "./dto";
+import { findByEmail, usersNamed } from "./identity";
 
 export interface IUserRepository {
   createUser(data: RegisterUserInput & { password: string }): Promise<User>;
   findUserByEmail(email: string): Promise<User | null>;
   findUserById(id: string): Promise<User | null>;
-  findUserByUsername(username: string): Promise<User | null>;
-  findUserByEmailOrUsername(emailOrUsername: string): Promise<User | null>;
+  /**
+   * Every account a name typed at sign in can mean, the owner of the mail address first. More than
+   * one only when an older version let somebody take a user name that is the address of another.
+   */
+  findSignInCandidates(name: string): Promise<User[]>;
   listUsers(): Promise<User[]>;
   updateUser(data: UpdateUserInput & { password?: string }): Promise<User>;
   deleteUser(id: string): Promise<User>;
   activateUser(id: string): Promise<User>;
-  deactivateUser(id: string): Promise<User>;
 }
 
 export class PrismaUserRepository implements IUserRepository {
@@ -32,23 +35,17 @@ export class PrismaUserRepository implements IUserRepository {
   }
 
   async findUserByEmail(email: string): Promise<User | null> {
-    return prisma.user.findUnique({ where: { email } });
+    return findByEmail(email);
   }
 
   async findUserById(id: string): Promise<User | null> {
     return prisma.user.findUnique({ where: { id } });
   }
 
-  async findUserByUsername(username: string): Promise<User | null> {
-    return prisma.user.findUnique({ where: { username } });
-  }
-
-  async findUserByEmailOrUsername(emailOrUsername: string): Promise<User | null> {
-    return prisma.user.findFirst({
-      where: {
-        OR: [{ email: emailOrUsername }, { username: emailOrUsername }],
-      },
-    });
+  async findSignInCandidates(name: string): Promise<User[]> {
+    const users = await usersNamed(name);
+    const rank = (user: User) => (user.email === name ? 0 : user.username === name ? 2 : 1);
+    return [...users].sort((a, b) => rank(a) - rank(b));
   }
 
   async listUsers(): Promise<User[]> {
@@ -71,13 +68,6 @@ export class PrismaUserRepository implements IUserRepository {
     return prisma.user.update({
       where: { id },
       data: { isActive: true },
-    });
-  }
-
-  async deactivateUser(id: string): Promise<User> {
-    return prisma.user.update({
-      where: { id },
-      data: { isActive: false, sessionVersion: { increment: 1 } },
     });
   }
 }

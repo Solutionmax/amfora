@@ -12,7 +12,7 @@ import {
 import { useTranslations } from "next-intl";
 
 import { Badge } from "@/components/ui/badge";
-import { linkStatus, type LinkStatus } from "./share-status";
+import { linkStatus, type LinkStatus, type ViewLimited } from "./share-status";
 
 export { linkStatus, type LinkStatus };
 
@@ -32,11 +32,11 @@ export function StatusTag({ status }: { status: LinkStatus }) {
         {t("ui.tags.active")}
       </Badge>
     );
-  if (status === "expired")
+  if (status === "expired" || status === "usedUp")
     return (
       <Badge variant="muted">
         <IconClock />
-        {t("ui.tags.expired")}
+        {t(`ui.tags.${status}`)}
       </Badge>
     );
   return (
@@ -79,15 +79,16 @@ export function LinkTags({
   isActive,
   hasPassword,
   groupName,
+  ...limit
 }: {
   expiration?: string | Date | null;
   isActive?: boolean;
   hasPassword: boolean;
   groupName?: string | null;
-}) {
+} & ViewLimited) {
   return (
     <span className="inline-flex flex-wrap items-center gap-[5px]">
-      <StatusTag status={linkStatus({ expiration, isActive })} />
+      <StatusTag status={linkStatus({ expiration, isActive, ...limit })} />
       {/* "Public" would say the opposite of what a group share is. */}
       {(hasPassword || !groupName) && <SecurityTag hasPassword={hasPassword} />}
       {groupName && <GroupTag name={groupName} />}

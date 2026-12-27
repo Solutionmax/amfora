@@ -2,6 +2,7 @@ import { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 
 import { sharePasswordRateLimit } from "../../config/rate-limit.config";
+import { GroupRefusalBodySchema } from "../group/access";
 import { ShareController } from "./controller";
 import {
   CreateShareAliasSchema,
@@ -12,6 +13,7 @@ import {
   UpdateSharePasswordSchema,
   UpdateShareRecipientsSchema,
   UpdateShareSchema,
+  VisitorShareSchema,
 } from "./dto";
 
 export async function shareRoutes(app: FastifyInstance) {
@@ -83,11 +85,15 @@ export async function shareRoutes(app: FastifyInstance) {
         }),
         response: {
           200: z.object({
-            share: ShareResponseSchema,
+            share: z
+              .union([ShareResponseSchema, VisitorShareSchema])
+              .describe("The whole share for its maker; for anybody else without recipients and account ids"),
           }),
           400: z.object({ error: z.string().describe("Error message") }),
           401: z.object({ error: z.string().describe("Error message") }),
+          403: GroupRefusalBodySchema.describe("The view limit is reached, or the share is limited to a group"),
           404: z.object({ error: z.string().describe("Error message") }),
+          410: z.object({ error: z.string().describe("The share has expired") }),
         },
       },
     },
@@ -110,6 +116,7 @@ export async function shareRoutes(app: FastifyInstance) {
           }),
           400: z.object({ error: z.string().describe("Error message") }),
           401: z.object({ error: z.string().describe("Error message") }),
+          404: z.object({ error: z.string().describe("Error message") }),
         },
       },
     },
@@ -119,6 +126,7 @@ export async function shareRoutes(app: FastifyInstance) {
   app.delete(
     "/shares/:id",
     {
+      preValidation,
       schema: {
         tags: ["Share"],
         operationId: "deleteShare",
@@ -132,6 +140,8 @@ export async function shareRoutes(app: FastifyInstance) {
             share: ShareResponseSchema,
           }),
           400: z.object({ error: z.string().describe("Error message") }),
+          401: z.object({ error: z.string().describe("Error message") }),
+          404: z.object({ error: z.string().describe("Error message") }),
         },
       },
     },
@@ -302,9 +312,12 @@ export async function shareRoutes(app: FastifyInstance) {
         }),
         response: {
           200: z.object({
-            share: ShareResponseSchema,
+            share: VisitorShareSchema,
           }),
+          400: z.object({ error: z.string() }).describe("A password is needed, or it is wrong"),
+          403: GroupRefusalBodySchema.describe("The view limit is reached, or the share is limited to a group"),
           404: z.object({ error: z.string() }),
+          410: z.object({ error: z.string() }).describe("The share has expired"),
         },
       },
     },
@@ -319,21 +332,28 @@ export async function shareRoutes(app: FastifyInstance) {
         tags: ["Share"],
         operationId: "notifyRecipients",
         summary: "Send email notification to share recipients",
-        description: "Send email notification with share link to all recipients",
+        description:
+          "Send the share link by email to the recipients in `emails`, or to all recipients when it is left out. The answer names who did not get the mail; when no mail went out it is an error.",
         params: z.object({
           shareId: z.string().describe("The share ID"),
         }),
         body: z.object({
           shareLink: z.string().url().optional().describe("Ignored: the link is built from the share"),
+          emails: UpdateShareRecipientsSchema.shape.emails
+            .min(1)
+            .optional()
+            .describe("Recipients of this share to mail. Left out: all of them."),
         }),
         response: {
           200: z.object({
             message: z.string().describe("Success message"),
             notifiedRecipients: z.array(z.string()).describe("List of notified email addresses"),
+            failedRecipients: z.array(z.string()).describe("Addresses that did not get the mail"),
           }),
           400: z.object({ error: z.string() }),
           401: z.object({ error: z.string() }),
           404: z.object({ error: z.string() }),
+          502: z.object({ error: z.string() }).describe("The mail server took none of the mails"),
         },
       },
     },

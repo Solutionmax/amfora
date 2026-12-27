@@ -10,11 +10,14 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAppInfo } from "@/contexts/app-info-context";
 import { useAuth } from "@/contexts/auth-context";
 import { previewMail } from "@/http/endpoints/admin";
+import { contrast } from "@/lib/accent";
 import type { CustomizationDraft } from "../hooks/use-customization-draft";
 import { isHexColor, MAIL_FOOTER_MAX } from "../lib/draft";
 import { FormBlock } from "./form-block";
 import { ScaledPage } from "./preview-pages";
 
+const WHITE = "#ffffff";
+const INK = "#0e2036";
 const MAIL_SIZE = { width: 600, height: 780 };
 const DRAFT_SETTLE_MS = 400;
 
@@ -46,7 +49,12 @@ function MailSample({ draft }: Pick<CustomizationDraft, "draft">) {
       <p className="mb-2.5 mt-1.5 text-ink-2">{t("admin.customization.mail.text")}</p>
       <span
         className="inline-block rounded-md bg-primary px-2.5 py-[5px] font-semibold text-primary-foreground"
-        style={accent ? { backgroundColor: accent } : undefined}
+        style={
+          // A mail gets the colour as it was chosen, with the text that reads best on it.
+          accent
+            ? { backgroundColor: accent, color: contrast(accent, WHITE) >= contrast(accent, INK) ? WHITE : INK }
+            : undefined
+        }
       >
         {t("admin.customization.mail.button")}
       </span>

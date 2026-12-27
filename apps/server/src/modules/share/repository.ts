@@ -3,6 +3,7 @@ import type { Share, ShareSecurity } from "@prisma/client";
 import { prisma } from "../../shared/prisma";
 import { liveFolderCounts, notDeleted } from "../../shared/trash";
 import type { CreateShareInput } from "./dto";
+import { recipientKey, uniqueRecipients } from "./recipients";
 
 export interface IShareRepository {
   createShare(
@@ -75,9 +76,7 @@ export class PrismaShareRepository implements IShareRepository {
         recipients:
           validRecipients?.length > 0
             ? {
-                create: validRecipients.map((email) => ({
-                  email: email.trim().toLowerCase(),
-                })),
+                create: uniqueRecipients(validRecipients).map((email) => ({ email })),
               }
             : undefined,
       },
@@ -266,32 +265,23 @@ export class PrismaShareRepository implements IShareRepository {
     });
   }
 
+  /** Adds only addresses the share does not have yet: twice on the list would be two mails. */
   async addRecipients(shareId: string, emails: string[]): Promise<void> {
-    await prisma.share.update({
-      where: { id: shareId },
-      data: {
-        recipients: {
-          create: emails.map((email) => ({
-            email,
-          })),
-        },
-      },
-    });
+    const known = new Set((await this.recipientsOf(shareId)).map((row) => recipientKey(row.email)));
+    const fresh = uniqueRecipients(emails).filter((email) => !known.has(email));
+    if (fresh.length === 0) return;
+    await prisma.shareRecipient.createMany({ data: fresh.map((email) => ({ shareId, email })) });
   }
 
+  /** Older versions stored an address as it was typed, so capitals are left out of the comparison. */
   async removeRecipients(shareId: string, emails: string[]): Promise<void> {
-    await prisma.share.update({
-      where: { id: shareId },
-      data: {
-        recipients: {
-          deleteMany: {
-            email: {
-              in: emails,
-            },
-          },
-        },
-      },
-    });
+    const gone = new Set(emails.map(recipientKey));
+    const ids = (await this.recipientsOf(shareId)).filter((row) => gone.has(recipientKey(row.email))).map((r) => r.id);
+    await prisma.shareRecipient.deleteMany({ where: { id: { in: ids } } });
+  }
+
+  private recipientsOf(shareId: string) {
+    return prisma.shareRecipient.findMany({ where: { shareId }, select: { id: true, email: true } });
   }
 
   async findSharesByUserId(userId: string) {

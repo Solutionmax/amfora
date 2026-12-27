@@ -2,7 +2,7 @@ import { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 
 import { createAdminGuard, loadAccount } from "../../shared/admin-guard";
-import { createPasswordSchema } from "../auth/dto";
+import { NewPasswordSchema } from "../auth/dto";
 import { UserListExtrasSchema } from "./admin-dto";
 import { adminUserRoutes } from "./admin-routes";
 import { canUpdateUser } from "./authorization";
@@ -50,25 +50,14 @@ export async function userRoutes(app: FastifyInstance) {
     }
   };
 
-  const createRegisterSchema = async () => {
-    const passwordSchema = await createPasswordSchema();
-    return z.object({
-      firstName: z.string().min(1).describe("User first name"),
-      lastName: z.string().min(1).describe("User last name"),
-      username: z.string().min(3).describe("User username"),
-      email: z.string().email().describe("User email"),
-      image: z.string().optional().describe("User profile image URL"),
-      password: passwordSchema.describe("User password"),
-    });
-  };
-
-  const createUpdateSchema = async () => {
-    const passwordSchema = await createPasswordSchema();
-    return UpdateUserSchema.extend({
-      password: passwordSchema.optional(),
-      currentPassword: z.string().optional(),
-    });
-  };
+  const registerSchema = z.object({
+    firstName: z.string().min(1).describe("User first name"),
+    lastName: z.string().min(1).describe("User last name"),
+    username: z.string().min(3).describe("User username"),
+    email: z.string().email().describe("User email"),
+    image: z.string().optional().describe("User profile image URL"),
+    password: NewPasswordSchema,
+  });
 
   app.post(
     "/auth/register",
@@ -79,7 +68,7 @@ export async function userRoutes(app: FastifyInstance) {
         operationId: "registerUser",
         summary: "Register New User",
         description: "Register a new user (admin only)",
-        body: await createRegisterSchema(),
+        body: registerSchema,
         response: {
           201: z.object({
             user: z.object({
@@ -190,13 +179,13 @@ export async function userRoutes(app: FastifyInstance) {
     "/users",
     {
       config: { rateLimit: { max: 10, timeWindow: "1 minute" } },
-      preValidation: updateUserPreValidation,
+      preValidation: [updateUserPreValidation, validatePasswordMiddleware],
       schema: {
         tags: ["User"],
         operationId: "updateUser",
         summary: "Update User Data",
         description: "Update your own profile or manage users as an administrator",
-        body: await createUpdateSchema(),
+        body: UpdateUserSchema,
         response: {
           200: z.object({
             id: z.string().describe("User ID"),
@@ -351,45 +340,6 @@ export async function userRoutes(app: FastifyInstance) {
       },
     },
     userController.deleteUser.bind(userController)
-  );
-
-  app.patch(
-    "/users/:id/image",
-    {
-      preValidation,
-      schema: {
-        tags: ["User"],
-        operationId: "updateUserImage",
-        summary: "Update User Image",
-        description: "Update user profile image (admin only)",
-        params: z.object({ id: z.string().describe("User ID") }),
-        body: z.object({
-          image: z.string().url().describe("User profile image URL"),
-        }),
-        response: {
-          200: z.object({
-            id: z.string().describe("User ID"),
-            firstName: z.string().describe("User first name"),
-            lastName: z.string().describe("User last name"),
-            username: z.string().describe("User username"),
-            email: z.string().email().describe("User email"),
-            image: z.string().nullable().describe("User profile image URL"),
-            isAdmin: z.boolean().describe("User is admin"),
-            isActive: z.boolean().describe("User is active"),
-            storageLimitBytes: z
-              .number()
-              .nullable()
-              .describe("Own storage limit in bytes, null for the installation default"),
-            createdAt: z.date().describe("User creation date"),
-            updatedAt: z.date().describe("User last update date"),
-          }),
-          400: z.object({ error: z.string().describe("Error message") }),
-          401: z.object({ error: z.string().describe("Error message") }),
-          403: z.object({ error: z.string().describe("Error message") }),
-        },
-      },
-    },
-    userController.updateUserImage.bind(userController)
   );
 
   app.post(

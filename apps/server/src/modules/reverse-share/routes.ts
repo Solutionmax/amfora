@@ -379,7 +379,6 @@ export async function reverseShareRoutes(app: FastifyInstance) {
     {
       config: publicUploadRateLimit,
       preValidation,
-      bodyLimit: 1024 * 1024 * 1024 * 1024 * 1024, // 1PB limit for large video files
       schema: {
         tags: ["Reverse Share"],
         operationId: "downloadReverseShareFile",
@@ -539,6 +538,7 @@ export async function reverseShareRoutes(app: FastifyInstance) {
           200: z.object({
             file: ReverseShareFileSchema,
           }),
+          400: z.object({ error: z.string() }),
           401: z.object({ error: z.string() }),
           403: z.object({ error: z.string() }),
           404: z.object({ error: z.string() }),
@@ -631,7 +631,8 @@ export async function reverseShareRoutes(app: FastifyInstance) {
         tags: ["Reverse Share"],
         operationId: "getMultipartPartUrlByAlias",
         summary: "Get Presigned URL for Part (Public)",
-        description: "Gets a presigned URL for uploading a specific part of a multipart upload to a reverse share",
+        description:
+          "Gets a presigned URL for uploading a specific part of a multipart upload to a reverse share. The URL takes exactly that part: every part but the last is 5 MB, or the file size divided by 10,000 and rounded up when that is more",
         params: z.object({
           alias: z.string().describe("Alias of the reverse share"),
         }),
@@ -678,6 +679,7 @@ export async function reverseShareRoutes(app: FastifyInstance) {
                 ETag: z.string().min(1).describe("The ETag returned from uploading the part"),
               })
             )
+            .min(1, "At least one part is required")
             .describe("Array of uploaded parts"),
         }),
         response: {

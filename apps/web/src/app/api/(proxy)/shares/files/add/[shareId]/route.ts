@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { pathSegment } from "@/lib/path-segment";
 import { clientAddressHeaders, SHARE_PASSWORD_HEADER } from "@/lib/share-password";
 
 const API_BASE_URL = process.env.API_BASE_URL || "http://localhost:3333";
@@ -17,7 +18,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ sha
     folders: [],
   };
 
-  const url = `${API_BASE_URL}/shares/${shareId}/items`;
+  const url = `${API_BASE_URL}/shares/${pathSegment(shareId)}/items`;
 
   const apiRes = await fetch(url, {
     method: "POST",

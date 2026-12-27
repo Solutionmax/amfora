@@ -72,9 +72,21 @@ export async function noteExpiringLinks(now = new Date()): Promise<void> {
       await recordActivity({ action, ownerId: link.creatorId, subject: link.name, subjectId: link.id, detail: ends });
     }
   };
+  const shares = await prisma.share.findMany({
+    where,
+    select: {
+      id: true,
+      name: true,
+      creatorId: true,
+      expiration: true,
+      views: true,
+      security: { select: { maxViews: true } },
+    },
+  });
+  // A share whose views are all taken has ended already.
   await note(
     "share.expiring",
-    await prisma.share.findMany({ where, select: { id: true, name: true, creatorId: true, expiration: true } })
+    shares.filter(({ views, security }) => security.maxViews === null || views < security.maxViews)
   );
   await note(
     "receive.expiring",

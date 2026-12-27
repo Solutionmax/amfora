@@ -15,7 +15,7 @@ export function addedLabel(value: string | Date, now: Date, locale: string): Add
   if (days === 0) {
     return {
       kind: "today",
-      time: new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", hour12: false }).format(date),
+      time: new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" }).format(date),
     };
   }
   if (days === 1) return { kind: "yesterday" };

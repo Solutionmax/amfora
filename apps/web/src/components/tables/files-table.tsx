@@ -266,7 +266,7 @@ export function FilesTable({
           onClear={selection.clear}
           actions={fileSelectionActions(t, {
             onShare: bulk(onBulkShare, { skipBlocked: true }),
-            onDownload: bulk(onBulkDownload, { skipBlocked: true }),
+            onDownload: bulk(onBulkDownload),
             onMove: bulk(onBulkMove),
             onDelete: bulk(onBulkDelete),
           })}

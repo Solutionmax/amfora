@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import { IconCheck, IconFolder, IconHome, IconSearch } from "@tabler/icons-react";
 import { useTranslations } from "next-intl";
 
@@ -43,6 +43,7 @@ export function MoveItemsModal({
   currentFolderId = null,
 }: MoveItemsModalProps) {
   const t = useTranslations();
+  const groupName = useId();
   const [folders, setFolders] = useState<PickerFolder[]>([]);
   const [target, setTarget] = useState<string>(ROOT);
   const [isLoading, setIsLoading] = useState(false);
@@ -104,25 +105,30 @@ export function MoveItemsModal({
   const option = (id: string, label: string, depth: number, icon: React.ReactNode, hint?: string) => {
     const isSelected = target === id;
     return (
-      <button
+      <label
         key={id}
-        type="button"
-        role="radio"
-        aria-checked={isSelected}
-        onClick={() => setTarget(id)}
         className={cn(
-          "flex w-full cursor-pointer items-center gap-3 border-b border-line py-2.5 pr-2 text-left outline-none transition-colors hover:bg-surface-2 focus-visible:bg-surface-2",
+          "relative flex w-full cursor-pointer items-center gap-3 border-b border-line py-2.5 pr-2 text-left transition-colors hover:bg-surface-2 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-inset has-[:focus-visible]:ring-primary",
           isSelected && "bg-primary-soft hover:bg-primary-soft"
         )}
         style={{ paddingLeft: `${8 + depth * 20}px` }}
       >
+        {/* A real radio button, so the arrow keys work. */}
+        <input
+          type="radio"
+          name={groupName}
+          value={id}
+          checked={isSelected}
+          onChange={() => setTarget(id)}
+          className="sr-only"
+        />
         {icon}
         <span className="min-w-0 flex-1">
           <span className="block truncate font-medium">{label}</span>
           {hint && <span className="block truncate text-[12px] text-ink-3">{hint}</span>}
         </span>
         {isSelected && <IconCheck size={16} aria-hidden className="shrink-0 text-primary" />}
-      </button>
+      </label>
     );
   };
 

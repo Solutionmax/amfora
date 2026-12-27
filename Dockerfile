@@ -1,8 +1,33 @@
-# The unmodified MinIO server and client binaries (licensing and source in NOTICE).
-# quay.io/minio stopped serving anonymous pulls, so they are copied out of the published
-# Amfora 2.2.0 image, which carries the exact same binaries (minio RELEASE.2024-10-13T13-34-11Z,
-# mc RELEASE.2025-08-13T08-35-41Z). Pinned by the multi-arch index digest.
-FROM ghcr.io/solutionmax/amfora:2.2.0@sha256:f0dc8a02b3a32234ca9f764c3959f3c66cc2f46d34349116338c3ff7a80be0f9 AS storage-binaries
+# The storage server (Silo, the maintained fork of MinIO) and its client (mcli), unmodified, from the
+# releases of the pgsty project. Licensing and source are in NOTICE. To move to a newer release: change
+# the version and the four checksums, which are in *_checksums.txt of the two releases:
+#   https://github.com/pgsty/silo/releases   https://github.com/pgsty/mc/releases
+FROM --platform=$BUILDPLATFORM node:24-alpine AS storage-binaries
+ARG TARGETARCH
+ARG STORAGE_RELEASE=2026-12-16T00-00-00Z
+ARG STORAGE_PACKAGE=20261216000000.0.0
+ARG SILO_SHA256_AMD64=48145b42e519e1e0e60335e84780b490597825ca72c9ba324dc8e90cacbf61e5
+ARG SILO_SHA256_ARM64=6625d50fe1468ecbf73a7fa3a9d0450962ae4f354eb99e31aeacc90b9e6446fb
+ARG MCLI_SHA256_AMD64=9a083bb5a9bd1658b4640f8b4f030654b2eed5332478fca8a4ace08a62ede429
+ARG MCLI_SHA256_ARM64=213bbae9f492a4987a788aa32ab2eb7f79856c5579569a5559a467920159b2ed
+WORKDIR /storage
+RUN set -eu; \
+  case "$TARGETARCH" in \
+    amd64) silo_sum="$SILO_SHA256_AMD64"; mcli_sum="$MCLI_SHA256_AMD64" ;; \
+    arm64) silo_sum="$SILO_SHA256_ARM64"; mcli_sum="$MCLI_SHA256_ARM64" ;; \
+    *) echo "No storage server for $TARGETARCH" >&2; exit 1 ;; \
+  esac; \
+  fetch() { \
+    wget -q -O "$1.tar.gz" "https://github.com/pgsty/$2/releases/download/RELEASE.$STORAGE_RELEASE/$1_${STORAGE_PACKAGE}_linux_$TARGETARCH.tar.gz"; \
+    echo "$3  $1.tar.gz" | sha256sum -c -; \
+    mkdir "$1-files"; \
+    tar -xzf "$1.tar.gz" -C "$1-files"; \
+    install -m 755 "$1-files/$1" "/storage/$1"; \
+    install -D -m 644 "$1-files/LICENSE" "/storage/licenses/$1/LICENSE"; \
+    install -D -m 644 "$1-files/NOTICE" "/storage/licenses/$1/NOTICE"; \
+  }; \
+  fetch silo silo "$silo_sum"; \
+  fetch mcli mc "$mcli_sum"
 
 FROM node:24-alpine AS base
 
@@ -17,11 +42,6 @@ RUN apk add --no-cache \
 
 # Enable pnpm
 RUN corepack enable pnpm
-
-# Install storage system and client from their official images
-COPY --from=storage-binaries /usr/local/bin/minio /usr/local/bin/minio
-COPY --from=storage-binaries /usr/local/bin/mc /usr/local/bin/mc
-RUN chmod +x /usr/local/bin/minio /usr/local/bin/mc && minio --version && mc --version
 
 # Set working directory
 WORKDIR /app
@@ -94,23 +114,29 @@ ARG AMFORA_GID=1001
 RUN addgroup --system --gid ${AMFORA_GID} nodejs
 RUN adduser --system --uid ${AMFORA_UID} --ingroup nodejs amfora
 
-# Create application directories 
-RUN mkdir -p /app/amfora-app /app/web /app/infra /home/amfora/.npm /home/amfora/.cache
-RUN chown -R amfora:nodejs /app /home/amfora
+# Install the storage server and its client
+COPY --from=storage-binaries /storage/silo /storage/mcli /usr/local/bin/
+COPY --from=storage-binaries /storage/licenses /usr/share/licenses
+RUN silo --version && mcli --version
+
+# Create application directories. The application belongs to root and is read only for the user
+# that runs it: root starts these files again at the next start. Only the data directory, the
+# home directory and the cache of the web server are the user's own.
+RUN mkdir -p /app/amfora-app /app/web/.next/cache /home/amfora/.npm /home/amfora/.cache
+RUN chown -R amfora:nodejs /app/web/.next/cache /home/amfora
 
 # === Copy Server Files to /app/amfora-app (separate from /app/server for bind mounts) ===
 WORKDIR /app/amfora-app
 
 # Copy server production files
-COPY --from=server-builder --chown=amfora:nodejs /app/server/dist ./dist
-COPY --from=server-builder --chown=amfora:nodejs /app/server/node_modules ./node_modules
-COPY --from=server-builder --chown=amfora:nodejs /app/server/prisma ./prisma
-COPY --from=server-builder --chown=amfora:nodejs /app/server/package.json ./
+COPY --from=server-builder --chmod=u=rwX,go=rX /app/server/dist ./dist
+COPY --from=server-builder --chmod=u=rwX,go=rX /app/server/node_modules ./node_modules
+COPY --from=server-builder --chmod=u=rwX,go=rX /app/server/prisma ./prisma
+COPY --from=server-builder --chmod=u=rwX,go=rX /app/server/package.json ./
 
 # Copy password reset script and make it executable
-COPY --from=server-builder --chown=amfora:nodejs /app/server/reset-password.sh ./
-COPY --from=server-builder --chown=amfora:nodejs /app/server/src/scripts/ ./src/scripts/
-RUN chmod +x ./reset-password.sh
+COPY --from=server-builder --chmod=755 /app/server/reset-password.sh ./
+COPY --from=server-builder --chmod=u=rwX,go=rX /app/server/src/scripts/ ./src/scripts/
 
 # Copy seed file to the shared location for bind mounts
 RUN mkdir -p /app/server/prisma
@@ -121,9 +147,9 @@ COPY --from=server-builder --chown=amfora:nodejs /app/server/prisma/storage-sche
 WORKDIR /app/web
 
 # Copy web production files
-COPY --from=web-builder --chown=amfora:nodejs /app/web/public ./public
-COPY --from=web-builder --chown=amfora:nodejs /app/web/.next/standalone ./
-COPY --from=web-builder --chown=amfora:nodejs /app/web/.next/static ./.next/static
+COPY --from=web-builder --chmod=u=rwX,go=rX /app/web/public ./public
+COPY --from=web-builder --chmod=u=rwX,go=rX /app/web/.next/standalone ./
+COPY --from=web-builder --chmod=u=rwX,go=rX /app/web/.next/static ./.next/static
 
 # === Setup Supervisor ===
 WORKDIR /app
@@ -132,15 +158,13 @@ WORKDIR /app
 RUN mkdir -p /etc/supervisor/conf.d
 
 # Copy server start script and configuration files
-COPY infra/server-start.sh /app/server-start.sh
-COPY infra/start-minio.sh /app/start-minio.sh
-COPY infra/minio-setup.sh /app/minio-setup.sh
-COPY infra/load-minio-credentials.sh /app/load-minio-credentials.sh
-RUN chmod +x /app/server-start.sh /app/start-minio.sh /app/minio-setup.sh /app/load-minio-credentials.sh
-RUN chown -R amfora:nodejs /app/server-start.sh /app/start-minio.sh /app/minio-setup.sh /app/load-minio-credentials.sh /app/infra
+COPY --chmod=755 infra/server-start.sh infra/start-minio.sh infra/minio-setup.sh infra/load-minio-credentials.sh /app/
 
 # Copy supervisor configuration
-COPY infra/supervisord.conf /etc/supervisor/conf.d/supervisord.conf
+COPY --chmod=644 infra/supervisord.conf /etc/supervisor/conf.d/supervisord.conf
+
+# The licences of Amfora and of the programs that come with it
+COPY --chmod=u=rwX,go=rX LICENSE NOTICE LICENSES/AGPL-3.0.txt /usr/share/licenses/amfora/
 
 # Create main startup script
 COPY <<EOF /app/start.sh
@@ -182,9 +206,13 @@ echo "   Target user: amfora (UID:\$TARGET_UID, GID:\$TARGET_GID)"
 # ALWAYS remove storage system metadata to prevent corruption issues
 # This is safe - storage system recreates it automatically
 # User data (files) are NOT in .minio.sys, they're safe
-if [ -d "/app/server/minio-data/.minio.sys" ]; then
+# Only here, once per start of the container: the storage account of Amfora is in there too, and
+# minio-setup.sh makes that once per start. So the storage server can restart on its own.
+STORAGE_DIR="\${MINIO_DATA_DIR:-/app/server/minio-data}"
+rm -f /run/amfora-storage-ready
+if [ -d "\$STORAGE_DIR/.minio.sys" ]; then
     echo "   🧹 Cleaning storage system metadata (safe, auto-regenerated)..."
-    rm -rf /app/server/minio-data/.minio.sys 2>/dev/null || true
+    rm -rf "\$STORAGE_DIR/.minio.sys" 2>/dev/null || true
 fi
 
 # SMART CHOWN: Only run expensive recursive chown when UID/GID changed
@@ -210,31 +238,33 @@ if [ "\$NEEDS_CHOWN" = "true" ]; then
     echo "   🔧 Setting ownership (this may take a moment on first run)..."
     
     # Only chown the directories that need it
-    chown \$TARGET_UID:\$TARGET_GID /app/server 2>/dev/null || true
+    # -h: a link in the data directory is never followed out of it.
+    chown -h \$TARGET_UID:\$TARGET_GID /app/server 2>/dev/null || true
     
     # For most directories, just chown the directory itself (fast)
     for dir in uploads temp-uploads; do
         if [ -d "/app/server/\$dir" ]; then
-            chown \$TARGET_UID:\$TARGET_GID "/app/server/\$dir" 2>/dev/null || true
+            chown -h \$TARGET_UID:\$TARGET_GID "/app/server/\$dir" 2>/dev/null || true
         fi
     done
     
     # For prisma directory, we need recursive chown for database files
     if [ -d "/app/server/prisma" ]; then
         echo "   🔧 Fixing database permissions..."
-        chown -R \$TARGET_UID:\$TARGET_GID "/app/server/prisma" 2>/dev/null || true
+        chown -hR \$TARGET_UID:\$TARGET_GID "/app/server/prisma" 2>/dev/null || true
     fi
     
-    # For minio-data, we NEED recursive chown because MinIO creates subdirectories
+    # For minio-data, we NEED recursive chown because the storage server creates subdirectories
     # and needs write access to all of them
     if [ -d "/app/server/minio-data" ]; then
-        echo "   🔧 Fixing MinIO storage permissions..."
-        chown -R \$TARGET_UID:\$TARGET_GID "/app/server/minio-data" 2>/dev/null || true
+        echo "   🔧 Fixing storage permissions..."
+        chown -hR \$TARGET_UID:\$TARGET_GID "/app/server/minio-data" 2>/dev/null || true
     fi
     
     # Save current UID/GID to marker
+    rm -f "\$UIDGID_MARKER"
     echo "\$CURRENT_OWNER" > "\$UIDGID_MARKER"
-    chown \$TARGET_UID:\$TARGET_GID "\$UIDGID_MARKER" 2>/dev/null || true
+    chown -h \$TARGET_UID:\$TARGET_GID "\$UIDGID_MARKER" 2>/dev/null || true
     
     echo "   ✅ Ownership updated and cached"
 fi

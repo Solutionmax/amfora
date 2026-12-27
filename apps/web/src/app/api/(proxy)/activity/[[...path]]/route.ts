@@ -7,7 +7,7 @@ const API_BASE_URL = process.env.API_BASE_URL || "http://localhost:3333";
 /** The list itself, or its export as a file (and DELETE on the list below). Nothing else lives under /activity. */
 const PATHS: readonly string[] = ["", "export"];
 /** The only query fields the API knows; anything else is dropped here. */
-const QUERY_FIELDS: readonly string[] = ["kind", "q", "subjectId", "before"];
+const QUERY_FIELDS: readonly string[] = ["kind", "q", "subjectId", "cursor"];
 
 type Context = { params: Promise<{ path?: string[] }> };
 

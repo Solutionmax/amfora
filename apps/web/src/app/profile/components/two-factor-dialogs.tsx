@@ -21,15 +21,23 @@ interface OpenProps {
   onOpenChange: (open: boolean) => void;
 }
 
-/** Turning 2FA off asks for the account password first. */
-export function DisableTwoFactorDialog({
+/** Turning 2FA off and new backup codes ask for the account password first. */
+export function ConfirmPasswordDialog({
   open,
   onOpenChange,
+  title,
+  description,
+  confirmLabel,
+  isDestructive = false,
   password,
   onPasswordChange,
   onConfirm,
   isBusy,
 }: OpenProps & {
+  title: string;
+  description: string;
+  confirmLabel: string;
+  isDestructive?: boolean;
   password: string;
   onPasswordChange: (value: string) => void;
   onConfirm: () => void;
@@ -47,12 +55,12 @@ export function DisableTwoFactorDialog({
       <DialogContent className="max-w-md">
         <form onSubmit={handleSubmit} className="grid gap-5">
           <DialogHeader>
-            <DialogTitle>{t("profile.calm.turnOffTitle")}</DialogTitle>
-            <DialogDescription>{t("twoFactor.disable.description")}</DialogDescription>
+            <DialogTitle>{title}</DialogTitle>
+            <DialogDescription>{description}</DialogDescription>
           </DialogHeader>
-          <Field label={t("twoFactor.disable.password")} htmlFor="disable-two-factor-password">
+          <Field label={t("twoFactor.disable.password")} htmlFor="two-factor-password">
             <PasswordField
-              id="disable-two-factor-password"
+              id="two-factor-password"
               autoComplete="current-password"
               value={password}
               onChange={(event) => onPasswordChange(event.target.value)}
@@ -63,8 +71,8 @@ export function DisableTwoFactorDialog({
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} disabled={isBusy}>
               {t("twoFactor.disable.cancel")}
             </Button>
-            <Button type="submit" variant="destructive" disabled={isBusy || !password}>
-              {t("profile.calm.turnOff")}
+            <Button type="submit" variant={isDestructive ? "destructive" : "default"} disabled={isBusy || !password}>
+              {confirmLabel}
             </Button>
           </DialogFooter>
         </form>

@@ -17,7 +17,7 @@ import { serializerCompiler, validatorCompiler } from "fastify-type-provider-zod
 import { testSession } from "../../../test-support/session";
 import { useTestDatabase } from "../../../test-support/test-db";
 
-// Disposable real MinIO. Never connects to a configured production endpoint/volume.
+// Disposable real storage server. Never connects to a configured production endpoint/volume.
 const image = process.env.AMFORA_TEST_MINIO_IMAGE || "ghcr.io/solutionmax/amfora:2.4.0";
 let available = true;
 try {
@@ -46,12 +46,10 @@ before(async () => {
       "--env",
       "MINIO_ROOT_PASSWORD=storage-test-secret",
       "--entrypoint",
-      "minio",
+      "sh",
       image,
-      "server",
-      "/data",
-      "--address",
-      ":9000",
+      "-c",
+      'exec "$(command -v silo || command -v minio)" server /data --address :9000',
     ],
     { encoding: "utf8" }
   ).trim();

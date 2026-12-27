@@ -12,4 +12,7 @@ export type Config = {
   type: ConfigType;
   /** The server configuration forces this value (an environment variable): shown, not editable. */
   lockedByServer?: boolean;
+  /** What the server takes for a number setting. */
+  min?: number;
+  max?: number;
 };

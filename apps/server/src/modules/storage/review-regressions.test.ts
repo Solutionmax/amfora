@@ -279,7 +279,7 @@ for (const entry of ["workspace", "receive", "received-copy", "legacy"] as const
     objects.set("owner/source", 6 * 1024 ** 3);
     largeCopyFails = true;
     abortFails = true;
-    if (entry === "workspace") assert.equal((await register()).statusCode, 400);
+    if (entry === "workspace") assert.equal((await register()).statusCode, 500);
     else if (entry === "legacy") {
       await prisma.file.create({
         data: { name: "f.txt", extension: "txt", size: 6n * 1024n ** 3n, objectName: "owner/source", userId: "owner" },

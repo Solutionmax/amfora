@@ -33,7 +33,7 @@ export function GroupLabel({
       )}
     >
       {children}
-      {count !== undefined && <span className="text-ink-icon">{count}</span>}
+      {count !== undefined && <span className="text-ink-3">{count}</span>}
     </h2>
   );
 }

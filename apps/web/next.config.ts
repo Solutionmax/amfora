@@ -11,16 +11,12 @@ const remoteImageHosts = (process.env.IMAGE_REMOTE_HOSTS || "")
   .map((host) => host.trim())
   .filter(Boolean);
 
-/** HSTS belongs on an HTTPS deployment only, so it follows the existing SECURE_SITE flag. */
-const isSecureSite = process.env.SECURE_SITE === "true";
-
+/** The Content-Security-Policy and HSTS need the settings of the running container: see src/middleware.ts. */
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "X-Frame-Options", value: "SAMEORIGIN" },
-  { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), interest-cohort=()" },
-  ...(isSecureSite ? [{ key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" }] : []),
 ];
 
 /**

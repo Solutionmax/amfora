@@ -1,9 +1,9 @@
 import apiInstance from "@/config/api";
 import type {
   CompleteTwoFactorLoginRequest,
-  DisableTwoFactorRequest,
   DisableTwoFactorResponse,
   GenerateBackupCodesResponse,
+  PasswordConfirmation,
   TwoFactorSetupRequest,
   TwoFactorSetupResponse,
   TwoFactorStatus,
@@ -25,12 +25,12 @@ export const verifyTwoFactorToken = async (data: VerifyTokenRequest) => {
   return apiInstance.post<VerifyTokenResponse>("/api/auth/2fa/verify", data);
 };
 
-export const disableTwoFactor = async (data: DisableTwoFactorRequest) => {
+export const disableTwoFactor = async (data: PasswordConfirmation) => {
   return apiInstance.post<DisableTwoFactorResponse>("/api/auth/2fa/disable", data);
 };
 
-export const generateBackupCodes = async () => {
-  return apiInstance.post<GenerateBackupCodesResponse>("/api/auth/2fa/backup-codes");
+export const generateBackupCodes = async (data: Partial<PasswordConfirmation>) => {
+  return apiInstance.post<GenerateBackupCodesResponse>("/api/auth/2fa/backup-codes", data);
 };
 
 export const getTwoFactorStatus = async () => {

@@ -5,7 +5,35 @@ import speakeasy from "speakeasy";
 
 import { prisma } from "../../shared/prisma";
 import { BLOCKED_MESSAGE, countFailure, isBlocked } from "../auth/login-attempts";
-import { ConfigService } from "../config/service";
+
+/** The code is wrong, or was used before. The sign in counts this for the account. */
+export class InvalidCodeError extends Error {
+  constructor() {
+    super("Invalid verification code");
+  }
+}
+
+export const CODE_USED = "This code was used before. Wait for the next one.";
+const STEP_SECONDS = 30;
+
+/**
+ * The time step of the last code each user got in with: a code opens the door once. Kept in memory,
+ * because a code lives for a minute and a half and one process answers all sign ins.
+ */
+const lastUsed = new Map<string, { secret: string; step: number }>();
+
+/** Is this a code of now, or the one before or after? Then it is used from here on. */
+function useCode(userId: string, secret: string, token: string): boolean {
+  const time = Math.floor(Date.now() / 1000);
+  const match = speakeasy.totp.verifyDelta({ secret, encoding: "base32", token, window: 1, time });
+  if (!match) return false;
+  const step = Math.floor(time / STEP_SECONDS) + match.delta;
+  const last = lastUsed.get(userId);
+  // Not a failed attempt: somebody who signs in on two devices types the same code twice.
+  if (last?.secret === secret && step <= last.step) throw new Error(CODE_USED);
+  lastUsed.set(userId, { secret, step });
+  return true;
+}
 
 interface BackupCode {
   code: string;
@@ -22,8 +50,6 @@ export class TwoFactorResetError extends Error {
 }
 
 export class TwoFactorService {
-  private configService = new ConfigService();
-
   /**
    * Generate a new 2FA secret and QR code for setup
    */
@@ -53,17 +79,17 @@ export class TwoFactorService {
       secret: secret.base32,
       qrCode: qrCodeUrl,
       manualEntryKey: secret.base32,
-      backupCodes: await this.generateBackupCodes(),
     };
   }
 
   /**
-   * Verify setup token and enable 2FA
+   * Verify setup token and enable 2FA. Asks for the password, so somebody at an open session cannot
+   * lock the owner out. An account of an external provider has none, and is not asked for a code either.
    */
-  async verifySetup(userId: string, token: string, secret: string) {
+  async verifySetup(userId: string, token: string, secret: string, password?: string) {
     const user = await prisma.user.findUnique({
       where: { id: userId },
-      select: { id: true, twoFactorEnabled: true },
+      select: { id: true, password: true, twoFactorEnabled: true },
     });
 
     if (!user) {
@@ -74,28 +100,23 @@ export class TwoFactorService {
       throw new Error("Two-factor authentication is already enabled");
     }
 
-    const verified = speakeasy.totp.verify({
-      secret: secret,
-      encoding: "base32",
-      token: token,
-      window: 1,
-    });
-
-    if (!verified) {
-      throw new Error("Invalid verification code");
-    }
+    if (user.password) await this.requirePassword(user, password);
+    if (!useCode(userId, secret, token)) throw new InvalidCodeError();
 
     const backupCodes = await this.generateBackupCodes();
 
-    await prisma.user.update({
-      where: { id: userId },
-      data: {
-        twoFactorEnabled: true,
-        twoFactorSecret: secret,
-        twoFactorBackupCodes: JSON.stringify(backupCodes),
-        twoFactorVerified: true,
-      },
-    });
+    await prisma.$transaction([
+      prisma.user.update({
+        where: { id: userId },
+        data: {
+          twoFactorEnabled: true,
+          twoFactorSecret: secret,
+          twoFactorBackupCodes: JSON.stringify(backupCodes),
+          twoFactorVerified: true,
+        },
+      }),
+      prisma.trustedDevice.deleteMany({ where: { userId } }),
+    ]);
 
     return {
       success: true,
@@ -125,14 +146,7 @@ export class TwoFactorService {
       throw new Error("Two-factor authentication is not enabled");
     }
 
-    const verified = speakeasy.totp.verify({
-      secret: user.twoFactorSecret,
-      encoding: "base32",
-      token: token,
-      window: 1,
-    });
-
-    if (verified) {
+    if (useCode(userId, user.twoFactorSecret, token)) {
       return { success: true, method: "totp" };
     }
 
@@ -150,12 +164,25 @@ export class TwoFactorService {
           },
         });
 
-        if (consumed.count !== 1) throw new Error("Invalid verification code");
+        if (consumed.count !== 1) throw new InvalidCodeError();
         return { success: true, method: "backup" };
       }
     }
 
-    throw new Error("Invalid verification code");
+    throw new InvalidCodeError();
+  }
+
+  /**
+   * A fresh proof of the password. Guessing it with a stolen session hits the same limit as the
+   * sign in; a right password does not clear the failures, only a real sign in does.
+   */
+  private async requirePassword(user: { id: string; password: string | null }, password: string | undefined) {
+    if (!user.password || !password) throw new Error("Password verification required");
+    if (await isBlocked(user.id)) throw new Error(BLOCKED_MESSAGE);
+    if (!(await bcrypt.compare(password, user.password))) {
+      await countFailure(user.id);
+      throw new Error("Invalid password");
+    }
   }
 
   /**
@@ -179,64 +206,43 @@ export class TwoFactorService {
       throw new Error("Two-factor authentication is not enabled");
     }
 
-    if (!user.password) {
-      throw new Error("Password verification required");
-    }
-
-    // Guessing the password with a stolen session must hit the same lockout as the sign in.
-    if (await isBlocked(userId)) throw new Error(BLOCKED_MESSAGE);
-
-    let isValidPassword = false;
-    try {
-      isValidPassword = await bcrypt.compare(password, user.password);
-    } catch (error) {
-      console.error("bcrypt.compare error:", error);
-      throw new Error("Password verification failed");
-    }
-    if (!isValidPassword) {
-      await countFailure(userId);
-      throw new Error("Invalid password");
-    }
-
-    await prisma.user.update({
-      where: { id: userId },
-      data: {
-        twoFactorEnabled: false,
-        twoFactorSecret: null,
-        twoFactorBackupCodes: null,
-        twoFactorVerified: false,
-      },
-    });
+    await this.requirePassword(user, password);
+    await this.switchOff(userId);
 
     return { success: true };
   }
 
   /**
    * An administrator switches off the two step sign in of somebody else, for someone who lost
-   * the phone. The secret, the backup codes and the trusted devices go; passkeys stay.
+   * the phone. Passkeys stay.
    */
   async resetFor(targetId: string) {
     const user = await prisma.user.findUnique({ where: { id: targetId }, select: { twoFactorEnabled: true } });
     if (!user) throw new TwoFactorResetError(404, "User not found");
     if (!user.twoFactorEnabled) throw new TwoFactorResetError(400, "Two step sign in is not switched on");
 
+    await this.switchOff(targetId);
+  }
+
+  /** The secret, the backup codes, the remembered devices and a sign in that is under way all go. */
+  private async switchOff(userId: string) {
     await prisma.$transaction([
       prisma.user.update({
-        where: { id: targetId },
+        where: { id: userId },
         data: { twoFactorEnabled: false, twoFactorSecret: null, twoFactorBackupCodes: null, twoFactorVerified: false },
       }),
-      prisma.trustedDevice.deleteMany({ where: { userId: targetId } }),
-      prisma.loginChallenge.deleteMany({ where: { userId: targetId } }),
+      prisma.trustedDevice.deleteMany({ where: { userId } }),
+      prisma.loginChallenge.deleteMany({ where: { userId } }),
     ]);
   }
 
   /**
    * Generate new backup codes
    */
-  async generateNewBackupCodes(userId: string) {
+  async generateNewBackupCodes(userId: string, password?: string) {
     const user = await prisma.user.findUnique({
       where: { id: userId },
-      select: { id: true, twoFactorEnabled: true },
+      select: { id: true, password: true, twoFactorEnabled: true },
     });
 
     if (!user) {
@@ -247,6 +253,7 @@ export class TwoFactorService {
       throw new Error("Two-factor authentication is not enabled");
     }
 
+    if (user.password) await this.requirePassword(user, password);
     const backupCodes = await this.generateBackupCodes();
 
     await prisma.user.update({

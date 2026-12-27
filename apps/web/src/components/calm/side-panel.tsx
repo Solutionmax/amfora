@@ -6,6 +6,7 @@ import { IconX } from "@tabler/icons-react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
+import { useReturnFocus } from "@/components/ui/return-focus";
 import { cn } from "@/lib/utils";
 
 /**
@@ -34,6 +35,7 @@ export function SidePanel({
   className?: string;
 }) {
   const t = useTranslations("common");
+  const returnFocus = useReturnFocus();
 
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
@@ -47,7 +49,9 @@ export function SidePanel({
             "data-[state=closed]:animate-out data-[state=closed]:slide-out-to-right data-[state=open]:animate-in data-[state=open]:slide-in-from-right data-[state=closed]:duration-200 data-[state=open]:duration-300",
             className
           )}
+          onCloseAutoFocus={returnFocus.onCloseAutoFocus}
         >
+          {returnFocus.wayBack}
           <div className="flex items-start gap-3.5 px-4 pb-1.5 pt-5 sm:px-8 sm:pt-7">
             <div className="min-w-0 flex-1">
               <DialogPrimitive.Title className="font-display text-[21px] font-bold leading-tight tracking-[-0.015em] sm:text-[22px]">

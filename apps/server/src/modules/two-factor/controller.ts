@@ -1,6 +1,7 @@
 import { FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 
+import { errorText } from "../../shared/error-text";
 import { prisma } from "../../shared/prisma";
 import { ConfigService } from "../config/service";
 import { TwoFactorService } from "./service";
@@ -15,13 +16,14 @@ const SetupSchema = z
 const VerifySetupSchema = z.object({
   token: z.string().min(6, "Token must be at least 6 characters"),
   secret: z.string().min(1, "Secret is required"),
+  password: z.string().optional(),
 });
 
 const VerifyTokenSchema = z.object({
   token: z.string().min(6, "Token must be at least 6 characters"),
 });
 
-const DisableSchema = z.object({
+const PasswordSchema = z.object({
   password: z.string().min(1, "Password is required"),
 });
 
@@ -56,7 +58,7 @@ export class TwoFactorController {
 
       return reply.send(setupData);
     } catch (error: any) {
-      return reply.status(400).send({ error: error.message });
+      return reply.status(400).send({ error: errorText(error) });
     }
   }
 
@@ -72,11 +74,11 @@ export class TwoFactorController {
 
       const body = VerifySetupSchema.parse(request.body);
 
-      const result = await this.twoFactorService.verifySetup(userId, body.token, body.secret);
+      const result = await this.twoFactorService.verifySetup(userId, body.token, body.secret, body.password);
 
       return reply.send(result);
     } catch (error: any) {
-      return reply.status(400).send({ error: error.message });
+      return reply.status(400).send({ error: errorText(error) });
     }
   }
 
@@ -96,7 +98,7 @@ export class TwoFactorController {
 
       return reply.send(result);
     } catch (error: any) {
-      return reply.status(400).send({ error: error.message });
+      return reply.status(400).send({ error: errorText(error) });
     }
   }
 
@@ -110,14 +112,14 @@ export class TwoFactorController {
         return reply.status(401).send({ error: "Unauthorized" });
       }
 
-      const body = DisableSchema.parse(request.body);
+      const body = PasswordSchema.parse(request.body);
 
       const result = await this.twoFactorService.disable2FA(userId, body.password);
 
       return reply.send(result);
     } catch (error: any) {
       console.error("2FA Disable Error:", error.message);
-      return reply.status(400).send({ error: error.message });
+      return reply.status(400).send({ error: errorText(error) });
     }
   }
 
@@ -131,11 +133,12 @@ export class TwoFactorController {
         return reply.status(401).send({ error: "Unauthorized" });
       }
 
-      const codes = await this.twoFactorService.generateNewBackupCodes(userId);
+      const { password } = (request.body ?? {}) as { password?: string };
+      const codes = await this.twoFactorService.generateNewBackupCodes(userId, password);
 
       return reply.send({ backupCodes: codes });
     } catch (error: any) {
-      return reply.status(400).send({ error: error.message });
+      return reply.status(400).send({ error: errorText(error) });
     }
   }
 
@@ -153,7 +156,7 @@ export class TwoFactorController {
 
       return reply.send(status);
     } catch (error: any) {
-      return reply.status(400).send({ error: error.message });
+      return reply.status(400).send({ error: errorText(error) });
     }
   }
 }

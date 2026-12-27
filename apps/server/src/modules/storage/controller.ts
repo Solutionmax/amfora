@@ -63,7 +63,12 @@ export class StorageController {
         });
       }
 
-      const result = await this.storageService.checkUploadAllowed(Number(fileSize), userId);
+      const bytes = Number(fileSize);
+      if (!Number.isSafeInteger(bytes) || bytes < 0) {
+        return reply.status(400).send({ error: "File size must be a whole number of bytes" });
+      }
+
+      const result = await this.storageService.checkUploadAllowed(bytes, userId);
       return reply.send(result);
     } catch (error: any) {
       return reply.status(500).send({ error: error.message });

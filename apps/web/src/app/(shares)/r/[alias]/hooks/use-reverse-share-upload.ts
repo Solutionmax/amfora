@@ -21,7 +21,6 @@ export function useReverseShareUpload({ alias }: UseReverseShareUploadProps) {
   const [isLoading, setIsLoading] = useState(true);
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
   const [currentPassword, setCurrentPassword] = useState("");
-  const [hasUploadedSuccessfully, setHasUploadedSuccessfully] = useState(false);
   const [error, setError] = useState<{ type: ErrorType }>({ type: null });
 
   const redirectToHome = () => router.push("/");
@@ -99,14 +98,6 @@ export function useReverseShareUpload({ alias }: UseReverseShareUploadProps) {
     redirectToHome();
   };
 
-  const handleUploadSuccess = () => {
-    setHasUploadedSuccessfully(true);
-  };
-
-  const resetUploadSuccess = () => {
-    setHasUploadedSuccessfully(false);
-  };
-
   useEffect(() => {
     if (alias) {
       loadReverseShare();
@@ -128,7 +119,6 @@ export function useReverseShareUpload({ alias }: UseReverseShareUploadProps) {
 
     isLoading,
     isPasswordModalOpen,
-    hasUploadedSuccessfully,
     error: error.type,
     isMaxFilesReached,
     isVesselLayout,
@@ -140,8 +130,6 @@ export function useReverseShareUpload({ alias }: UseReverseShareUploadProps) {
 
     handlePasswordSubmit,
     handlePasswordModalClose,
-    handleUploadSuccess,
-    resetUploadSuccess,
     loadReverseShare,
     redirectToHome,
   };

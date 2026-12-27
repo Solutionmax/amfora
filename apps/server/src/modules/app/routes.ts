@@ -4,7 +4,7 @@ import { z } from "zod";
 import { createAdminGuard } from "../../shared/admin-guard";
 import { backgroundImage, BrandingImage, linkPreviewImage, shareCoverImage } from "./branding-image";
 import { AppController } from "./controller";
-import { BulkUpdateConfigSchema, ConfigResponseSchema } from "./dto";
+import { BulkUpdateConfigSchema, ConfigResponseSchema, TestSmtpSchema } from "./dto";
 import { PUBLIC_THEMES } from "./public-theme";
 
 const linkPreviewInfo = z
@@ -120,7 +120,7 @@ export async function appRoutes(app: FastifyInstance) {
         tags: ["App"],
         operationId: "getPublicConfigs",
         summary: "List public configurations",
-        description: "List public configurations (excludes sensitive data like SMTP credentials)",
+        description: "The settings the pages of a visitor or member need. All others are for administrators.",
         response: {
           200: z.object({
             configs: z.array(ConfigResponseSchema),
@@ -184,40 +184,15 @@ export async function appRoutes(app: FastifyInstance) {
       schema: {
         tags: ["App"],
         operationId: "testSmtpConnection",
-        summary: "Test SMTP connection with provided or saved configuration",
+        summary: "Send a test email with provided or saved configuration",
         description:
-          "Validates SMTP connectivity using either provided configuration parameters or the currently saved settings. This endpoint allows testing SMTP settings before saving them permanently. Requires admin privileges.",
-        body: z
-          .object({
-            smtpConfig: z
-              .object({
-                smtpEnabled: z.string().describe("Whether SMTP is enabled ('true' or 'false')"),
-                smtpHost: z.string().describe("SMTP server hostname or IP address (e.g., 'smtp.gmail.com')"),
-                smtpPort: z
-                  .union([z.string(), z.number()])
-                  .transform(String)
-                  .describe("SMTP server port (typically 587 for TLS, 25 for non-secure)"),
-                smtpUser: z.string().describe("Username for SMTP authentication (e.g., email address)"),
-                smtpPass: z.string().describe("Password for SMTP authentication (for Gmail, use App Password)"),
-                smtpSecure: z
-                  .string()
-                  .optional()
-                  .describe("Connection security method ('auto', 'ssl', 'tls', or 'none')"),
-                smtpNoAuth: z.string().optional().describe("Disable SMTP authentication ('true' or 'false')"),
-                smtpTrustSelfSigned: z
-                  .string()
-                  .optional()
-                  .describe("Trust self-signed certificates ('true' or 'false')"),
-              })
-              .optional()
-              .describe("SMTP configuration to test. If not provided, uses currently saved configuration"),
-          })
-          .optional()
-          .describe("Request body containing SMTP configuration to test. Send empty body to test saved configuration"),
+          "Sends a short email to the address of the caller, with the provided settings or else the saved ones, so settings can be tried before they are saved. Requires admin privileges.",
+        body: TestSmtpSchema,
         response: {
           200: z.object({
-            success: z.boolean().describe("Whether the SMTP connection test was successful"),
+            success: z.boolean().describe("Whether the mail server took the test email"),
             message: z.string().describe("Descriptive message about the test result"),
+            to: z.string().describe("The address the test email went to"),
           }),
           400: z.object({
             error: z.string().describe("Error message describing what went wrong with the test"),

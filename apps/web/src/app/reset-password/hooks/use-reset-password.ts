@@ -9,13 +9,14 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 
+import { usePasswordMinLength } from "@/hooks/use-password-min-length";
 import { resetPassword } from "@/http/endpoints";
 
-const createSchema = (t: (key: string) => string) =>
+const createSchema = (t: ReturnType<typeof useTranslations>, minLength: number) =>
   z
     .object({
-      password: z.string().min(8, t("validation.passwordLength")),
-      confirmPassword: z.string().min(8, t("validation.passwordLength")),
+      password: z.string().min(minLength, t("validation.passwordLength", { min: minLength })),
+      confirmPassword: z.string().min(minLength, t("validation.passwordLength", { min: minLength })),
     })
     .refine((data) => data.password === data.confirmPassword, {
       error: t("validation.passwordsMatch"),
@@ -26,7 +27,7 @@ export type ResetPasswordFormData = z.infer<ReturnType<typeof createSchema>>;
 
 export function useResetPassword() {
   const t = useTranslations();
-  const schema = createSchema(t);
+  const schema = createSchema(t, usePasswordMinLength());
   const router = useRouter();
   const searchParams = useSearchParams();
   const token = searchParams.get("token");

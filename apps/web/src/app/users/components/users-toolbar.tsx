@@ -59,7 +59,7 @@ export function UsersToolbar({
               )}
             >
               {t(FILTER_LABEL[value])}
-              <span className={cn("mono text-[11.5px]", active ? "text-ink-3" : "text-ink-icon")}>{counts[value]}</span>
+              <span className={cn("mono text-[11.5px]", active ? "text-ink-2" : "text-ink-3")}>{counts[value]}</span>
             </button>
           );
         })}

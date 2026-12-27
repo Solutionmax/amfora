@@ -1,10 +1,10 @@
-import { linkStatus } from "../../../../components/general/share-status";
+import { isUsedUp, linkStatus, type ViewLimited } from "../../../../components/general/share-status";
 
 export type ShareFilter = "all" | "active" | "expired";
 
 export const SHARE_FILTERS: readonly ShareFilter[] = ["all", "active", "expired"];
 
-interface Named {
+interface Named extends ViewLimited {
   id: string;
   name: string | null;
   expiration: string | null;
@@ -20,11 +20,12 @@ interface FileLike {
   folderId: string | null;
 }
 
-/** Active = never expires or not expired yet. Expired = end date in the past. */
-export function matchesFilter(share: Pick<Named, "expiration">, filter: ShareFilter): boolean {
+/** Active = visitors still get in. Expired = end date in the past, or all views taken. */
+export function matchesFilter(share: Pick<Named, "expiration" | "views" | "security">, filter: ShareFilter): boolean {
   if (filter === "all") return true;
-  const status = linkStatus({ expiration: share.expiration });
-  return filter === "expired" ? status === "expired" : status === "active" || status === "neverExpires";
+  const status = linkStatus(share);
+  const isEnded = status === "expired" || status === "usedUp";
+  return filter === "expired" ? isEnded : !isEnded;
 }
 
 export function filterShares<T extends Named>(shares: readonly T[], filter: ShareFilter, query: string): T[] {
@@ -109,21 +110,24 @@ export function parseViewLimit(raw: string): { ok: true; value: number | null } 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const startOfDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
 
-export type ShareEnd = "none" | "ended" | "today" | "tomorrow" | "date";
+export type ShareEnd = "none" | "ended" | "usedUp" | "today" | "tomorrow" | "date";
 
-/** How the end of a share reads in the list: no end date, ended, today, tomorrow or a date. */
-export function shareEnd(expiration: string | null, now: Date): ShareEnd {
-  if (!expiration) return "none";
-  const ends = new Date(expiration);
-  if (ends.getTime() <= now.getTime()) return "ended";
+type Ending = ViewLimited & { expiration: string | null };
+
+/** How the end of a share reads in the list: no end date, ended, used up, today, tomorrow or a date. */
+export function shareEnd(share: Ending, now: Date): ShareEnd {
+  const ends = share.expiration ? new Date(share.expiration) : null;
+  if (ends && ends.getTime() <= now.getTime()) return "ended";
+  if (isUsedUp(share)) return "usedUp";
+  if (!ends) return "none";
   const days = Math.round((startOfDay(ends) - startOfDay(now)) / MS_PER_DAY);
   if (days === 0) return "today";
   return days === 1 ? "tomorrow" : "date";
 }
 
 /** Open shares first, ended ones after them; each part keeps its order. */
-export function openFirst<T extends { expiration: string | null }>(shares: readonly T[], now: Date): T[] {
-  const ended = (share: T) => shareEnd(share.expiration, now) === "ended";
+export function openFirst<T extends Ending>(shares: readonly T[], now: Date): T[] {
+  const ended = (share: T) => ["ended", "usedUp"].includes(shareEnd(share, now));
   return [...shares.filter((share) => !ended(share)), ...shares.filter(ended)];
 }
 

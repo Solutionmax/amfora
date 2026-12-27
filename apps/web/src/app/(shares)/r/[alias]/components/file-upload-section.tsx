@@ -1,10 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { IconArrowUpRight, IconCheck, IconUpload, IconX } from "@tabler/icons-react";
+import { IconAlertTriangle, IconArrowUpRight, IconCheck, IconUpload, IconX } from "@tabler/icons-react";
 import { useTranslations } from "next-intl";
 import { useDropzone } from "react-dropzone";
-import { toast } from "sonner";
 
 import { kindFromName } from "@/components/brand/file-kind";
 import { FileManifest, type ManifestItem } from "@/components/brand/file-manifest";
@@ -21,81 +20,57 @@ import {
   getPresignedUrlForUploadByAlias,
   registerFileUploadByAlias,
 } from "@/http/endpoints";
-import { exceedsMaxFiles } from "@/lib/receive-slots";
+import { fileExtension, refusedFiles, type Refusal } from "@/lib/receive-slots";
+import { cn } from "@/lib/utils";
 import { formatFileSize } from "@/utils/format-file-size";
 import { UPLOAD_CONFIG } from "../constants";
 import { FileUploadSectionProps } from "../types";
 
-export function FileUploadSection({
-  reverseShare,
-  password,
-  alias,
-  onUploadSuccess,
-  onFilesChange,
-}: FileUploadSectionProps) {
+export function FileUploadSection({ reverseShare, password, alias, onFilesChange }: FileUploadSectionProps) {
   const [uploaderName, setUploaderName] = useState("");
   const [uploaderEmail, setUploaderEmail] = useState("");
   const [description, setDescription] = useState("");
 
   const t = useTranslations();
 
+  const refusalText = (refusal: Refusal): string => {
+    switch (refusal) {
+      case "empty":
+        return t("reverseShares.upload.errors.fileEmpty");
+      case "size":
+        return t("reverseShares.upload.errors.fileTooLarge", {
+          maxSize: formatFileSize(reverseShare.maxFileSize ?? 0),
+        });
+      case "type":
+        return t("reverseShares.upload.errors.fileTypeNotAllowed", {
+          allowedTypes: reverseShare.allowedFileTypes ?? "",
+        });
+      case "count":
+        return t("reverseShares.upload.errors.maxFilesExceeded", { maxFiles: reverseShare.maxFiles ?? 0 });
+    }
+  };
+
   const { addFiles, startUpload, removeFile, retryUpload, fileUploads, isUploading } = useUppyUpload({
     onValidate: async (file) => {
-      // Client-side validations
-      if (reverseShare.maxFileSize && file.size > reverseShare.maxFileSize) {
-        const error = t("reverseShares.upload.errors.fileTooLarge", {
-          maxSize: formatFileSize(reverseShare.maxFileSize),
-        });
-        toast.error(error);
-        throw new Error(error);
-      }
-
-      if (reverseShare.allowedFileTypes) {
-        const extension = file.name.split(".").pop()?.toLowerCase();
-        const allowed = reverseShare.allowedFileTypes.split(",").map((t) => t.trim().toLowerCase());
-        if (extension && !allowed.includes(extension)) {
-          const error = t("reverseShares.upload.errors.fileTypeNotAllowed", {
-            allowedTypes: reverseShare.allowedFileTypes,
-          });
-          toast.error(error);
-          throw new Error(error);
-        }
-      }
-
-      if (reverseShare.maxFiles) {
-        const tooMany = exceedsMaxFiles({
-          file,
-          queue: fileUploads,
-          alreadyReceived: reverseShare.currentFileCount,
-          maxFiles: reverseShare.maxFiles,
-        });
-        if (tooMany) {
-          const error = t("reverseShares.upload.errors.maxFilesExceeded", {
-            maxFiles: reverseShare.maxFiles,
-          });
-          toast.error(error);
-          throw new Error(error);
-        }
-      }
+      const refusal = refusedFiles(fileUploads, reverseShare).get(file);
+      if (refusal) throw new Error(refusalText(refusal));
     },
     onBeforeUpload: async (file) => file.name,
-    getPresignedUrl: async (_objectName, extension, file) => {
+    getPresignedUrl: async (_objectName, _extension, file) => {
       const response = await getPresignedUrlForUploadByAlias(
         alias,
-        { filename: file.name, extension, size: file.size },
+        { filename: file.name, extension: fileExtension(file.name), size: file.size },
         password ? { password } : undefined
       );
       return { url: response.data.url, method: "PUT", actualObjectName: response.data.objectName };
     },
     onAfterUpload: async (fileId, file, objectName) => {
-      const fileExtension = file.name.split(".").pop() || "";
-
       await registerFileUploadByAlias(
         alias,
         {
           name: file.name,
           description: description || undefined,
-          extension: fileExtension,
+          extension: fileExtension(file.name),
           size: file.size,
           objectName,
           uploaderEmail: uploaderEmail || undefined,
@@ -103,19 +78,6 @@ export function FileUploadSection({
         },
         password ? { password } : undefined
       );
-    },
-    onSuccess: () => {
-      const successCount = fileUploads.filter((u) => u.status === "success").length;
-
-      if (successCount > 0) {
-        toast.success(
-          t("reverseShares.upload.success.countMessage", {
-            count: successCount,
-          })
-        );
-
-        onUploadSuccess?.();
-      }
     },
     // Custom multipart functions for reverse share uploads (no auth required)
     customMultipartFunctions: {
@@ -175,67 +137,42 @@ export function FileUploadSection({
     disabled: isUploading,
   });
 
-  const validateUploadRequirements = (): boolean => {
-    if (fileUploads.length === 0) {
-      toast.error(t("reverseShares.upload.errors.selectAtLeastOneFile"));
-      return false;
-    }
+  // Refused files show their reason before anything is sent, and never count as sent or as waiting.
+  const refused = refusedFiles(fileUploads, reverseShare);
+  const sent = fileUploads.filter((upload) => upload.status === "success");
+  const waiting = fileUploads.filter((upload) => upload.status === "pending" && !refused.has(upload.file));
+  const notSent = fileUploads.filter((upload) => upload.status === "error" || refused.has(upload.file));
+  const going = fileUploads.filter((upload) => !notSent.includes(upload));
+  const isDone = !isUploading && going.length === sent.length && fileUploads.length > 0;
 
-    const nameRequired = reverseShare.nameFieldRequired === "REQUIRED";
-    const emailRequired = reverseShare.emailFieldRequired === "REQUIRED";
+  const isNameMissing = reverseShare.nameFieldRequired === "REQUIRED" && !uploaderName.trim();
+  const isEmailMissing = reverseShare.emailFieldRequired === "REQUIRED" && !uploaderEmail.trim();
+  const canUpload = waiting.length > 0 && !isUploading && !isNameMissing && !isEmailMissing;
 
-    if (nameRequired && !uploaderName.trim()) {
-      toast.error(t("reverseShares.upload.errors.provideNameRequired"));
-      return false;
-    }
-
-    if (emailRequired && !uploaderEmail.trim()) {
-      toast.error(t("reverseShares.upload.errors.provideEmailRequired"));
-      return false;
-    }
-
-    return true;
-  };
-
-  const handleUpload = async () => {
-    if (!validateUploadRequirements()) return;
-    startUpload();
-  };
-
-  const getCanUpload = (): boolean => {
-    if (fileUploads.length === 0 || isUploading) return false;
-
-    const nameRequired = reverseShare.nameFieldRequired === "REQUIRED";
-    const emailRequired = reverseShare.emailFieldRequired === "REQUIRED";
-    const nameHidden = reverseShare.nameFieldRequired === "HIDDEN";
-    const emailHidden = reverseShare.emailFieldRequired === "HIDDEN";
-
-    if (nameHidden && emailHidden) return true;
-
-    if (nameRequired && !uploaderName.trim()) return false;
-
-    if (emailRequired && !uploaderEmail.trim()) return false;
-
-    return true;
-  };
-
-  const canUpload = getCanUpload();
-  const allFilesProcessed = fileUploads.every((file) => file.status === "success" || file.status === "error");
-  const hasSuccessfulUploads = fileUploads.some((file) => file.status === "success");
+  const outcome = !isDone
+    ? null
+    : notSent.length === 0
+      ? { tone: "bg-ok-soft text-ok", title: t("reverseShares.upload.success.title") }
+      : sent.length === 0
+        ? { tone: "bg-bad-soft text-bad", title: t("reverseShares.upload.partial.none") }
+        : {
+            tone: "bg-warn-soft text-warn",
+            title: t("reverseShares.upload.partial.title", { sent: sent.length, total: fileUploads.length }),
+          };
 
   const remainingFiles = reverseShare.maxFiles
-    ? Math.max(0, reverseShare.maxFiles - reverseShare.currentFileCount - fileUploads.length)
+    ? Math.max(0, reverseShare.maxFiles - reverseShare.currentFileCount - going.length)
     : null;
 
-  const totalBytes = fileUploads.reduce((sum, upload) => sum + upload.file.size, 0);
-  const overallProgress = fileUploads.length
-    ? Math.round(fileUploads.reduce((sum, upload) => sum + upload.progress, 0) / fileUploads.length)
+  const totalBytes = going.reduce((sum, upload) => sum + upload.file.size, 0);
+  const overallProgress = going.length
+    ? Math.round(going.reduce((sum, upload) => sum + upload.progress, 0) / going.length)
     : 0;
   const RING = 113;
 
   const rowActions = (upload: FileUploadState) => (
     <span className="flex items-center gap-0.5">
-      {upload.status === "error" && (
+      {upload.status === "error" && !refused.has(upload.file) && (
         <Button
           type="button"
           size="icon"
@@ -247,7 +184,8 @@ export function FileUploadSection({
           <IconUpload className="size-4" />
         </Button>
       )}
-      {upload.status !== "uploading" && (
+      {/* A file that arrived stays in the list: taking it out would not take it back. */}
+      {upload.status !== "uploading" && upload.status !== "success" && (
         <Button
           type="button"
           size="icon"
@@ -262,6 +200,11 @@ export function FileUploadSection({
     </span>
   );
 
+  const reasonOf = (upload: FileUploadState): string => {
+    const refusal = refused.get(upload.file);
+    return refusal ? refusalText(refusal) : upload.error || t("reverseShares.upload.fileList.statusError");
+  };
+
   const items: ManifestItem[] = fileUploads.map((upload) => ({
     id: upload.id,
     name: upload.file.name,
@@ -271,8 +214,8 @@ export function FileUploadSection({
     subline:
       upload.status === "success" ? (
         <span className="text-ok">{t("reverseShares.upload.fileList.statusUploaded")}</span>
-      ) : upload.status === "error" ? (
-        <span className="text-bad">{upload.error || t("reverseShares.upload.fileList.statusError")}</span>
+      ) : notSent.includes(upload) ? (
+        <span className="text-bad">{reasonOf(upload)}</span>
       ) : upload.status === "uploading" ? (
         t("public.receive.uploading", { percent: upload.progress })
       ) : (
@@ -318,7 +261,7 @@ export function FileUploadSection({
             )}
             {remainingFiles !== null && (
               <>
-                {" "}
+                {reverseShare.allowedFileTypes ? " · " : " "}
                 {t("reverseShares.upload.fileDropzone.remainingFiles", {
                   remaining: remainingFiles,
                   max: reverseShare.maxFiles ?? 0,
@@ -353,29 +296,39 @@ export function FileUploadSection({
             <div>
               <b className="block text-sm">
                 <span className="mono font-medium">{overallProgress}%</span> ·{" "}
-                {t("share.itemCount", { count: fileUploads.length })} · {formatFileSize(totalBytes)}
+                {t("share.itemCount", { count: going.length })} · {formatFileSize(totalBytes)}
               </b>
               <span className="text-xs text-ink-3">
                 {isUploading
                   ? t("public.receive.progress.keepOpen")
-                  : allFilesProcessed && hasSuccessfulUploads
-                    ? t("reverseShares.upload.success.title")
-                    : t("public.receive.progress.ready")}
+                  : (outcome?.title ?? t("public.receive.progress.ready"))}
               </span>
             </div>
           </div>
         </>
       )}
 
-      {allFilesProcessed && hasSuccessfulUploads && (
-        <div className="mt-3.5 flex items-start gap-3 rounded-[var(--radius)] bg-ok-soft p-3.5 text-ok">
-          <IconCheck className="mt-0.5 size-4 shrink-0" />
-          <div>
-            <p className="text-sm font-semibold">{t("reverseShares.upload.success.title")}</p>
-            <p className="mt-0.5 text-xs leading-5 opacity-90">{t("reverseShares.upload.success.description")}</p>
+      <div role="status">
+        {outcome && (
+          <div className={cn("mt-3.5 flex items-start gap-3 rounded-[var(--radius)] p-3.5", outcome.tone)}>
+            {notSent.length === 0 ? (
+              <IconCheck className="mt-0.5 size-4 shrink-0" />
+            ) : (
+              <IconAlertTriangle className="mt-0.5 size-4 shrink-0" />
+            )}
+            <div className="min-w-0">
+              <p className="text-sm font-semibold">{outcome.title}</p>
+              <p className="mt-0.5 text-xs leading-5 [overflow-wrap:anywhere]">
+                {notSent.length === 0
+                  ? t("reverseShares.upload.success.description")
+                  : t("reverseShares.upload.partial.description", {
+                      names: notSent.map((upload) => upload.file.name).join(", "),
+                    })}
+              </p>
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
       <div className="mt-[18px] grid gap-3 sm:grid-cols-2">
         {reverseShare.nameFieldRequired !== "HIDDEN" && (
@@ -428,15 +381,13 @@ export function FileUploadSection({
       </div>
       <Button
         type="button"
-        onClick={handleUpload}
-        disabled={!canUpload || (allFilesProcessed && hasSuccessfulUploads)}
+        onClick={startUpload}
+        disabled={!canUpload}
         className="mt-[18px] w-full shadow-[0_10px_24px_-12px_color-mix(in_oklab,var(--primary)_70%,transparent)]"
         size="lg"
       >
         <IconUpload className="size-5" />
-        {isUploading
-          ? t("reverseShares.upload.form.uploading")
-          : t("public.receive.send", { count: fileUploads.length })}
+        {isUploading ? t("reverseShares.upload.form.uploading") : t("public.receive.send", { count: waiting.length })}
         <IconArrowUpRight className="size-5" />
       </Button>
     </div>

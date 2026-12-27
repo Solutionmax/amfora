@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import bcrypt from "bcryptjs";
 
 import { prisma } from "../../shared/prisma";
@@ -6,6 +7,7 @@ import { secretHash, SessionClaims } from "../auth/session";
 import { queueDeletion, queueReceiveDeletion, sweepStorageCleanup } from "../storage/cleanup";
 import { userListExtras } from "./admin-view";
 import { RegisterUserInput, UserResponseSchema } from "./dto";
+import { assertIdentityFree } from "./identity";
 import { IUserRepository, PrismaUserRepository } from "./repository";
 
 type UserWithPassword = {
@@ -17,22 +19,25 @@ type UserWithPassword = {
   password?: string;
   storageLimitBytes?: number | null;
   currentPassword?: string;
+  isAdmin?: boolean;
 };
+
+export class LastAdminError extends Error {
+  constructor() {
+    super("This is the last active administrator. Make somebody else an administrator first.");
+  }
+}
+
+/** Called after the change, inside its transaction: without an administrator the change is undone. */
+async function assertAdminLeft(tx: Prisma.TransactionClient) {
+  if ((await tx.user.count({ where: { isAdmin: true, isActive: true } })) === 0) throw new LastAdminError();
+}
 
 export class UserService {
   constructor(private readonly userRepository: IUserRepository = new PrismaUserRepository()) {}
 
   async register(data: RegisterUserInput) {
-    const existingUser = await this.userRepository.findUserByEmail(data.email);
-    const existingUsername = await this.userRepository.findUserByUsername(data.username);
-
-    if (existingUser) {
-      throw new Error("User with this email already exists");
-    }
-
-    if (existingUsername) {
-      throw new Error("User with this username already exists");
-    }
+    await assertIdentityFree({ email: data.email, username: data.username });
 
     const usersCount = await prisma.user.count();
     const isAdmin = usersCount === 0;
@@ -87,6 +92,14 @@ export class UserService {
         }
       } else if (!credentialProof) throw new Error("Fresh credential verification required");
     }
+    // Only what changes: a name an older version let through must not block every other change.
+    await assertIdentityFree(
+      {
+        email: rest.email === existing.email ? undefined : rest.email,
+        username: rest.username === existing.username ? undefined : rest.username,
+      },
+      userId
+    );
     const updateData: any = { ...rest };
     if (storageLimitBytes !== undefined)
       updateData.storageLimitBytes = storageLimitBytes === null ? null : BigInt(storageLimitBytes);
@@ -121,12 +134,15 @@ export class UserService {
         data: { ...updateData, ...(sensitive ? { sessionVersion: { increment: 1 } } : {}) },
       });
       if (changed.count !== 1) throw new Error("Credentials changed. Verify again.");
+      if (data.isAdmin === false && existing.isAdmin) await assertAdminLeft(tx);
       if (sensitive) {
         await tx.session.deleteMany({ where: { userId } });
         await tx.trustedDevice.deleteMany({ where: { userId } });
         await tx.loginChallenge.deleteMany({ where: { userId } });
         await tx.credentialProof.deleteMany({ where: { userId } });
         await tx.passwordReset.updateMany({ where: { userId, used: false }, data: { used: true } });
+        // The pause was for guesses at the old password.
+        if (password) await tx.loginAttempt.deleteMany({ where: { userId } });
       }
       return tx.user.findUniqueOrThrow({ where: { id: userId } });
     });
@@ -142,7 +158,9 @@ export class UserService {
         for (const r of await tx.uploadReservation.findMany({ where: { ownerId: id } }))
           await queueDeletion(tx, r.objectName, r.uploadId, r.expiresAt);
         await tx.uploadReservation.deleteMany({ where: { ownerId: id } });
-        return tx.user.delete({ where: { id } });
+        const user = await tx.user.delete({ where: { id } });
+        if (user.isAdmin) await assertAdminLeft(tx);
+        return user;
       },
       { timeout: 30000 }
     );
@@ -156,7 +174,18 @@ export class UserService {
   }
 
   async deactivateUser(id: string) {
-    const user = await this.userRepository.deactivateUser(id);
+    const user = await prisma.$transaction(async (tx) => {
+      const user = await tx.user.update({
+        where: { id },
+        data: { isActive: false, sessionVersion: { increment: 1 } },
+      });
+      if (user.isAdmin) await assertAdminLeft(tx);
+      await tx.session.deleteMany({ where: { userId: id } });
+      await tx.trustedDevice.deleteMany({ where: { userId: id } });
+      await tx.loginChallenge.deleteMany({ where: { userId: id } });
+      await tx.credentialProof.deleteMany({ where: { userId: id } });
+      return user;
+    });
     return UserResponseSchema.parse(user);
   }
 

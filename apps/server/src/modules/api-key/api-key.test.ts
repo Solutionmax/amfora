@@ -256,3 +256,20 @@ test("managing keys needs a session, and bad input is rejected", async () => {
   });
   assert.equal(noName.statusCode, 400);
 });
+
+test("every refusal of a key says so, also where the route has no shape for a refusal", async () => {
+  for (const scope of ["read", "full"] as const) {
+    const { token } = await createKey("bob", scope);
+    for (const line of registered) {
+      const [method, url] = line.split(" ");
+      if (method === "HEAD" || method === "OPTIONS" || isRouteAllowed(scope, method, url)) continue;
+      const answer = await app.inject({
+        method: method as "GET",
+        url: url.replace(/:\w+/g, "x").replace("*", "x"),
+        headers: bearer(token),
+      });
+      assert.equal(answer.statusCode, 403, `${scope} ${line}: ${answer.body}`);
+      assert.match(answer.json().error, /not allowed to call this endpoint/);
+    }
+  }
+});

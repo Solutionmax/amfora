@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import { PanelSection, SidePanel } from "@/components/calm/side-panel";
+import { isScanBlocked } from "@/components/files/scan-status";
 import { FileTree } from "@/components/tables/files-tree";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -39,7 +40,8 @@ export function ShareNewPanel({ onClose, onCreated }: { onClose: () => void; onC
     Promise.all([listFiles(), listFolders()])
       .then(([fileList, folderList]) => {
         if (!isCurrent) return;
-        setFiles(fileList.data.files ?? []);
+        // A file that is being checked or is blocked cannot be shared, and would stop the whole share.
+        setFiles((fileList.data.files ?? []).filter((file) => !isScanBlocked(file)));
         setFolders(folderList.data.folders ?? []);
       })
       .catch((error) => {
@@ -120,6 +122,8 @@ export function ShareNewPanel({ onClose, onCreated }: { onClose: () => void; onC
                 placeholder={t("searchBar.placeholder")}
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
+                // Enter searches; it does not send the form, which would make the share.
+                onKeyDown={(event) => event.key === "Enter" && event.preventDefault()}
                 disabled={isLoading}
               />
               <span className="shrink-0 text-[12.5px] text-ink-3">

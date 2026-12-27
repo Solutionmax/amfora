@@ -19,6 +19,7 @@ import {
   type SettingsBlock,
   type SettingsRow,
 } from "../constants";
+import { settingProblem } from "../setting-problem";
 import type { Config, GroupFormData } from "../types";
 
 /** How long a field shows that it was just saved or put back. */
@@ -123,6 +124,16 @@ export function useBlockForm(blocks: readonly SettingsBlock[], byKey: ReadonlyMa
 
   /** A value the server would refuse anyway: marked under its field, nothing is sent. */
   const problemIn = (blockKeys: readonly string[], now: Record<string, string>) => {
+    const wrong = changedKeys(blockKeys, now, initial).filter((key) => {
+      const config = byKey.get(key);
+      const problem = config && settingProblem(config, now[key] ?? "");
+      if (problem) form.setError(field(key), { message: t(`settings.errors.${problem.key}`, problem.values) });
+      return !!problem;
+    });
+    if (wrong.length > 0) {
+      form.setFocus(field(wrong[0]));
+      return true;
+    }
     if (!blockKeys.includes("shareDefaultExpiryDays") && !blockKeys.includes("shareMaxExpiryDays")) return false;
     const problem = lifetimeSettingsProblem(
       Number(now.shareDefaultExpiryDays ?? 0),

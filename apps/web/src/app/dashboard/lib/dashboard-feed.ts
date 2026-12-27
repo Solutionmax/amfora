@@ -1,4 +1,5 @@
 import { dayLabel } from "@/app/activity/lib/activity-events";
+import { isUsedUp, type ViewLimited } from "@/components/general/share-status";
 
 /** What others did to your links: the lines worth a look on the day they happen. */
 export const TODAY_ACTIONS: readonly string[] = [
@@ -33,7 +34,7 @@ export interface ComingUpItem {
   count: number;
 }
 
-interface ShareLike {
+interface ShareLike extends ViewLimited {
   id: string;
   name: string | null;
   expiration: string | null;
@@ -55,7 +56,7 @@ const endsWithin = (expiration: string | null, now: Date, days: number): Date | 
   return left > 0 && left <= days * MS_PER_DAY ? ends : null;
 };
 
-/** Open shares and receive links that end within `days`, soonest first. A paused link is left out. */
+/** Open shares and receive links that end within `days`, soonest first. A paused link and a used up share are left out. */
 export function comingUp(
   shares: readonly ShareLike[],
   links: readonly ReceiveLike[],
@@ -65,7 +66,7 @@ export function comingUp(
 ): ComingUpItem[] {
   const items: ComingUpItem[] = [];
   for (const share of shares) {
-    const ends = endsWithin(share.expiration, now, days);
+    const ends = isUsedUp(share) ? null : endsWithin(share.expiration, now, days);
     if (ends) items.push({ kind: "share", id: share.id, name: share.name, ends, count: share.views });
   }
   for (const link of links) {

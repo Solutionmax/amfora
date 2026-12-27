@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { pathSegment } from "@/lib/path-segment";
 import { clientAddressHeaders } from "@/lib/share-password";
 
 const API_BASE_URL = process.env.API_BASE_URL || "http://localhost:3333";
@@ -8,7 +9,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ ke
   const { key } = await params;
   const body = await req.text();
   const cookieHeader = req.headers.get("cookie");
-  const url = `${API_BASE_URL}/app/configs/${key}`;
+  const url = `${API_BASE_URL}/app/configs/${pathSegment(key)}`;
 
   const apiRes = await fetch(url, {
     method: "PATCH",

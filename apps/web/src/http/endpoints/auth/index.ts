@@ -1,4 +1,4 @@
-import type { AxiosRequestConfig } from "axios";
+import type { AxiosRequestConfig, AxiosResponse } from "axios";
 
 import apiInstance from "@/config/api";
 import type {
@@ -100,7 +100,9 @@ export const updateProvidersOrder = <TData = UpdateProvidersOrderResult>(
   return apiInstance.put(`/api/auth/providers/order`, updateProvidersOrderBody, options);
 };
 
-export const getAuthConfig = <TData = { passwordAuthEnabled: boolean; passkeysAvailable?: boolean }>(
+export const getAuthConfig = <
+  TData = AxiosResponse<{ passwordAuthEnabled: boolean; passkeysAvailable?: boolean; passwordMinLength?: number }>,
+>(
   options?: AxiosRequestConfig
 ): Promise<TData> => {
   return apiInstance.get(`/api/auth/config`, options);

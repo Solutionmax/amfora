@@ -89,8 +89,8 @@
             <h2>A private file workspace you operate</h2>
             <p>
               Amfora keeps file metadata in SQLite and stores objects through an
-              S3 compatible storage layer. The image includes a private MinIO
-              service for a zero configuration starting point, and can use an
+              S3 compatible storage layer. The image includes a private storage
+              server, Silo, for a zero configuration starting point, and can use an
               external S3 compatible provider when that better fits your
               infrastructure.
             </p>
@@ -242,7 +242,7 @@ files.example.com {
             <h3>Bundled storage</h3>
             <p>
               Leave <code>ENABLE_S3=false</code> (the default) to run the
-              included MinIO service. Set <code>STORAGE_URL</code> to the public
+              included storage server, Silo. Set <code>STORAGE_URL</code> to the public
               URL that browsers can reach. The Compose example uses
               <code>http://127.0.0.1:9379</code> for local use. The bucket is
               private and the container writes its generated credentials under
@@ -632,8 +632,10 @@ volumes:
               Back up the complete persistent
               <code>/app/server</code> directory, including
               <code>prisma/amfora.db</code>, <code>minio-data</code>, and
-              generated storage credentials. Stop the container or use a
-              filesystem snapshot consistent for the database and objects.
+              the hidden files with the storage credentials. Stop the container or
+              use a filesystem snapshot consistent for the database and objects.
+              Take this copy before you upgrade to 2.6.1: files added after that
+              upgrade cannot be opened by 2.6.0 and older.
             </p>
             <h3>External storage backups</h3>
             <p>
@@ -684,7 +686,7 @@ docker compose up -d</code></pre>
               <dt>The API starts but storage is unavailable.</dt>
               <dd>
                 For bundled storage, wait for initialization and check for
-                <code>.minio-credentials</code> in the persistent directory. For
+                <code>.storage-credentials</code> in the persistent directory. For
                 external S3, verify every <code>S3_*</code> value and bucket
                 permission.
               </dd>
@@ -703,7 +705,8 @@ docker compose up -d</code></pre>
               <dd>
                 Check that the original persistent volume is mounted. Do not
                 create a new bucket or rename the storage directory by hand;
-                preserve the bucket recorded in <code>.minio-credentials</code>.
+                preserve the bucket recorded in <code>.storage-credentials</code>
+                (<code>.minio-credentials</code> before 2.6.1).
               </dd>
             </dl>
           </section>
@@ -722,7 +725,8 @@ docker compose up -d</code></pre>
               account or access request is required. Amfora has its own visual
               identity and ongoing improvements. Its upstream attribution is
               preserved in NOTICE. It is licensed under the Apache License 2.0.
-              Bundled MinIO and mc are separate, unmodified AGPL-3.0 programs.
+              The bundled Silo storage server and its client mcli, which continue
+              MinIO, are separate, unmodified AGPL-3.0 programs.
               See <a href="/LICENSE">LICENSE</a>,
               <a href="/NOTICE">NOTICE</a> and the
               <a href="/licenses/AGPL-3.0.txt">bundled program license</a>.
@@ -741,7 +745,7 @@ docker compose up -d</code></pre>
         </p>
       </div>
     </main>
-    <footer class="ftr"><div class="wrap"><div><span class="up"><i></i>2.6.0 &middot; released 18 Dec 2026 &middot; a <a href="https://solutionmax.net/">SolutionMAX</a> product</span><div class="legal"><a href="/legal.html#imprint">Legal notice</a><a href="/legal.html#terms">Terms &amp; refunds</a><a href="/legal.html#privacy">Privacy</a><a href="/legal.html#cookies">Cookies</a><a href="/sales-es.html" lang="es">Información de contratación</a><a href="/LICENSE">Apache-2.0</a><a href="/NOTICE">Notices</a></div></div><nav aria-label="Footer"><a href="/docs/">Docs</a><a href="/releases/">Releases</a><a href="/brandpack/">Brandpack</a><a href="/palmr/">From Palmr</a><a href="https://github.com/Solutionmax/amfora">GitHub</a><a href="https://pharos.solutionmax.net/">Pharos</a><a href="https://portalis.sh/">Portalis</a></nav></div></footer>
+    <footer class="ftr"><div class="wrap"><div><span class="up"><i></i>2.6.1 &middot; released 24 Dec 2026 &middot; a <a href="https://solutionmax.net/">SolutionMAX</a> product</span><div class="legal"><a href="/legal.html#imprint">Legal notice</a><a href="/legal.html#terms">Terms &amp; refunds</a><a href="/legal.html#privacy">Privacy</a><a href="/legal.html#cookies">Cookies</a><a href="/sales-es.html" lang="es">Información de contratación</a><a href="/LICENSE">Apache-2.0</a><a href="/NOTICE">Notices</a></div></div><nav aria-label="Footer"><a href="/docs/">Docs</a><a href="/releases/">Releases</a><a href="/brandpack/">Brandpack</a><a href="/palmr/">From Palmr</a><a href="https://github.com/Solutionmax/amfora">GitHub</a><a href="https://pharos.solutionmax.net/">Pharos</a><a href="https://portalis.sh/">Portalis</a></nav></div></footer>
 <p class="toast" role="status" aria-live="polite"></p>
   </body>
 </html>

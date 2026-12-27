@@ -1,6 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { pathSegment } from "@/lib/path-segment";
+import { clientAddressHeaders } from "@/lib/share-password";
+
 const API_BASE_URL = process.env.API_BASE_URL || "http://localhost:3333";
+
+/** What the API says about the file that a browser needs: the length and range make skipping possible. */
+const PASSED_ON = [
+  "content-type",
+  "content-disposition",
+  "content-security-policy",
+  "content-length",
+  "content-range",
+  "accept-ranges",
+  "cache-control",
+];
 
 /**
  * Short public embed endpoint: /e/{id}
@@ -9,63 +23,26 @@ const API_BASE_URL = process.env.API_BASE_URL || "http://localhost:3333";
  */
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-
-  if (!id) {
-    return new NextResponse(JSON.stringify({ error: "File ID is required" }), {
-      status: 400,
-      headers: { "Content-Type": "application/json" },
-    });
-  }
-
-  const url = `${API_BASE_URL}/embed/${id}`;
+  const range = req.headers.get("range");
 
   try {
-    const apiRes = await fetch(url, {
-      method: "GET",
+    const apiRes = await fetch(`${API_BASE_URL}/embed/${pathSegment(id)}`, {
+      headers: { ...clientAddressHeaders(req.headers), ...(range ? { range } : {}) },
+      cache: "no-store",
       redirect: "manual",
+      // A visitor who leaves halfway a video also ends the reading from storage.
+      signal: req.signal,
     });
 
-    if (!apiRes.ok) {
-      const errorText = await apiRes.text();
-      return new NextResponse(errorText, {
-        status: apiRes.status,
-        headers: {
-          "Content-Type": "application/json",
-        },
-      });
+    const headers = new Headers({ "X-Content-Type-Options": "nosniff" });
+    for (const name of PASSED_ON) {
+      const value = apiRes.headers.get(name);
+      if (value) headers.set(name, value);
     }
-
-    const blob = await apiRes.blob();
-
-    const contentType = apiRes.headers.get("content-type") || "application/octet-stream";
-    const contentDisposition = apiRes.headers.get("content-disposition");
-    const cacheControl = apiRes.headers.get("cache-control");
-
-    const res = new NextResponse(blob, {
-      status: apiRes.status,
-      headers: {
-        "Content-Type": contentType,
-      },
-    });
-
-    if (contentDisposition) {
-      res.headers.set("Content-Disposition", contentDisposition);
-    }
-
-    if (cacheControl) {
-      res.headers.set("Cache-Control", cacheControl);
-    } else {
-      res.headers.set("Cache-Control", "public, max-age=31536000");
-    }
-
-    return res;
+    // Passed on as a stream: a large video never sits in memory as a whole.
+    return new NextResponse(apiRes.body, { status: apiRes.status, headers });
   } catch (error) {
-    console.error("Error proxying embed request:", error);
-    return new NextResponse(JSON.stringify({ error: "Failed to fetch file" }), {
-      status: 500,
-      headers: {
-        "Content-Type": "application/json",
-      },
-    });
+    if (!req.signal.aborted) console.error("Error proxying embed request:", error);
+    return NextResponse.json({ error: "Failed to fetch file" }, { status: 500 });
   }
 }

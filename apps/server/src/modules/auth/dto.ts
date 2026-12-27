@@ -1,17 +1,18 @@
 import { z } from "zod";
 
-import { ConfigService } from "../config/service";
+/**
+ * A new password. The shortest length is a setting that can change while the server runs, so it is
+ * not part of a schema: validatePasswordMiddleware checks it on every route that sets a password.
+ */
+export const NewPasswordSchema = z
+  .string()
+  .min(1, "Password is required")
+  .describe("User password, at least as long as the shortest password in Settings");
 
-const configService = new ConfigService();
-
-export const createPasswordSchema = async () => {
-  const minLength = Number(await configService.getValue("passwordMinLength"));
-  return z.string().min(minLength, `Password must be at least ${minLength} characters`).describe("User password");
-};
-
+/** Signing in never judges the length: the password is right or wrong. */
 export const LoginSchema = z.object({
   emailOrUsername: z.string().min(1, "Email or username is required").describe("User email or username"),
-  password: z.string().min(6, "Password must be at least 6 characters").describe("User password"),
+  password: z.string().min(1, "Password is required").describe("User password"),
 });
 export type LoginInput = z.infer<typeof LoginSchema>;
 
@@ -19,22 +20,10 @@ export const RequestPasswordResetSchema = z.object({
   email: z.string().email("Invalid email").describe("User email"),
 });
 
-export const BaseResetPasswordSchema = z.object({
+export const ResetPasswordSchema = z.object({
   token: z.string().min(1, "Token is required").describe("Reset password token"),
+  password: NewPasswordSchema,
 });
-
-export type BaseResetPasswordInput = z.infer<typeof BaseResetPasswordSchema>;
-
-export const createResetPasswordSchema = async () => {
-  const minLength = Number(await configService.getValue("passwordMinLength"));
-  return BaseResetPasswordSchema.extend({
-    password: z.string().min(minLength, `Password must be at least ${minLength} characters`).describe("User password"),
-  });
-};
-
-export type ResetPasswordInput = BaseResetPasswordInput & {
-  password: string;
-};
 
 export const CompleteTwoFactorLoginSchema = z.object({
   challengeId: z.string().regex(/^[a-f0-9]{64}$/),

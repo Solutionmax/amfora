@@ -137,11 +137,11 @@
       },
       "maxFileSize": {
         "title": "Grootste bestand",
-        "description": "Geen enkele upload mag groter zijn."
+        "description": "Geen enkele upload mag groter zijn. 0 of leeg betekent geen limiet."
       },
       "maxTotalStoragePerUser": {
         "title": "Opslag per persoon",
-        "description": "Wat iedereen mag bewaren, tenzij een groep of een eigen limiet iets anders zegt."
+        "description": "Wat iedereen mag bewaren, tenzij een groep of een eigen limiet iets anders zegt. 0 of leeg betekent geen limiet."
       },
       "shareDefaultExpiryDays": {
         "title": "Links krijgen een einddatum van",
@@ -637,7 +637,12 @@
       "registration_disabled": "Registratie via SSO is uitgeschakeld.",
       "token_expired": "Token verlopen. Probeer het opnieuw.",
       "config_error": "Configuratiefout. Neem contact op met support.",
-      "auth_failed": "Authenticatie mislukt. Probeer het opnieuw."
+      "auth_failed": "Authenticatie mislukt. Probeer het opnieuw.",
+      "oauth_error": "De andere dienst liet je niet inloggen, of je bent halverwege gestopt. Probeer het opnieuw.",
+      "provider_disabled": "Deze manier van inloggen staat uit.",
+      "state_expired": "Dit duurde te lang. Log opnieuw in.",
+      "email_in_use": "Er is al een account met dit e-mailadres. Log in zoals je dat eerder deed.",
+      "no_email": "De andere dienst gaf geen bevestigd e-mailadres door."
     },
     "authenticationFailed": "Authenticatie mislukt",
     "successfullyAuthenticated": "Succesvol geauthenticeerd!",
@@ -645,7 +650,7 @@
       "showPassword": "Wachtwoord tonen",
       "hidePassword": "Wachtwoord verbergen",
       "backToSignIn": "Terug naar aanmelden",
-      "passwordRule": "Minimaal 8 tekens.",
+      "passwordRule": "Minimaal {min} tekens.",
       "continueWith": "Doorgaan met {provider}",
       "providerNotConfigured": "{provider} is niet goed ingesteld. Vraag het aan je beheerder."
     }
@@ -1234,14 +1239,15 @@
     },
     "directLinkDescription": "Directe URL naar het mediabestand",
     "htmlDescription": "Gebruik deze code om de media in te sluiten in HTML-pagina's",
-    "bbcodeDescription": "Gebruik deze code om de media in te sluiten in forums die BBCode ondersteunen"
+    "bbcodeDescription": "Gebruik deze code om de media in te sluiten in forums die BBCode ondersteunen",
+    "needsOpenShare": "Links om dit bestand in te sluiten werken zodra het in een deling zonder wachtwoord, groep of weergavelimiet zit."
   },
   "emptyState": {
     "noFiles": "Nog geen bestanden geüpload",
     "uploadFile": "Bestand Uploaden"
   },
   "errors": {
-    "invalidCredentials": "Ongeldig e-mail of wachtwoord",
+    "invalidCredentials": "Ongeldig e-mailadres of wachtwoord. Na een paar foute pogingen kun je even niet inloggen.",
     "userNotFound": "Gebruiker niet gevonden",
     "accountLocked": "Account vergrendeld. Probeer het later opnieuw",
     "unexpectedError": "Er is een onverwachte fout opgetreden. Probeer het opnieuw",
@@ -1253,7 +1259,9 @@
     "Two-factor authentication is not enabled": "Tweefactorauthenticatie is niet ingeschakeld",
     "Two-factor authentication required": "Tweefactorauthenticatie vereist",
     "noUserData": "Geen gebruikersgegevens",
-    "passwordAuthDisabled": "Inloggen met wachtwoord is uitgeschakeld op deze server"
+    "passwordAuthDisabled": "Inloggen met wachtwoord is uitgeschakeld op deze server",
+    "codeUsed": "Deze code is al gebruikt. Wacht op de volgende.",
+    "signInExpired": "Dit duurde te lang. Ga terug en vul je wachtwoord opnieuw in."
   },
   "fileActions": {
     "editFile": "Bestand Bewerken",
@@ -1355,7 +1363,8 @@
     "folders": "mappen",
     "errors": {
       "moveItemsFailed": "Verplaatsen van items mislukt. Probeer het opnieuw.",
-      "cannotMoveHere": "Kan items niet naar deze locatie verplaatsen"
+      "cannotMoveHere": "Kan items niet naar deze locatie verplaatsen",
+      "folderGone": "Deze map bestaat niet meer. Je bent terug in Mijn Bestanden."
     },
     "openFolder": "Map openen",
     "subline": "{count, plural, =0 {Nog geen bestanden} =1 {# bestand} other {# bestanden}} · {size}",
@@ -1695,7 +1704,7 @@
     "storageFree": "{size} vrij",
     "storageOnlyFree": "Nog maar {size} vrij",
     "storageNoLimit": "Geen limiet",
-    "logoutFailed": "Sign out failed. Your session is still active. Try again."
+    "logoutFailed": "Uitloggen is niet gelukt. Je sessie is nog actief. Probeer het opnieuw."
   },
   "navigation": {
     "dashboard": "Controlepaneel"
@@ -1846,7 +1855,7 @@
       "accountHint": "Zo zien mensen met wie je deelt je.",
       "usernameHint": "Wordt gebruikt om aan te melden, naast je e-mailadres.",
       "password": "Wachtwoord",
-      "passwordHint": "Minimaal 8 tekens. Andere sessies worden afgemeld.",
+      "passwordHint": "Minimaal {min} tekens. Andere sessies worden afgemeld. API sleutels blijven werken tot je ze verwijdert.",
       "passwordTooShort": "Gebruik minimaal {count} tekens.",
       "passwordMismatch": "Wachtwoorden komen niet overeen.",
       "changePassword": "Wachtwoord wijzigen",
@@ -1912,10 +1921,10 @@
       "monitoringLink": "Zo stel je het in"
     },
     "verification": {
-      "password": "Current password",
-      "ready": "Verified. Save your password or email change within five minutes.",
-      "failed": "Verification failed. Try again.",
-      "provider": "Verify with {name}",
+      "password": "Huidig wachtwoord",
+      "ready": "Bevestigd. Sla je nieuwe wachtwoord of mailadres binnen vijf minuten op.",
+      "failed": "Bevestigen is niet gelukt. Probeer het opnieuw.",
+      "provider": "Bevestig met {name}",
       "hintShort": "Alleen nodig om je mailadres of wachtwoord te wijzigen.",
       "passkeyInstead": "Bevestig liever met een passkey"
     }
@@ -2042,7 +2051,7 @@
       "seconds": "{seconds}s",
       "ended": "Verlopen",
       "maxSize": "Max. bestandsgrootte",
-      "perUpload": "Bestanden per upload",
+      "perUpload": "Bestanden in totaal",
       "transfer": "Overdracht",
       "encrypted": "Versleuteld",
       "linkOnly": "Alleen via link",
@@ -2082,6 +2091,7 @@
     "sendingNotifications": "Meldingen verzenden...",
     "notifySuccess": "Ontvangers succesvol gewaarschuwd",
     "notifyError": "Fout bij het waarschuwen van ontvangers",
+    "notifyPartly": "Mail verstuurd naar {sent}, niet naar {failed}: {emails}",
     "bulkNotifySuccess": "Notificaties verzonden naar {count} ontvangers",
     "selectAll": "Alles selecteren",
     "singleNotifySuccess": "Notificatie verzonden naar {email}",
@@ -2107,7 +2117,7 @@
       "lastNameRequired": "Achternaam is verplicht",
       "usernameMinLength": "Gebruikersnaam moet minimaal 3 tekens zijn",
       "invalidEmail": "Ongeldig e-mail",
-      "passwordMinLength": "Wachtwoord moet minimaal 8 tekens zijn",
+      "passwordMinLength": "Wachtwoord moet minimaal {min} tekens zijn",
       "success": "Administrator gebruiker succesvol aangemaakt!",
       "error": "Fout bij het aanmaken van administrator gebruiker"
     },
@@ -2149,7 +2159,7 @@
       "lastNameRequired": "Achternaam is verplicht",
       "usernameMinLength": "Gebruikersnaam moet minimaal 3 tekens bevatten",
       "invalidEmail": "Ongeldig e-mailadres",
-      "passwordMinLength": "Wachtwoord moet minimaal 8 tekens bevatten",
+      "passwordMinLength": "Wachtwoord moet minimaal {min} tekens bevatten",
       "passwordsMatch": "Wachtwoorden moeten overeenkomen"
     },
     "messages": {
@@ -2171,9 +2181,11 @@
   },
   "releaseNotes": {
     "items": {
-      "security": "Beveiliging: Next.js 15.5.31 dicht het uitvoeren van code op afstand via de beeldoptimalisatie, de bibliotheken van de server krijgen hun gepubliceerde fixes, en een deling accepteert per verzoek hoogstens 1000 bestanden of mappen en 100 ontvangers.",
-      "notices": "Updatemeldingen rechtsonder voor beheerders. Een verplichte beveiligingsupdate staat in rood en blijft staan tot je bijwerkt; een aanbevolen update (oranje) en een nieuwe versie (blauw) kun je verbergen tot de volgende release. Na een update bevestigt een groene melding het.",
-      "saving": "Instellingen worden per blok opgeslagen: Opslaan staat direct onder je wijziging en wordt daar Opgeslagen, zonder melding in de hoek. Verlaat je een pagina met niet opgeslagen wijzigingen, dan wordt eerst gevraagd wat je wilt."
+      "security": "Beveiliging: de ingebouwde opslagserver is vervangen door een versie die onderhouden wordt en drie bekende lekken van de oude dicht. Pagina's draaien alleen de scripts van Amfora zelf, en bezoekers zien minder over een deling en de eigenaar.",
+      "sharing": "Vink je één bestand in een map aan, dan deel je alleen dat bestand. Vóór 2.6.1 ging de hele map mee, zonder dat dit erbij stond. Oudere delingen houden die map: open de deling en kies Bestanden toevoegen om hem eruit te halen.",
+      "views": "Een limiet op weergaven geldt nu ook voor downloads, zips en ingesloten bestanden, en een melding gaat alleen naar de mensen die je hebt gekozen.",
+      "signin": "Onthoud dit apparaat werkt; vink het nog één keer aan op apparaten waar je dat al had gedaan. Verkeerde codes tellen mee voor de pauze, en de laatste actieve beheerder kan niet worden verwijderd.",
+      "files": "Terug, Vooruit en bewaarde adressen werken in Mijn bestanden, een upload blijft in de map waar je hem begon, en een ontvangstlink zegt welke bestanden zijn aangekomen."
     }
   },
   "resetPassword": {
@@ -2569,7 +2581,8 @@
         "selectAtLeastOneFile": "Selecteer ten minste één bestand",
         "provideNameOrEmail": "Voer uw naam of e-mail in",
         "provideEmailRequired": "E -mail is vereist",
-        "provideNameRequired": "Naam is vereist"
+        "provideNameRequired": "Naam is vereist",
+        "fileEmpty": "Dit bestand is leeg"
       },
       "fileDropzone": {
         "dragActive": "Laat bestanden hier los",
@@ -2620,6 +2633,11 @@
         "title": "Link verlopen",
         "description": "Deze ontvangstlink is verlopen en accepteert geen bestanden meer.",
         "contactOwner": "Neem contact op met de eigenaar van de link als u bestanden moet verzenden."
+      },
+      "partial": {
+        "title": "{sent} van {total} bestanden verstuurd",
+        "none": "Geen bestanden verstuurd",
+        "description": "Niet verstuurd: {names}. De reden staat bij elk bestand."
       }
     },
     "components": {
@@ -3108,14 +3126,16 @@
       "loadFailed": "Fout bij het laden van instellingen",
       "updateFailed": "Fout bij het bijwerken van instellingen",
       "passwordAuthRequiresProvider": "Wachtwoordauthenticatie kan niet worden uitgeschakeld zonder ten minste één actieve authenticatieprovider",
-      "defaultTooLong": "De standaard kan niet langer zijn dan het maximum van {days, plural, one {# dag} other {# dagen}}."
+      "defaultTooLong": "De standaard kan niet langer zijn dan het maximum van {days, plural, one {# dag} other {# dagen}}.",
+      "wholeNumber": "Vul een heel getal in van {min} tot en met {max}.",
+      "minutes": "Vul een aantal minuten in van {min} tot en met {max}.",
+      "webAddress": "Vul een adres in dat begint met https:// of http://, of laat het leeg."
     },
     "messages": {
       "noChanges": "Geen wijzigingen om op te slaan",
       "updateSuccess": "{group} instellingen succesvol bijgewerkt",
-      "smtpTestFailed": "SMTP verbinding mislukt: {error}",
-      "smtpTestGenericError": "SMTP verbinding testen mislukt. Controleer uw instellingen en probeer het opnieuw.",
-      "smtpTestSuccess": "SMTP verbinding succesvol! Uw e-mailconfiguratie werkt correct.",
+      "smtpTestFailed": "De testmail is niet verstuurd: {error}",
+      "smtpTestSuccess": "Testmail gestuurd naar {email}. Kijk of hij aankomt.",
       "smtpMissingAuth": "Vul de SMTP gebruikersnaam en wachtwoord in, of schakel de optie 'Geen Authenticatie' in.",
       "smtpMissingHostPort": "Vul de SMTP Host en Poort in voordat u test.",
       "smtpNotEnabled": "SMTP is niet ingeschakeld. Schakel eerst SMTP in."
@@ -3134,7 +3154,7 @@
     "calm": {
       "subline": "Hoe deze server zich gedraagt.",
       "noLimit": "Geen limiet",
-      "smtpTestHint": "Gebruikt de waarden hierboven, ook voordat je opslaat.",
+      "smtpTestHint": "Gaat naar je eigen e-mailadres. Gebruikt de waarden hierboven, ook voordat je opslaat.",
       "units": {
         "seconds": "seconden",
         "unit": "Eenheid",
@@ -3436,7 +3456,6 @@
     "recipientsUpdateError": "Fout bij het bijwerken van ontvangers",
     "linkGenerateSuccess": "Deel link succesvol gegenereerd",
     "linkGenerateError": "Fout bij het genereren van deel link",
-    "notifyLoading": "Meldingen verzenden...",
     "notifySuccess": "Ontvangers succesvol gewaarschuwd",
     "notifyError": "Fout bij het waarschuwen van ontvangers",
     "bulkDeleteError": "Delen verwijderen mislukt",
@@ -3659,7 +3678,8 @@
         "none": "Geen einddatum",
         "ended": "Afgelopen {date}",
         "today": "Vandaag",
-        "tomorrow": "Morgen"
+        "tomorrow": "Morgen",
+        "usedUp": "Op"
       },
       "panel": {
         "details": "Gegevens",
@@ -3845,7 +3865,8 @@
         "• Bewaar deze codes op een veilige plaats",
         "• Elke back-upcode kan slechts één keer worden gebruikt",
         "• U kunt op elk moment nieuwe codes genereren"
-      ]
+      ],
+      "confirmNew": "Vul je wachtwoord in. De codes die je nu hebt, werken dan niet meer."
     },
     "verification": {
       "title": "Twee-Factor Authenticatie",
@@ -3982,7 +4003,8 @@
       "expired": "Verlopen",
       "inactive": "Inactief",
       "protected": "Beveiligd",
-      "public": "Openbaar"
+      "public": "Openbaar",
+      "usedUp": "Op"
     },
     "showPassword": "Wachtwoord tonen",
     "hidePassword": "Wachtwoord verbergen",
@@ -4235,7 +4257,7 @@
         "descriptionCreate": "Deze persoon kan meteen aanmelden met deze gebruikersnaam en dit wachtwoord.",
         "descriptionEdit": "Wijzig de gegevens van @{username}.",
         "newPassword": "Nieuw wachtwoord",
-        "passwordHint": "Minimaal 8 tekens.",
+        "passwordHint": "Minimaal {min} tekens.",
         "storageLimit": "Opslaglimiet",
         "storageLimitHint": "Laat leeg voor de standaard van de installatie.",
         "storageDefault": "Standaard: {size}"
@@ -4276,7 +4298,7 @@
     "usernameLength": "Gebruikersnaam moet minimaal 3 tekens zijn",
     "usernameSpaces": "Gebruikersnaam mag geen spaties bevatten",
     "invalidEmail": "Voer een geldig e-mailadres in",
-    "passwordLength": "Wachtwoord moet minimaal 8 tekens zijn",
+    "passwordLength": "Wachtwoord moet minimaal {min} tekens zijn",
     "passwordsMatch": "Wachtwoorden moeten overeenkomen",
     "emailRequired": "E-mail is verplicht",
     "emailOrUsernameRequired": "E-mail of gebruikersnaam is verplicht",

@@ -2,21 +2,17 @@ export interface TwoFactorSetupRequest {
   appName?: string;
 }
 
-export interface BackupCode {
-  code: string;
-  used: boolean;
-}
-
 export interface TwoFactorSetupResponse {
   secret: string;
   qrCode: string;
   manualEntryKey: string;
-  backupCodes: BackupCode[];
 }
 
 export interface VerifySetupRequest {
   token: string;
   secret: string;
+  /** Not for an account of an external provider, which has none. */
+  password?: string;
 }
 
 export interface VerifySetupResponse {
@@ -33,7 +29,8 @@ export interface VerifyTokenResponse {
   method: "totp" | "backup";
 }
 
-export interface DisableTwoFactorRequest {
+/** Asked again for changes to the second step. */
+export interface PasswordConfirmation {
   password: string;
 }
 

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { pathSegment } from "@/lib/path-segment";
 import { clientAddressHeaders } from "@/lib/share-password";
 
 const API_BASE_URL = process.env.API_BASE_URL || "http://localhost:3333";
@@ -8,7 +9,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const cookieHeader = req.headers.get("cookie");
   const body = await req.text();
   const { id } = await params;
-  const url = `${API_BASE_URL}/files/${id}`;
+  const url = `${API_BASE_URL}/files/${pathSegment(id)}`;
 
   const apiRes = await fetch(url, {
     method: "PATCH",
@@ -41,7 +42,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const cookieHeader = req.headers.get("cookie");
   const { id } = await params;
-  const url = `${API_BASE_URL}/files/${id}`;
+  const url = `${API_BASE_URL}/files/${pathSegment(id)}`;
 
   const apiRes = await fetch(url, {
     method: "DELETE",

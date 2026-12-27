@@ -25,22 +25,16 @@ export async function twoFactorRoutes(app: FastifyInstance) {
         operationId: "generate2FASetup",
         summary: "Generate 2FA Setup",
         description: "Generate QR code and secret for 2FA setup",
-        body: z.object({
-          appName: z.string().optional().describe("Application name for QR code"),
-        }),
+        body: z
+          .object({
+            appName: z.string().optional().describe("Application name for QR code"),
+          })
+          .nullish(),
         response: {
           200: z.object({
             secret: z.string().describe("Base32 encoded secret"),
             qrCode: z.string().describe("QR code as data URL"),
             manualEntryKey: z.string().describe("Manual entry key"),
-            backupCodes: z
-              .array(
-                z.object({
-                  code: z.string().describe("Backup code"),
-                  used: z.boolean().describe("Whether backup code is used"),
-                })
-              )
-              .describe("Backup codes"),
           }),
           400: z.object({ error: z.string().describe("Error message") }),
           401: z.object({ error: z.string().describe("Error message") }),
@@ -63,6 +57,7 @@ export async function twoFactorRoutes(app: FastifyInstance) {
         body: z.object({
           token: z.string().min(6).describe("TOTP token"),
           secret: z.string().min(1).describe("Base32 encoded secret"),
+          password: z.string().optional().describe("User password, when the account has one"),
         }),
         response: {
           200: z.object({
@@ -106,6 +101,7 @@ export async function twoFactorRoutes(app: FastifyInstance) {
   app.post(
     "/2fa/disable",
     {
+      config: credentialRateLimit,
       preValidation,
       schema: {
         tags: ["Two-Factor Authentication"],
@@ -130,12 +126,18 @@ export async function twoFactorRoutes(app: FastifyInstance) {
   app.post(
     "/2fa/backup-codes",
     {
+      config: credentialRateLimit,
       preValidation,
       schema: {
         tags: ["Two-Factor Authentication"],
         operationId: "generateBackupCodes",
         summary: "Generate Backup Codes",
         description: "Generate new backup codes for 2FA",
+        body: z
+          .object({
+            password: z.string().optional().describe("The password of the account, when it has one"),
+          })
+          .nullish(),
         response: {
           200: z.object({
             backupCodes: z.array(z.string()).describe("New backup codes"),

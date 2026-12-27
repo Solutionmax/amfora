@@ -7,9 +7,10 @@ import { toast } from "sonner";
 
 import { isScanBlocked } from "@/components/files/scan-status";
 import { getShareByAlias } from "@/http/endpoints/index";
-import type { Share } from "@/http/endpoints/shares/types";
+import type { VisitorShare } from "@/http/endpoints/shares/types";
 import { getCachedDownloadUrl } from "@/lib/download-url-cache";
 import { shownFolderOf } from "@/lib/share-browse";
+import { downloadItemsOf, folderEntries, leaveOut, pickedEntries } from "@/utils/zip-entries";
 
 const createSlug = (name: string): string => {
   return name
@@ -70,7 +71,7 @@ export function usePublicShare() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const alias = params?.alias as string;
-  const [share, setShare] = useState<Share | null>(null);
+  const [share, setShare] = useState<VisitorShare | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [password, setPassword] = useState("");
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
@@ -232,6 +233,9 @@ export function usePublicShare() {
     await loadShare(password);
   };
 
+  const addressOf = (file: { objectName: string }) =>
+    getCachedDownloadUrl(file.objectName, password ? { headers: { "x-share-password": password } } : undefined);
+
   const handleFolderDownload = async (folderId: string, folderName: string) => {
     try {
       if (!share) {
@@ -239,35 +243,10 @@ export function usePublicShare() {
       }
 
       // Files the page itself leaves out because the virus scan blocks them are counted too
-      let blockedCount = 0;
+      const everything = folderEntries(share.files ?? [], share.folders ?? [], folderId);
+      const { entries, leftOut: blockedCount } = leaveOut(everything, isScanBlocked);
 
-      // Get all files in this folder and subfolders with their paths
-      const getFolderFilesWithPath = (
-        targetFolderId: string,
-        currentPath: string = ""
-      ): Array<{ file: any; path: string }> => {
-        const filesWithPath: Array<{ file: any; path: string }> = [];
-
-        // Get direct files in this folder
-        const directFiles = share.files?.filter((f) => f.folderId === targetFolderId) || [];
-        directFiles.forEach((file) => {
-          if (isScanBlocked(file)) blockedCount += 1;
-          else filesWithPath.push({ file, path: currentPath });
-        });
-
-        // Get subfolders and process them recursively
-        const subfolders = share.folders?.filter((f) => f.parentId === targetFolderId) || [];
-        for (const subfolder of subfolders) {
-          const subfolderPath = currentPath ? `${currentPath}/${subfolder.name}` : subfolder.name;
-          filesWithPath.push(...getFolderFilesWithPath(subfolder.id, subfolderPath));
-        }
-
-        return filesWithPath;
-      };
-
-      const folderFilesWithPath = getFolderFilesWithPath(folderId);
-
-      if (folderFilesWithPath.length === 0) {
+      if (!entries.some((entry) => entry.file)) {
         toast.error(
           blockedCount > 0
             ? t("share.messages.filesLeftOut", { count: blockedCount })
@@ -282,13 +261,9 @@ export function usePublicShare() {
         // Get presigned URLs for all files with their relative paths
         // A file the virus scan blocks answers 423: it is left out and the rest still comes.
         const results = await Promise.all(
-          folderFilesWithPath.map(async ({ file, path }) => {
+          entries.map(async (entry) => {
             try {
-              const url = await getCachedDownloadUrl(
-                file.objectName,
-                password ? { headers: { "x-share-password": password } } : undefined
-              );
-              return { url, name: path ? `${path}/${file.name}` : file.name };
+              return (await downloadItemsOf([entry], addressOf))[0];
             } catch (error: any) {
               if (error?.response?.status === 423) return null;
               throw error;
@@ -297,7 +272,7 @@ export function usePublicShare() {
         );
         const downloadItems = results.filter((item) => item !== null);
         const leftOut = results.length - downloadItems.length + blockedCount;
-        if (downloadItems.length === 0) {
+        if (!downloadItems.some((item) => item.url)) {
           toast.dismiss(loadingToast);
           toast.error(
             leftOut > 0 ? t("share.messages.filesLeftOut", { count: leftOut }) : t("shareManager.noFilesToDownload")
@@ -372,80 +347,28 @@ export function usePublicShare() {
       const loadingToast = toast.loading(t("shareManager.creatingZip"));
 
       try {
-        // Helper function to get all files in a folder recursively with paths
-        const getFolderFilesWithPath = (
-          targetFolderId: string,
-          currentPath: string = ""
-        ): Array<{ file: any; path: string }> => {
-          const filesWithPath: Array<{ file: any; path: string }> = [];
+        const files = share.files ?? [];
+        const folders = share.folders ?? [];
+        const { entries, leftOut } = leaveOut(pickedEntries({ files, folders }, files, folders), isScanBlocked);
 
-          // Get direct files in this folder
-          const directFiles = share.files?.filter((f) => f.folderId === targetFolderId && !isScanBlocked(f)) || [];
-          directFiles.forEach((file) => {
-            filesWithPath.push({ file, path: currentPath });
-          });
-
-          // Get subfolders and process them recursively
-          const subfolders = share.folders?.filter((f) => f.parentId === targetFolderId) || [];
-          for (const subfolder of subfolders) {
-            const subfolderPath = currentPath ? `${currentPath}/${subfolder.name}` : subfolder.name;
-            filesWithPath.push(...getFolderFilesWithPath(subfolder.id, subfolderPath));
-          }
-
-          return filesWithPath;
-        };
-
-        const allFilesToDownload: Array<{ url: string; name: string }> = [];
-
-        // Get presigned URLs for root level files (not in any folder)
-        const rootFiles = share.files?.filter((f) => !f.folderId && !isScanBlocked(f)) || [];
-        const rootFileItems = await Promise.all(
-          rootFiles.map(async (file) => {
-            const url = await getCachedDownloadUrl(
-              file.objectName,
-              password ? { headers: { "x-share-password": password } } : undefined
-            );
-            return {
-              url,
-              name: file.name,
-            };
-          })
-        );
-        allFilesToDownload.push(...rootFileItems);
-
-        // Get presigned URLs for files in root level folders
-        const rootFolders = share.folders?.filter((f) => !f.parentId) || [];
-        for (const folder of rootFolders) {
-          const folderFilesWithPath = getFolderFilesWithPath(folder.id, folder.name);
-
-          const folderFileItems = await Promise.all(
-            folderFilesWithPath.map(async ({ file, path }) => {
-              const url = await getCachedDownloadUrl(
-                file.objectName,
-                password ? { headers: { "x-share-password": password } } : undefined
-              );
-              return {
-                url,
-                name: path ? `${path}/${file.name}` : file.name,
-              };
-            })
-          );
-          allFilesToDownload.push(...folderFileItems);
-        }
-
-        if (allFilesToDownload.length === 0) {
+        if (!entries.some((entry) => entry.file)) {
           toast.dismiss(loadingToast);
-          toast.error(t("shareManager.noFilesToDownload"));
+          toast.error(
+            leftOut > 0 ? t("share.messages.filesLeftOut", { count: leftOut }) : t("shareManager.noFilesToDownload")
+          );
           return;
         }
+
+        const downloadItems = await downloadItemsOf(entries, addressOf);
 
         // Create ZIP with all files
         const { downloadFilesAsZip } = await import("@/utils/zip-download");
         const zipName = `${share.name || t("shareManager.defaultShareName")}.zip`;
-        await downloadFilesAsZip(allFilesToDownload, zipName);
+        await downloadFilesAsZip(downloadItems, zipName);
 
         toast.dismiss(loadingToast);
         toast.success(t("shareManager.zipDownloadSuccess"));
+        if (leftOut > 0) toast.warning(t("share.messages.filesLeftOut", { count: leftOut }));
       } catch (error) {
         toast.dismiss(loadingToast);
         toast.error(t("shareManager.zipDownloadError"));
@@ -456,8 +379,7 @@ export function usePublicShare() {
     }
   };
 
-  const handleSelectedItemsBulkDownload = async (selectedFiles: any[], folders: any[]) => {
-    const files = selectedFiles.filter((file) => !isScanBlocked(file));
+  const handleSelectedItemsBulkDownload = async (files: any[], folders: any[]) => {
     if (files.length === 0 && folders.length === 0) {
       toast.error(t("shareManager.noFilesToDownload"));
       return;
@@ -472,78 +394,27 @@ export function usePublicShare() {
       const loadingToast = toast.loading(t("shareManager.creatingZip"));
 
       try {
-        // Helper function to get all files in a folder recursively with paths
-        const getFolderFilesWithPath = (
-          targetFolderId: string,
-          currentPath: string = ""
-        ): Array<{ file: any; path: string }> => {
-          const filesWithPath: Array<{ file: any; path: string }> = [];
+        const everything = pickedEntries({ files, folders }, share.files ?? [], share.folders ?? []);
+        const { entries, leftOut } = leaveOut(everything, isScanBlocked);
 
-          // Get direct files in this folder
-          const directFiles = share.files?.filter((f) => f.folderId === targetFolderId && !isScanBlocked(f)) || [];
-          directFiles.forEach((file) => {
-            filesWithPath.push({ file, path: currentPath });
-          });
-
-          // Get subfolders and process them recursively
-          const subfolders = share.folders?.filter((f) => f.parentId === targetFolderId) || [];
-          for (const subfolder of subfolders) {
-            const subfolderPath = currentPath ? `${currentPath}/${subfolder.name}` : subfolder.name;
-            filesWithPath.push(...getFolderFilesWithPath(subfolder.id, subfolderPath));
-          }
-
-          return filesWithPath;
-        };
-
-        const allFilesToDownload: Array<{ url: string; name: string }> = [];
-
-        // Get presigned URLs for direct files (not in folders)
-        const directFileItems = await Promise.all(
-          files.map(async (file) => {
-            const url = await getCachedDownloadUrl(
-              file.objectName,
-              password ? { headers: { "x-share-password": password } } : undefined
-            );
-            return {
-              url,
-              name: file.name,
-            };
-          })
-        );
-        allFilesToDownload.push(...directFileItems);
-
-        // Get presigned URLs for files in selected folders
-        for (const folder of folders) {
-          const folderFilesWithPath = getFolderFilesWithPath(folder.id, folder.name);
-
-          const folderFileItems = await Promise.all(
-            folderFilesWithPath.map(async ({ file, path }) => {
-              const url = await getCachedDownloadUrl(
-                file.objectName,
-                password ? { headers: { "x-share-password": password } } : undefined
-              );
-              return {
-                url,
-                name: path ? `${path}/${file.name}` : file.name,
-              };
-            })
-          );
-          allFilesToDownload.push(...folderFileItems);
-        }
-
-        if (allFilesToDownload.length === 0) {
+        if (!entries.some((entry) => entry.file)) {
           toast.dismiss(loadingToast);
-          toast.error(t("shareManager.noFilesToDownload"));
+          toast.error(
+            leftOut > 0 ? t("share.messages.filesLeftOut", { count: leftOut }) : t("shareManager.noFilesToDownload")
+          );
           return;
         }
+
+        const downloadItems = await downloadItemsOf(entries, addressOf);
 
         // Create ZIP with all files
         const { downloadFilesAsZip } = await import("@/utils/zip-download");
         const finalZipName = `${share.name || t("shareManager.defaultShareName")}-selected.zip`;
-        await downloadFilesAsZip(allFilesToDownload, finalZipName);
+        await downloadFilesAsZip(downloadItems, finalZipName);
 
         toast.dismiss(loadingToast);
         toast.success(t("shareManager.zipDownloadSuccess"));
+        if (leftOut > 0) toast.warning(t("share.messages.filesLeftOut", { count: leftOut }));
       } catch (error) {
         toast.dismiss(loadingToast);
         toast.error(t("shareManager.zipDownloadError"));

@@ -222,7 +222,7 @@ export function FilesGrid({
             onClear={selection.clear}
             actions={fileSelectionActions(t, {
               onShare: isShareMode ? undefined : bulk(onBulkShare, { skipBlocked: true }),
-              onDownload: bulk(onBulkDownload, { skipBlocked: true }),
+              onDownload: bulk(onBulkDownload),
               onMove: isShareMode ? undefined : bulk(onBulkMove),
               onDelete: isShareMode ? undefined : bulk(onBulkDelete),
             })}

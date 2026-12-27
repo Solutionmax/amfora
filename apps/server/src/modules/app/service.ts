@@ -1,7 +1,9 @@
+import type { AppConfig } from "@prisma/client";
+
 import { assertLifetimeSettings } from "../../shared/link-lifetime";
 import { prisma } from "../../shared/prisma";
 import { ConfigService } from "../config/service";
-import { assertCleanUpSettings } from "../trash/settings";
+import { settingError, settingInUse, settingRange, SIZE_LIMITS } from "../config/settings";
 import { assertTwoFactorRequired, withServerRequirement } from "../two-factor/second-step";
 import { resolvePaidAppearance } from "./appearance";
 import { backgroundImage, linkPreviewImage, shareCoverImage } from "./branding-image";
@@ -10,12 +12,35 @@ import { BRANDPACK_PUBLIC_KEY } from "./brandpack-key";
 import { assertMailFooterSettings } from "./mail-footer";
 import { assertPublicTheme, normalizePublicTheme } from "./public-theme";
 
+/**
+ * The settings anybody may read without signing in: what the pages of a visitor or a member use.
+ * A setting that is not named here stays with the administrators, also one that is added later.
+ */
+export const PUBLIC_CONFIG_KEYS = [
+  "hideVersion",
+  "smtpEnabled",
+  "notifyDownloadEnabled",
+  "notifyExpiryEnabled",
+  "notifySecretOpenedEnabled",
+  "shareDefaultExpiryDays",
+  "shareMaxExpiryDays",
+  "maxTotalStoragePerUser",
+  "trashRetentionDays",
+  "activityRetentionDays",
+] as const;
+
 /** The origin of APP_URL, or "" when it is unset or not a URL. Read at call time, not from the parsed env. */
 function installedAddress(): string {
   try {
     return process.env.APP_URL ? new URL(process.env.APP_URL).origin : "";
   } catch {
     return "";
+  }
+}
+
+export class ConfigNotFoundError extends Error {
+  constructor(keys: string[]) {
+    super(`Configurations not found: ${keys.join(", ")}`);
   }
 }
 
@@ -117,91 +142,48 @@ export class AppService {
     // Empty when it is not set: the settings page then shows the address it is opened on.
     const address = installedAddress();
     return configs.map((config) =>
-      config.key === "serverUrl" ? { ...config, value: address, lockedByServer: !!address } : config
+      config.key === "serverUrl"
+        ? { ...config, value: address, lockedByServer: !!address }
+        : { ...config, value: settingInUse(config.key, config.value), ...settingRange(config.key) }
     );
   }
 
   async getPublicConfigs() {
-    const sensitiveKeys = [
-      "smtpHost",
-      "smtpPort",
-      "smtpUser",
-      "smtpPass",
-      "smtpSecure",
-      "smtpNoAuth",
-      "smtpTrustSelfSigned",
-      "jwtSecret",
-      // Where webhooks go and how they are signed is for administrators only.
-      "webhookUrl",
-      "webhookSecret",
-      // Who is asked for a second step is nobody's business before signing in.
-      "twoFactorRequired",
-    ];
-
-    return prisma.appConfig.findMany({
-      where: {
-        key: {
-          notIn: sensitiveKeys,
-        },
-      },
-      orderBy: {
-        group: "asc",
-      },
+    const configs = await prisma.appConfig.findMany({
+      where: { key: { in: [...PUBLIC_CONFIG_KEYS] } },
+      orderBy: { group: "asc" },
     });
+    return configs.map((config) => ({ ...config, value: settingInUse(config.key, config.value) }));
+  }
+
+  /** Everything that can be wrong with the values being saved. Says which setting it is about. */
+  private async assertUpdates(updates: Array<{ key: string; value: string }>, rows: AppConfig[]) {
+    const typeOf = new Map(rows.map((row) => [row.key, row.type]));
+    for (const { key, value } of updates) {
+      const error = settingError(key, value, typeOf.get(key) ?? "string");
+      if (error) throw new Error(error);
+      if (key === "appPublicTheme") assertPublicTheme(value);
+      if (key === "twoFactorRequired") assertTwoFactorRequired(value);
+    }
+    assertMailFooterSettings(updates);
+    await assertLifetimeSettings(updates);
+
+    const switchesPasswordsOff = updates.some(({ key, value }) => key === "passwordAuthEnabled" && value === "false");
+    if (switchesPasswordsOff && !(await this.configService.validatePasswordAuthDisable())) {
+      throw new Error(
+        "Password authentication cannot be disabled. At least one authentication provider must be active."
+      );
+    }
   }
 
   async updateConfig(key: string, value: string) {
-    if (key === "jwtSecret") {
-      throw new Error("JWT Secret cannot be updated through this endpoint");
-    }
-    if (key === "appPublicTheme") assertPublicTheme(value);
-    if (key === "twoFactorRequired") assertTwoFactorRequired(value);
-    assertMailFooterSettings([{ key, value }]);
-    await assertLifetimeSettings([{ key, value }]);
-    assertCleanUpSettings([{ key, value }]);
-
-    if (key === "passwordAuthEnabled") {
-      if (value === "false") {
-        const canDisable = await this.configService.validatePasswordAuthDisable();
-        if (!canDisable) {
-          throw new Error(
-            "Password authentication cannot be disabled. At least one authentication provider must be active."
-          );
-        }
-      }
-    }
-
-    const config = await prisma.appConfig.findUnique({
-      where: { key },
-    });
-
-    if (!config) {
-      throw new Error("Configuration not found");
-    }
-
-    const [updated] = withServerRequirement([await prisma.appConfig.update({ where: { key }, data: { value } })]);
+    const [updated] = await this.bulkUpdateConfigs([{ key, value }]);
     return updated;
   }
 
   async bulkUpdateConfigs(updates: Array<{ key: string; value: string }>) {
     if (updates.some((update) => update.key === "jwtSecret")) {
       throw new Error("JWT Secret cannot be updated through this endpoint");
-    }
-    updates.filter((update) => update.key === "appPublicTheme").forEach((update) => assertPublicTheme(update.value));
-    updates
-      .filter((update) => update.key === "twoFactorRequired")
-      .forEach((update) => assertTwoFactorRequired(update.value));
-    assertMailFooterSettings(updates);
-    await assertLifetimeSettings(updates);
-    assertCleanUpSettings(updates);
-    const passwordAuthUpdate = updates.find((update) => update.key === "passwordAuthEnabled");
-    if (passwordAuthUpdate && passwordAuthUpdate.value === "false") {
-      const canDisable = await this.configService.validatePasswordAuthDisable();
-      if (!canDisable) {
-        throw new Error(
-          "Password authentication cannot be disabled. At least one authentication provider must be active."
-        );
-      }
     }
 
     const keys = updates.map((update) => update.key);
@@ -212,15 +194,17 @@ export class AppService {
     if (existingConfigs.length !== keys.length) {
       const existingKeys = existingConfigs.map((config) => config.key);
       const missingKeys = keys.filter((key) => !existingKeys.includes(key));
-      throw new Error(`Configurations not found: ${missingKeys.join(", ")}`);
+      throw new ConfigNotFoundError(missingKeys);
     }
+    await this.assertUpdates(updates, existingConfigs);
 
     return withServerRequirement(
       await prisma.$transaction(
-        updates.map((update) =>
+        updates.map(({ key, value }) =>
           prisma.appConfig.update({
-            where: { key: update.key },
-            data: { value: update.value },
+            where: { key },
+            // An empty size limit is stored as what it means.
+            data: { value: SIZE_LIMITS.includes(key) ? settingInUse(key, value) : value },
           })
         )
       )

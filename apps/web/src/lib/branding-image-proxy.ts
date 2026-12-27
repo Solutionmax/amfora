@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { formOf } from "@/lib/proxy-json";
 import { clientAddressHeaders } from "@/lib/share-password";
 
 const API_BASE_URL = process.env.API_BASE_URL || "http://localhost:3333";
@@ -28,7 +29,7 @@ export function brandingImageProxy(apiPath: string, fallbackType = "image/webp")
     const apiRes = await fetch(`${API_BASE_URL}${apiPath}`, {
       method,
       headers: { ...clientAddressHeaders(req.headers), cookie: req.headers.get("cookie") || "" },
-      body: method === "POST" ? await req.formData() : undefined,
+      body: method === "POST" ? await formOf(req) : undefined,
     });
     return new NextResponse(await apiRes.text(), {
       status: apiRes.status,

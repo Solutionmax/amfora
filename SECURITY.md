@@ -18,5 +18,5 @@ updates enabled can install it from the admin area; others run
 
 In scope: the Amfora server and web app in this repository, the published
 image `ghcr.io/solutionmax/amfora`, and the installer at
-`https://amfora.solutionmax.net/get`. Problems in the bundled MinIO binaries
+`https://amfora.solutionmax.net/get`. Problems in the bundled Silo binaries
 belong upstream, but tell us too so we can ship the fixed version.

@@ -49,7 +49,8 @@ function useEndLabel() {
   const t = useTranslations("shares.calm");
   const format = useFormatter();
   return (share: Share, now: Date) => {
-    const end = shareEnd(share.expiration, now);
+    const end = shareEnd(share, now);
+    if (end === "usedUp") return { text: t("ends.usedUp"), end };
     if (!share.expiration || end === "none") return { text: t("ends.none"), end };
     const ends = new Date(share.expiration);
     if (end === "ended") {
@@ -179,7 +180,7 @@ export function SharesTable({
         const maxViews = share.security?.maxViews ?? null;
         const views = maxViews ? `${share.views} ${t("shares.calm.viewsOf", { max: maxViews })}` : share.views;
         const end = endLabel(share, now);
-        const isEnded = end.end === "ended";
+        const isEnded = end.end === "ended" || end.end === "usedUp";
         const isSoon = end.end === "today" || end.end === "tomorrow";
         const note = share.group
           ? t("shares.calm.onlyGroup", { name: share.group.name })

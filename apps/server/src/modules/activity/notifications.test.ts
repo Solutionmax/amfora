@@ -285,6 +285,30 @@ test("a receive link that was switched off is not announced as ending", async ()
   assert.equal(await prisma.activityEvent.count({ where: { action: "receive.expiring", subjectId: off.id } }), 0);
 });
 
+test("a share whose views are all taken is not said to end soon", async () => {
+  const day = 86_400_000;
+  for (const views of [1, 2]) {
+    await prisma.share.create({
+      data: {
+        id: `limited-${views}`,
+        name: `Limited ${views}`,
+        views,
+        creator: { connect: { id: "alice" } },
+        expiration: new Date(Date.now() + day),
+        security: { create: { maxViews: 2 } },
+      },
+    });
+  }
+  await notifications.noteExpiringLinks();
+  const told = await prisma.activityEvent.findMany({
+    where: { action: "share.expiring", subjectId: { startsWith: "limited-" } },
+  });
+  assert.deepEqual(
+    told.map((line) => line.subjectId),
+    ["limited-1"]
+  );
+});
+
 test("an API key is refused on the notification routes", async () => {
   for (const scope of ["read", "full"]) {
     const created = await app.inject({

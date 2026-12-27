@@ -222,8 +222,6 @@ export function SampleReceivePage({ preview }: { preview: PublicPreview }) {
         password=""
         alias="preview"
         isMaxFilesReached={false}
-        hasUploadedSuccessfully={false}
-        onUploadSuccess={() => undefined}
         isLinkInactive={false}
         isLinkNotFound={false}
         isLinkExpired={false}

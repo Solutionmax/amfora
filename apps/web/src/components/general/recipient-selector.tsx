@@ -9,7 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { useShareContext } from "@/contexts/share-context";
-import { addRecipients, notifyRecipients, removeRecipients } from "@/http/endpoints";
+import { useNotifyRecipients } from "@/hooks/use-notify-recipients";
+import { addRecipients, removeRecipients } from "@/http/endpoints";
 
 interface Recipient {
   id: string;
@@ -28,6 +29,7 @@ interface RecipientSelectorProps {
 export function RecipientSelector({ shareId, selectedRecipients, shareAlias, onSuccess }: RecipientSelectorProps) {
   const t = useTranslations();
   const { smtpEnabled } = useShareContext();
+  const notify = useNotifyRecipients();
   const [recipients, setRecipients] = useState<string[]>(selectedRecipients?.map((recipient) => recipient.email) || []);
   const [newRecipient, setNewRecipient] = useState("");
   const [selectedForAction, setSelectedForAction] = useState<Set<string>>(new Set());
@@ -44,22 +46,24 @@ export function RecipientSelector({ shareId, selectedRecipients, shareAlias, onS
   };
 
   const handleAddRecipient = async () => {
-    if (!newRecipient.trim()) return;
+    // The way the server stores an address, so the same one in capitals is seen as a duplicate.
+    const email = newRecipient.trim().toLowerCase();
+    if (!email) return;
 
-    if (!isValidEmail(newRecipient)) {
+    if (!isValidEmail(email)) {
       toast.error(t("recipientSelector.invalidEmail"));
       return;
     }
 
-    if (recipients.includes(newRecipient)) {
+    if (recipients.some((known) => known.toLowerCase() === email)) {
       toast.error(t("recipientSelector.duplicateEmail"));
       return;
     }
 
     setIsAddingRecipient(true);
     try {
-      await addRecipients(shareId, { emails: [newRecipient] });
-      setRecipients([...recipients, newRecipient]);
+      await addRecipients(shareId, { emails: [email] });
+      setRecipients([...recipients, email]);
       setNewRecipient("");
       toast.success(t("recipientSelector.addSuccess"));
       onSuccess();
@@ -100,38 +104,17 @@ export function RecipientSelector({ shareId, selectedRecipients, shareAlias, onS
   };
 
   const handleNotifySelected = async () => {
-    if (!shareAlias) return;
-
-    const emailsToNotify = Array.from(selectedForAction);
-    const link = `${window.location.origin}/s/${shareAlias}`;
-    const loadingToast = toast.loading(t("recipientSelector.sendingNotifications"));
-
-    try {
-      await notifyRecipients(shareId, { shareLink: link });
-      toast.dismiss(loadingToast);
-      toast.success(t("recipientSelector.bulkNotifySuccess", { count: emailsToNotify.length }));
-      setSelectedForAction(new Set());
-    } catch {
-      toast.dismiss(loadingToast);
-      toast.error(t("recipientSelector.bulkNotifyError"));
-    }
+    const emails = Array.from(selectedForAction);
+    const isSent = await notify(shareId, {
+      emails,
+      success: t("recipientSelector.bulkNotifySuccess", { count: emails.length }),
+      error: t("recipientSelector.bulkNotifyError"),
+    });
+    if (isSent) setSelectedForAction(new Set());
   };
 
-  const handleNotifyAll = async () => {
-    if (!shareAlias) return;
-
-    const link = `${window.location.origin}/s/${shareAlias}`;
-    const loadingToast = toast.loading(t("recipientSelector.sendingNotifications"));
-
-    try {
-      await notifyRecipients(shareId, { shareLink: link });
-      toast.dismiss(loadingToast);
-      toast.success(t("recipientSelector.notifySuccess"));
-    } catch {
-      toast.dismiss(loadingToast);
-      toast.error(t("recipientSelector.notifyError"));
-    }
-  };
+  const handleNotifyAll = () =>
+    notify(shareId, { success: t("recipientSelector.notifySuccess"), error: t("recipientSelector.notifyError") });
 
   const handleSelectAll = (checked: boolean) => {
     if (checked) {
@@ -154,18 +137,12 @@ export function RecipientSelector({ shareId, selectedRecipients, shareAlias, onS
   const isAllSelected = recipients.length > 0 && selectedForAction.size === recipients.length;
   const hasSelection = selectedForAction.size > 0;
 
-  const notifyOne = async (email: string) => {
-    const link = `${window.location.origin}/s/${shareAlias}`;
-    const loadingToast = toast.loading(t("recipientSelector.sendingNotifications"));
-    try {
-      await notifyRecipients(shareId, { shareLink: link });
-      toast.dismiss(loadingToast);
-      toast.success(t("recipientSelector.singleNotifySuccess", { email }));
-    } catch {
-      toast.dismiss(loadingToast);
-      toast.error(t("recipientSelector.singleNotifyError"));
-    }
-  };
+  const notifyOne = (email: string) =>
+    notify(shareId, {
+      emails: [email],
+      success: t("recipientSelector.singleNotifySuccess", { email }),
+      error: t("recipientSelector.singleNotifyError"),
+    });
 
   const canNotify = smtpEnabled === "true" && !!shareAlias;
 

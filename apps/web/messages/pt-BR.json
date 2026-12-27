@@ -137,11 +137,11 @@
       },
       "maxFileSize": {
         "title": "Maior arquivo",
-        "description": "Nenhum envio pode ser maior."
+        "description": "Nenhum envio pode ser maior. 0 ou vazio significa sem limite."
       },
       "maxTotalStoragePerUser": {
         "title": "Armazenamento por pessoa",
-        "description": "Quanto cada um pode guardar, a não ser que um grupo ou um limite próprio diga outra coisa."
+        "description": "Quanto cada um pode guardar, a não ser que um grupo ou um limite próprio diga outra coisa. 0 ou vazio significa sem limite."
       },
       "shareDefaultExpiryDays": {
         "title": "Links começam com data final de",
@@ -639,13 +639,18 @@
       "registration_disabled": "Registro via SSO está desativado.",
       "token_expired": "Token expirado. Tente novamente.",
       "config_error": "Erro de configuração. Contate o suporte.",
-      "auth_failed": "Falha na autenticação. Tente novamente."
+      "auth_failed": "Falha na autenticação. Tente novamente.",
+      "oauth_error": "O outro serviço não permitiu o login, ou você parou no meio. Tente novamente.",
+      "provider_disabled": "Esta forma de login está desativada.",
+      "state_expired": "Demorou demais. Faça login novamente.",
+      "email_in_use": "Já existe uma conta com este endereço de email. Faça login como antes.",
+      "no_email": "O outro serviço não informou um endereço de email confirmado."
     },
     "calm": {
       "showPassword": "Mostrar senha",
       "hidePassword": "Ocultar senha",
       "backToSignIn": "Voltar para o login",
-      "passwordRule": "Pelo menos 8 caracteres.",
+      "passwordRule": "Pelo menos {min} caracteres.",
       "continueWith": "Continuar com {provider}",
       "providerNotConfigured": "{provider} não está configurado corretamente. Fale com o seu administrador."
     }
@@ -1234,14 +1239,15 @@
     },
     "directLinkDescription": "URL direto para o arquivo de mídia",
     "htmlDescription": "Use este código para incorporar a mídia em páginas HTML",
-    "bbcodeDescription": "Use este código para incorporar a mídia em fóruns que suportam BBCode"
+    "bbcodeDescription": "Use este código para incorporar a mídia em fóruns que suportam BBCode",
+    "needsOpenShare": "Os links para incorporar este arquivo funcionam quando ele está em um compartilhamento sem senha, grupo ou limite de visualizações."
   },
   "emptyState": {
     "noFiles": "Nenhum arquivo enviado ainda",
     "uploadFile": "Enviar arquivo"
   },
   "errors": {
-    "invalidCredentials": "Email ou senha inválidos",
+    "invalidCredentials": "Email ou senha inválidos. Após várias tentativas erradas, o login fica pausado por um tempo.",
     "userNotFound": "Usuário não encontrado",
     "accountLocked": "Conta bloqueada. Tente novamente mais tarde",
     "unexpectedError": "Ocorreu um erro inesperado. Tente novamente",
@@ -1253,7 +1259,9 @@
     "Invalid two-factor authentication code": "Código de autenticação de dois fatores inválido",
     "Two-factor authentication required": "Autenticação de dois fatores necessária",
     "noUserData": "Nenhum dado do usuário",
-    "passwordAuthDisabled": "O login com senha está desativado neste servidor"
+    "passwordAuthDisabled": "O login com senha está desativado neste servidor",
+    "codeUsed": "Este código já foi usado. Aguarde o próximo.",
+    "signInExpired": "Demorou demais. Volte e digite sua senha novamente."
   },
   "fileActions": {
     "editFile": "Editar arquivo",
@@ -1340,7 +1348,8 @@
     "openFolder": "Abrir pasta",
     "errors": {
       "moveItemsFailed": "Falha ao mover itens. Tente novamente.",
-      "cannotMoveHere": "Não é possível mover itens para este local"
+      "cannotMoveHere": "Não é possível mover itens para este local",
+      "folderGone": "Esta pasta não existe mais. Você voltou para Meus arquivos."
     },
     "empty": {
       "title": "Nada aqui ainda",
@@ -1695,7 +1704,7 @@
     "storageFree": "{size} livres",
     "storageOnlyFree": "Só {size} livres",
     "storageNoLimit": "Sem limite",
-    "logoutFailed": "Sign out failed. Your session is still active. Try again."
+    "logoutFailed": "Não foi possível sair. Sua sessão ainda está ativa. Tente de novo."
   },
   "navigation": {
     "dashboard": "Painel"
@@ -1846,7 +1855,7 @@
       "accountHint": "Como você aparece para as pessoas com quem compartilha.",
       "usernameHint": "Usado para entrar, junto com o seu email.",
       "password": "Senha",
-      "passwordHint": "Pelo menos 8 caracteres. As outras sessões são encerradas.",
+      "passwordHint": "Pelo menos {min} caracteres. As outras sessões são encerradas. As chaves de API continuam funcionando até você removê-las.",
       "passwordTooShort": "Use pelo menos {count} caracteres.",
       "passwordMismatch": "As senhas não coincidem.",
       "changePassword": "Alterar senha",
@@ -1912,10 +1921,10 @@
       "monitoringLink": "Como configurar"
     },
     "verification": {
-      "password": "Current password",
-      "ready": "Verified. Save your password or email change within five minutes.",
-      "failed": "Verification failed. Try again.",
-      "provider": "Verify with {name}",
+      "password": "Senha atual",
+      "ready": "Verificado. Salve a nova senha ou o novo e-mail em até cinco minutos.",
+      "failed": "A verificação falhou. Tente de novo.",
+      "provider": "Verificar com {name}",
       "hintShort": "Só é preciso para mudar o e-mail ou a senha.",
       "passkeyInstead": "Verificar com uma chave de acesso"
     }
@@ -2042,7 +2051,7 @@
       "seconds": "{seconds}s",
       "ended": "Expirado",
       "maxSize": "Tamanho máx. do arquivo",
-      "perUpload": "Arquivos por envio",
+      "perUpload": "Arquivos no total",
       "transfer": "Transferência",
       "encrypted": "Criptografado",
       "linkOnly": "Somente pelo link",
@@ -2082,6 +2091,7 @@
     "sendingNotifications": "Enviando notificações...",
     "notifySuccess": "Destinatários notificados com sucesso",
     "notifyError": "Falha ao notificar destinatários",
+    "notifyPartly": "E-mail enviado para {sent}, não para {failed}: {emails}",
     "selectAll": "Selecionar todos",
     "selectedCount": "{count} selecionados",
     "selectRecipient": "Selecionar {email}",
@@ -2107,7 +2117,7 @@
       "lastNameRequired": "Sobrenome é obrigatório",
       "usernameMinLength": "Nome de usuário deve ter no mínimo 3 caracteres",
       "invalidEmail": "Email inválido",
-      "passwordMinLength": "Senha deve ter no mínimo 8 caracteres",
+      "passwordMinLength": "Senha deve ter no mínimo {min} caracteres",
       "success": "Usuário do administrador criado com sucesso!",
       "error": "Erro a criação de usuário do administrador"
     },
@@ -2149,7 +2159,7 @@
       "lastNameRequired": "Sobrenome é obrigatório",
       "usernameMinLength": "Nome de usuário deve ter pelo menos 3 caracteres",
       "invalidEmail": "Email inválido",
-      "passwordMinLength": "Senha deve ter pelo menos 8 caracteres",
+      "passwordMinLength": "Senha deve ter pelo menos {min} caracteres",
       "passwordsMatch": "As senhas devem coincidir"
     },
     "messages": {
@@ -2171,9 +2181,11 @@
   },
   "releaseNotes": {
     "items": {
-      "security": "Segurança: o Next.js 15.5.31 fecha uma execução remota de código na otimização de imagens, as bibliotecas do servidor recebem suas correções publicadas e um compartilhamento aceita no máximo 1000 arquivos ou pastas e 100 destinatários por solicitação.",
-      "notices": "Avisos de atualização no canto inferior direito para administradores. Uma atualização de segurança obrigatória aparece em vermelho e fica até você atualizar; uma atualização recomendada (laranja) e uma nova versão (azul) podem ser ocultadas até a próxima versão. Depois de uma atualização, um aviso verde a confirma.",
-      "saving": "As configurações são salvas por bloco: Salvar aparece logo abaixo da sua alteração e vira Salvo ali mesmo, sem aviso no canto. Ao sair de uma página com alterações não salvas, você recebe uma pergunta antes."
+      "security": "Segurança: o servidor de armazenamento incluído foi substituído por um com manutenção, que fecha três falhas conhecidas do antigo. As páginas executam apenas os scripts do próprio Amfora, e os visitantes veem menos dados de um compartilhamento e do seu dono.",
+      "sharing": "Marcar um arquivo dentro de uma pasta compartilha só esse arquivo. Antes da 2.6.1 a pasta inteira era compartilhada sem aviso. Compartilhamentos antigos mantêm essa pasta: abra o compartilhamento e escolha Adicionar arquivos para tirá-la.",
+      "views": "O limite de visualizações agora vale também para downloads, arquivos zip e incorporações, e os avisos vão apenas para as pessoas escolhidas.",
+      "signin": "Lembrar este dispositivo funciona; marque mais uma vez nos dispositivos em que já estava marcado. Códigos errados contam para a pausa, e o último administrador ativo não pode ser removido.",
+      "files": "Voltar, Avançar e endereços salvos funcionam em Meus arquivos, um envio fica na pasta em que você o começou, e um link de recebimento diz quais arquivos chegaram."
     }
   },
   "resetPassword": {
@@ -2570,7 +2582,8 @@
         "selectAtLeastOneFile": "Selecione pelo menos um arquivo",
         "provideNameOrEmail": "Informe seu nome ou email",
         "provideNameRequired": "O nome é necessário",
-        "provideEmailRequired": "O email é necessário"
+        "provideEmailRequired": "O email é necessário",
+        "fileEmpty": "Este arquivo está vazio"
       },
       "fileDropzone": {
         "dragActive": "Solte os arquivos aqui",
@@ -2621,6 +2634,11 @@
         "title": "Link expirado",
         "description": "Este link de recebimento expirou e não está mais aceitando arquivos.",
         "contactOwner": "Entre em contato com o proprietário do link se precisar enviar arquivos."
+      },
+      "partial": {
+        "title": "{sent} de {total} arquivos enviados",
+        "none": "Nenhum arquivo enviado",
+        "description": "Não enviados: {names}. O motivo aparece ao lado de cada arquivo."
       }
     },
     "components": {
@@ -3108,14 +3126,16 @@
       "loadFailed": "Falha ao carregar configurações",
       "updateFailed": "Falha ao atualizar configurações",
       "passwordAuthRequiresProvider": "Não é possível desativar a autenticação por senha sem ter pelo menos um provedor de autenticação ativo",
-      "defaultTooLong": "O padrão não pode ser maior que o máximo de {days, plural, one {# dia} other {# dias}}."
+      "defaultTooLong": "O padrão não pode ser maior que o máximo de {days, plural, one {# dia} other {# dias}}.",
+      "wholeNumber": "Digite um número inteiro de {min} a {max}.",
+      "minutes": "Digite um número de minutos de {min} a {max}.",
+      "webAddress": "Digite um endereço que comece com https:// ou http://, ou deixe vazio."
     },
     "messages": {
       "noChanges": "Nenhuma alteração para salvar",
       "updateSuccess": "Configurações de {group} atualizadas com sucesso",
-      "smtpTestSuccess": "Conexão SMTP bem-sucedida! Sua configuração de email está funcionando corretamente.",
-      "smtpTestFailed": "Falha na conexão SMTP: {error}",
-      "smtpTestGenericError": "Falha ao testar conexão SMTP. Verifique suas configurações e tente novamente.",
+      "smtpTestSuccess": "Email de teste enviado para {email}. Veja se ele chega.",
+      "smtpTestFailed": "O email de teste não foi enviado: {error}",
       "smtpNotEnabled": "SMTP não está ativado. Ative o SMTP primeiro.",
       "smtpMissingHostPort": "Preencha o host e a porta SMTP antes de testar.",
       "smtpMissingAuth": "Preencha o nome de usuário e senha SMTP, ou ative a opção 'sem autenticação'."
@@ -3134,7 +3154,7 @@
     "calm": {
       "subline": "Como este servidor se comporta.",
       "noLimit": "Sem limite",
-      "smtpTestHint": "Usa os valores acima, mesmo antes de você salvar.",
+      "smtpTestHint": "Vai para o seu próprio endereço de email. Usa os valores acima, mesmo antes de você salvar.",
       "units": {
         "seconds": "segundos",
         "unit": "Unidade",
@@ -3440,7 +3460,6 @@
     "recipientsUpdateError": "Falha ao atualizar destinatários",
     "linkGenerateSuccess": "Link de compartilhamento gerado com sucesso",
     "linkGenerateError": "Falha ao gerar link de compartilhamento",
-    "notifyLoading": "Enviando notificações...",
     "notifySuccess": "Destinatários notificados com sucesso",
     "notifyError": "Falha ao notificar destinatários",
     "bulkDeleteError": "Falha ao excluir compartilhamentos",
@@ -3659,7 +3678,8 @@
         "none": "Sem data de fim",
         "ended": "Encerrado em {date}",
         "today": "Hoje",
-        "tomorrow": "Amanhã"
+        "tomorrow": "Amanhã",
+        "usedUp": "Esgotado"
       },
       "panel": {
         "details": "Detalhes",
@@ -3854,7 +3874,8 @@
         "• Salve estes códigos em um local seguro",
         "• Cada código de backup só pode ser usado uma vez",
         "• Você pode gerar novos códigos a qualquer momento"
-      ]
+      ],
+      "confirmNew": "Digite sua senha. Os códigos que você tem agora deixarão de funcionar."
     },
     "verification": {
       "title": "Autenticação de dois fatores",
@@ -3982,7 +4003,8 @@
       "expired": "Expirado",
       "inactive": "Inativo",
       "protected": "Protegido",
-      "public": "Público"
+      "public": "Público",
+      "usedUp": "Esgotado"
     },
     "showPassword": "Mostrar senha",
     "hidePassword": "Ocultar senha",
@@ -4235,7 +4257,7 @@
         "descriptionCreate": "A pessoa pode entrar já com este nome de usuário e senha.",
         "descriptionEdit": "Altere os dados de @{username}.",
         "newPassword": "Nova senha",
-        "passwordHint": "Pelo menos 8 caracteres.",
+        "passwordHint": "Pelo menos {min} caracteres.",
         "storageLimit": "Limite de armazenamento",
         "storageLimitHint": "Deixe vazio para usar o padrão da instalação.",
         "storageDefault": "Padrão: {size}"
@@ -4276,7 +4298,7 @@
     "usernameLength": "O nome de usuário deve ter pelo menos 3 caracteres",
     "usernameSpaces": "O nome de usuário não pode conter espaços",
     "invalidEmail": "Insira um endereço de email válido",
-    "passwordLength": "A senha deve ter pelo menos 8 caracteres",
+    "passwordLength": "A senha deve ter pelo menos {min} caracteres",
     "passwordsMatch": "As senhas devem coincidir",
     "emailRequired": "Email é obrigatório",
     "emailOrUsernameRequired": "Email ou nome de usuário é obrigatório",

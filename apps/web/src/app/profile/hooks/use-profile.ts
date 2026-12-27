@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { z } from "zod";
 
 import { useAuth } from "@/contexts/auth-context";
+import { usePasswordMinLength } from "@/hooks/use-password-min-length";
 import { getCurrentUser, removeAvatar, updateUser, uploadAvatar } from "@/http/endpoints";
 import { rebaseValues } from "@/lib/block-save";
 
@@ -19,7 +20,7 @@ const accountOf = (source: Partial<Record<(typeof ACCOUNT_FIELDS)[number], unkno
     string
   >;
 
-const createSchemas = (t: (key: string) => string) => ({
+const createSchemas = (t: ReturnType<typeof useTranslations>, minLength: number) => ({
   profileSchema: z.object({
     firstName: z.string().min(1, t("validation.firstNameRequired")),
     lastName: z.string().min(1, t("validation.lastNameRequired")),
@@ -34,8 +35,8 @@ const createSchemas = (t: (key: string) => string) => ({
   passwordSchema: z
     .object({
       currentPassword: z.string().optional(),
-      newPassword: z.string().min(8, t("validation.passwordLength")),
-      confirmPassword: z.string().min(8, t("validation.passwordLength")),
+      newPassword: z.string().min(minLength, t("validation.passwordLength", { min: minLength })),
+      confirmPassword: z.string().min(minLength, t("validation.passwordLength", { min: minLength })),
     })
     .refine((data) => data.newPassword === data.confirmPassword, {
       error: t("validation.passwordsMatch"),
@@ -48,9 +49,9 @@ export type ProfileFormData = z.infer<ReturnType<typeof createSchemas>["profileS
 
 export function useProfile() {
   const t = useTranslations();
-  const { profileSchema, passwordSchema } = createSchemas(t);
+  const { profileSchema, passwordSchema } = createSchemas(t, usePasswordMinLength());
 
-  const { setUser } = useAuth();
+  const { user: signedIn, setUser } = useAuth();
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [userData, setUserData] = useState<any>(null);
@@ -148,7 +149,8 @@ export function useProfile() {
       const updatedUser = response.data;
 
       setUserData(updatedUser);
-      setUser(updatedUser);
+      // The answer has the account, not how it signs in.
+      setUser({ ...signedIn, ...updatedUser });
       toast.success(t("profile.messages.imageSuccess"));
     } catch {
       toast.error(t("profile.errors.imageFailed"));
@@ -163,7 +165,8 @@ export function useProfile() {
       const updatedUser = response.data;
 
       setUserData(updatedUser);
-      setUser(updatedUser);
+      // The answer has the account, not how it signs in.
+      setUser({ ...signedIn, ...updatedUser });
       toast.success(t("profile.messages.imageRemoved"));
     } catch {
       toast.error(t("profile.errors.imageRemoveFailed"));

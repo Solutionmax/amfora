@@ -68,11 +68,14 @@ class DownloadUrlCache {
       return cached.url;
     }
 
-    const response = await getDownloadUrl(objectName, options, isPreview);
-    const url = response.data.url;
+    // As a request param the password is encoded on its way into the header, so any character works.
+    const password = options?.headers?.["x-share-password"];
+    const response = await getDownloadUrl(objectName, password ? { params: { password } } : undefined, isPreview);
+    const { url, expiresIn } = response.data;
     const entry: CacheEntry = {
       url,
-      expires: now + this.CACHE_DURATION,
+      // A link of a group share, or of a share that is about to end, lives shorter than an hour.
+      expires: now + Math.min(this.CACHE_DURATION, expiresIn * 1000),
       createdAt: now,
     };
 

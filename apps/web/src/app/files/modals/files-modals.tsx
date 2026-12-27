@@ -54,6 +54,7 @@ export function FilesModals({
         file={fileManager.previewFile || { name: "", objectName: "" }}
         isOpen={!!fileManager.previewFile}
         onClose={() => fileManager.setPreviewFile(null)}
+        isOwner
       />
 
       <ShareItemModal

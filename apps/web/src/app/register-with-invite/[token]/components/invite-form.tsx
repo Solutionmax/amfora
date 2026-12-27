@@ -8,6 +8,7 @@ import { PasswordField } from "@/components/auth/password-field";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/form-section";
 import { Input } from "@/components/ui/input";
+import { usePasswordMinLength } from "@/hooks/use-password-min-length";
 
 export interface RegisterFormData {
   firstName: string;
@@ -31,6 +32,7 @@ export function InviteForm({
   isSubmitting: boolean;
 }) {
   const t = useTranslations();
+  const minLength = usePasswordMinLength();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const {
@@ -98,7 +100,7 @@ export function InviteForm({
       <Field
         label={t("registerWithInvite.labels.password")}
         htmlFor="invite-password"
-        hint={t("auth.calm.passwordRule")}
+        hint={t("auth.calm.passwordRule", { min: minLength })}
         error={errors.password?.message}
       >
         <PasswordField
@@ -108,8 +110,11 @@ export function InviteForm({
           onToggleVisible={() => setShowPassword(!showPassword)}
           aria-invalid={!!errors.password}
           {...register("password", {
-            required: t("registerWithInvite.validation.passwordMinLength"),
-            minLength: { value: 8, message: t("registerWithInvite.validation.passwordMinLength") },
+            required: t("registerWithInvite.validation.passwordMinLength", { min: minLength }),
+            minLength: {
+              value: minLength,
+              message: t("registerWithInvite.validation.passwordMinLength", { min: minLength }),
+            },
           })}
         />
       </Field>

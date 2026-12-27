@@ -2,6 +2,8 @@ import { randomBytes } from "crypto";
 import bcrypt from "bcryptjs";
 
 import { prisma } from "../../shared/prisma";
+import { storedForms, storedToken } from "../auth/link-token";
+import { isNameFree } from "../user/identity";
 
 export class InviteService {
   async generateInviteToken(adminUserId: string): Promise<{ token: string; expiresAt: Date }> {
@@ -11,7 +13,7 @@ export class InviteService {
 
     await prisma.inviteToken.create({
       data: {
-        token,
+        token: storedToken(token),
         expiresAt,
         createdBy: adminUserId,
       },
@@ -21,9 +23,7 @@ export class InviteService {
   }
 
   async validateInviteToken(token: string): Promise<{ valid: boolean; used?: boolean; expired?: boolean }> {
-    const inviteToken = await prisma.inviteToken.findUnique({
-      where: { token },
-    });
+    const inviteToken = await prisma.inviteToken.findFirst({ where: { token: { in: storedForms(token) } } });
 
     if (!inviteToken) {
       return { valid: false };
@@ -60,25 +60,13 @@ export class InviteService {
       throw new Error("Invalid invite link");
     }
 
-    const existingUser = await prisma.user.findFirst({
-      where: {
-        OR: [{ username: data.username }, { email: data.email }],
-      },
-    });
-
-    if (existingUser) {
-      if (existingUser.username === data.username) {
-        throw new Error("Username already exists");
-      }
-      if (existingUser.email === data.email) {
-        throw new Error("Email already exists");
-      }
-    }
+    if (!(await isNameFree(data.username))) throw new Error("Username already exists");
+    if (!(await isNameFree(data.email))) throw new Error("Email already exists");
 
     const hashedPassword = await bcrypt.hash(data.password, 10);
     const result = await prisma.$transaction(async (tx) => {
       const consumed = await tx.inviteToken.updateMany({
-        where: { token: data.token, usedAt: null, expiresAt: { gt: new Date() } },
+        where: { token: { in: storedForms(data.token) }, usedAt: null, expiresAt: { gt: new Date() } },
         data: { usedAt: new Date() },
       });
       if (consumed.count !== 1) throw new Error("Invalid, expired or already used invite link");

@@ -1,8 +1,31 @@
 import JSZip from "jszip";
 
+import { zipEntryNames } from "./zip-entries";
+
+/** A file with its path in the zip. Without a url it is an empty folder. */
 interface DownloadItem {
-  url: string;
+  url: string | null;
   name: string;
+}
+
+/** Fetches every file and puts it in a zip. One that cannot be fetched stops the whole. */
+export async function buildZip(items: DownloadItem[]): Promise<JSZip> {
+  const zip = new JSZip();
+  const names = zipEntryNames(items.map((item) => item.name));
+
+  await Promise.all(
+    items.map(async (item, index) => {
+      if (item.url === null) {
+        zip.folder(names[index]);
+        return;
+      }
+      const response = await fetch(item.url);
+      if (!response.ok) throw new Error(`Failed to download ${item.name}`);
+      // An ArrayBuffer and not a Blob, which only a browser can read back.
+      zip.file(names[index], await response.arrayBuffer());
+    })
+  );
+  return zip;
 }
 
 /**
@@ -11,24 +34,7 @@ interface DownloadItem {
  * @param zipName Name for the ZIP file
  */
 export async function downloadFilesAsZip(items: DownloadItem[], zipName: string): Promise<void> {
-  const zip = new JSZip();
-
-  // Download all files and add to ZIP
-  const promises = items.map(async (item) => {
-    try {
-      const response = await fetch(item.url);
-      if (!response.ok) {
-        throw new Error(`Failed to download ${item.name}`);
-      }
-      const blob = await response.blob();
-      zip.file(item.name, blob);
-    } catch (error) {
-      console.error(`Error downloading ${item.name}:`, error);
-      throw error;
-    }
-  });
-
-  await Promise.all(promises);
+  const zip = await buildZip(items);
 
   // Generate ZIP file
   const zipBlob = await zip.generateAsync({ type: "blob" });

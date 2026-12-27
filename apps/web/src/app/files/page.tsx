@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { ProtectedRoute } from "@/components/auth/protected-route";
 import { sharesByItem } from "@/components/files/item-shares";
+import { isScanBlocked } from "@/components/files/scan-status";
 import { GlobalDropZone } from "@/components/general/global-drop-zone";
 import { FileManagerLayout } from "@/components/layout/file-manager-layout";
 import { MoveItemsModal } from "@/components/modals/move-items-modal";
@@ -17,6 +18,7 @@ import { listFolders, moveFolder } from "@/http/endpoints/folders";
 import type { Share } from "@/http/endpoints/shares/types";
 import { getCachedDownloadUrl } from "@/lib/download-url-cache";
 import { formatFileSize } from "@/utils/format-file-size";
+import { downloadItemsOf, folderEntries, leaveOut } from "@/utils/zip-entries";
 import { FileDetailColumn, FileDetailSheet, type FileDetailActions } from "./components/file-detail";
 import { FilesViewManager } from "./components/files-view-manager";
 import { FolderCrumbs, type DroppedItem } from "./components/folder-crumbs";
@@ -140,49 +142,18 @@ export default function FilesPage() {
 
   const handleFolderDownload = async (folderId: string, folderName: string) => {
     try {
-      // Get all files in this folder and subfolders recursively with their paths
-      const getFolderFilesWithPath = (
-        targetFolderId: string,
-        currentPath: string = ""
-      ): Array<{ file: File; path: string }> => {
-        const filesWithPath: Array<{ file: File; path: string }> = [];
-
-        // Get direct files in this folder
-        const directFiles = allFiles.filter((f) => f.folderId === targetFolderId);
-        directFiles.forEach((file) => {
-          filesWithPath.push({ file, path: currentPath });
-        });
-
-        // Get subfolders and process them recursively
-        const subfolders = allFolders.filter((f) => f.parentId === targetFolderId);
-        for (const subfolder of subfolders) {
-          const subfolderPath = currentPath ? `${currentPath}/${subfolder.name}` : subfolder.name;
-          filesWithPath.push(...getFolderFilesWithPath(subfolder.id, subfolderPath));
-        }
-
-        return filesWithPath;
-      };
-
-      const folderFilesWithPath = getFolderFilesWithPath(folderId);
-
-      if (folderFilesWithPath.length === 0) {
-        toast.error(t("shareManager.noFilesToDownload"));
+      const { entries, leftOut } = leaveOut(folderEntries(allFiles, allFolders, folderId), isScanBlocked);
+      if (!entries.some((entry) => entry.file)) {
+        toast.error(
+          leftOut > 0 ? t("share.messages.filesLeftOut", { count: leftOut }) : t("shareManager.noFilesToDownload")
+        );
         return;
       }
 
       const loadingToast = toast.loading(t("shareManager.creatingZip"));
 
       try {
-        // Get presigned URLs for all files with their relative paths
-        const downloadItems = await Promise.all(
-          folderFilesWithPath.map(async ({ file, path }) => {
-            const url = await getCachedDownloadUrl(file.objectName);
-            return {
-              url,
-              name: path ? `${path}/${file.name}` : file.name,
-            };
-          })
-        );
+        const downloadItems = await downloadItemsOf(entries, (file) => getCachedDownloadUrl(file.objectName));
 
         // Create ZIP with all files
         const { downloadFilesAsZip } = await import("@/utils/zip-download");
@@ -191,6 +162,7 @@ export default function FilesPage() {
 
         toast.dismiss(loadingToast);
         toast.success(t("shareManager.zipDownloadSuccess"));
+        if (leftOut > 0) toast.warning(t("share.messages.filesLeftOut", { count: leftOut }));
       } catch (error) {
         toast.dismiss(loadingToast);
         toast.error(t("shareManager.zipDownloadError"));

@@ -18,7 +18,6 @@ export default function ReverseShareUploadPage() {
     currentPassword,
     isLoading,
     isPasswordModalOpen,
-    hasUploadedSuccessfully,
     isMaxFilesReached,
     hasError,
     isLinkInactive,
@@ -26,7 +25,6 @@ export default function ReverseShareUploadPage() {
     isLinkExpired,
     handlePasswordSubmit,
     handlePasswordModalClose,
-    handleUploadSuccess,
   } = useReverseShareUpload({ alias: shareAlias });
 
   if (isLoading) {
@@ -58,8 +56,6 @@ export default function ReverseShareUploadPage() {
       password={currentPassword}
       alias={shareAlias}
       isMaxFilesReached={hasError ? false : isMaxFilesReached}
-      hasUploadedSuccessfully={hasError ? false : hasUploadedSuccessfully}
-      onUploadSuccess={handleUploadSuccess}
       isLinkInactive={hasError && isLinkInactive}
       isLinkNotFound={hasError && isLinkNotFound}
       isLinkExpired={hasError && isLinkExpired}

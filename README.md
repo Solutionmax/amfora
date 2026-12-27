@@ -1,6 +1,6 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/readme/title-dark.webp">
-  <img src="docs/readme/title-light.webp" alt="Amfora. Self hosted file sharing: send files, receive files and keep them on storage you control. Apache 2.0, Docker on amd64 and arm64, bundled MinIO or your own S3 bucket." width="100%">
+  <img src="docs/readme/title-light.webp" alt="Amfora. Self hosted file sharing: send files, receive files and keep them on storage you control. Apache 2.0, Docker on amd64 and arm64, built in storage or your own S3 bucket." width="100%">
 </picture>
 
 <picture>
@@ -33,8 +33,8 @@ Amfora is a self hosted workspace for sending and receiving files. Upload files
 to storage you control, turn them into a guarded share, or give someone a
 browser link where they can send files back without creating an account.
 
-It runs as one Docker container with SQLite and a bundled MinIO, or with your
-own S3 compatible bucket. Recipients and senders only need a browser.
+It runs as one Docker container with SQLite and a bundled storage server, or
+with your own S3 compatible bucket. Recipients and senders only need a browser.
 
 ### One link, with the rules you set
 
@@ -133,7 +133,7 @@ the passwords that go with them.
 | **Virus scan** | Optional. Every uploaded file is checked with ClamAV, and a file that is infected or still being checked cannot be downloaded. Off unless you set `CLAMAV_HOST`. See [docs/VIRUS-SCAN.md](docs/VIRUS-SCAN.md). |
 | **API** | API keys with read or full access for other tools. See [docs/API.md](docs/API.md). |
 | **Monitoring** | Figures in the Prometheus format for Prometheus and Zabbix, readable with the API key of an administrator. See [docs/MONITORING.md](docs/MONITORING.md). |
-| **Storage** | Bundled MinIO or an external S3 compatible provider, on infrastructure you control. |
+| **Storage** | A bundled storage server ([Silo](https://github.com/pgsty/silo), the maintained continuation of MinIO) or an external S3 compatible provider, on infrastructure you control. |
 | **Branding** | Application name, description, logo, accent colour, font, corner radius, default language and the layout of the public pages (Stage, Workbench or Seal), all stored on the server. The preview shows the real download, sign in and receive pages and the share mail, and emails carry your logo. A [brandpack](https://amfora.solutionmax.net/brandpack/) removes the "Powered by Amfora" credit and unlocks a background image and custom CSS. |
 | **Access** | User invitations, roles, deactivation, trusted devices and TOTP two factor authentication with backup codes. Optional OAuth2 and OIDC sign in. |
 | **Sign in security** | Passkeys, an optional requirement that administrators or everyone set up two step sign in or a passkey, and a reset of the two step sign in of another user. |
@@ -275,7 +275,7 @@ Keep the previous image until the new one runs, so you can switch back.
 
 ## Storage and deployment
 
-The image includes a private MinIO storage service. You can use an
+The image includes a private storage server, Silo. You can use an
 external S3 compatible provider instead:
 
 ```yaml
@@ -292,7 +292,7 @@ environment:
 `STORAGE_URL` is the browser facing URL used for generated upload and download
 requests. Put both the app and that storage endpoint behind HTTPS, keep the API
 on the private container network, and set `SECURE_SITE=true` for secure cookies.
-Configure HSTS at the HTTPS reverse proxy.
+On an HTTPS address Amfora sends HSTS for its own host, for one year.
 
 The seeded workspace defaults to a 1 GiB maximum file size and 10 GiB maximum
 storage per user; an administrator can change those limits in Settings, and set
@@ -357,7 +357,7 @@ is available.
 ## Backups and upgrades
 
 For bundled storage, back up the persistent `/app/server` directory, including
-`prisma/amfora.db`, `minio-data`, and the generated storage credentials. For
+`prisma/amfora.db`, `minio-data`, and the hidden files next to them. For
 external S3, back up the SQLite database and the S3 bucket according to the
 provider’s procedure. Keep the persistent volume when replacing the image;
 startup applies schema changes and seeds missing configuration/provider data.
@@ -395,6 +395,13 @@ bottom right corner, a signed security level for releases and a security update
 for Next.js and the server libraries: install it soon. The full list is in the
 [2.6.0 release notes](docs/RELEASE-2.6.0.md).
 
+Upgrading to 2.6.1 replaces the bundled storage server by one that keeps new files
+in a newer format. Your files stay in place and nothing is asked, but 2.6.0 and
+older cannot open files that were added after the upgrade: **copy `/app/server`
+before you upgrade.** It is a security release, install it soon. Shares made before
+2.6.1 can hold a whole folder where one file was ticked; the
+[2.6.1 release notes](docs/RELEASE-2.6.1.md) say how to check that.
+
 Installations created under Palmr are migrated from `prisma/palmr.db` to
 `prisma/amfora.db`, while an existing internal bucket is preserved when no
 explicit bucket override is supplied. Verify a test share and download after
@@ -406,7 +413,8 @@ To recover a password from a trusted operator shell:
 docker compose exec amfora sh -lc 'cd /app/amfora-app && ./reset-password.sh'
 ```
 
-Use `--list` to list users. This tool bypasses normal account flows.
+Use `--list` to list users. This tool bypasses normal account flows: it also lifts a pause after wrong
+passwords, and it can make an inactive user active again.
 
 ## Security
 
@@ -466,7 +474,7 @@ modification notices are in [NOTICE](NOTICE).
 ## Licence and attribution
 
 Amfora is licensed under the Apache License 2.0; see [LICENSE](LICENSE). The
-bundled `minio` and `mc` programs are separate, unmodified AGPL 3.0 programs
+bundled `silo` and `mcli` programs are separate, unmodified AGPL 3.0 programs
 redistributed with the image. See [NOTICE](NOTICE) and
 [`LICENSES/AGPL-3.0.txt`](LICENSES/AGPL-3.0.txt) for attribution and source
 information.

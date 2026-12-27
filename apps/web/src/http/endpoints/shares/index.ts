@@ -169,7 +169,7 @@ export const getShareByAlias = <TData = GetShareByAliasResult>(
 };
 
 /**
- * Send email notification with share link to all recipients
+ * Send email notification with share link to the named recipients, or to all of them
  * @summary Send email notification to share recipients
  */
 export const notifyRecipients = <TData = NotifyRecipientsResult>(

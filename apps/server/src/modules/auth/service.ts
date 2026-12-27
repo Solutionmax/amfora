@@ -1,15 +1,29 @@
-import crypto from "node:crypto";
+import type { User } from "@prisma/client";
 import bcrypt from "bcryptjs";
 
 import { prisma } from "../../shared/prisma";
 import { ConfigService } from "../config/service";
 import { EmailService } from "../email/service";
-import { TwoFactorService } from "../two-factor/service";
+import { InvalidCodeError, TwoFactorService } from "../two-factor/service";
 import { UserResponseSchema } from "../user/dto";
 import { PrismaUserRepository } from "../user/repository";
 import { LoginInput } from "./dto";
+import { storedForms, storedToken } from "./link-token";
+import { BLOCKED_MESSAGE, clearFailures, countFailure, isBlocked } from "./login-attempts";
 import { challengeHash, createLoginChallenge, credentialFingerprint, validLoginChallenge } from "./login-challenge";
+import { newSecret } from "./session";
 import { TrustedDeviceService } from "./trusted-device.service";
+
+const INVALID_CREDENTIALS = "Invalid credentials";
+/** Nobody has this password. */
+const nobodysPassword = bcrypt.hash(newSecret(), 10);
+
+/** Everybody without the right password gets the same message; the reason is for the activity log. */
+export class SignInRefused extends Error {
+  constructor(readonly reason: string) {
+    super(INVALID_CREDENTIALS);
+  }
+}
 
 export class AuthService {
   private userRepository = new PrismaUserRepository();
@@ -18,82 +32,54 @@ export class AuthService {
   private twoFactorService = new TwoFactorService();
   private trustedDeviceService = new TrustedDeviceService();
 
+  /**
+   * The account that goes with this name and password. Whoever does not have the right password is
+   * told the same, whatever the reason: unknown, blocked, or an account of an external provider.
+   */
+  private async provePassword(name: string, password: string): Promise<User> {
+    const candidates = await this.userRepository.findSignInCandidates(name);
+    let user: User | undefined;
+    // Without an account or a password there is still a comparison, so the answer takes as long.
+    for (const candidate of candidates.length > 0 ? candidates : [null]) {
+      const isRight = await bcrypt.compare(password, candidate?.password ?? (await nobodysPassword));
+      if (candidate?.password && isRight) {
+        user = candidate;
+        break;
+      }
+    }
+    // A name from before 2.6.1 can be the address of somebody else. The right password for one account
+    // is then a wrong guess for the one before it.
+    for (const other of user ? candidates.slice(0, candidates.indexOf(user)) : [])
+      if (other.password && !(await isBlocked(other.id))) await countFailure(other.id);
+
+    if (!user) {
+      let reason = INVALID_CREDENTIALS;
+      for (const candidate of candidates) {
+        if (!candidate.password) reason = "This account signs in with an external provider";
+        else if (await isBlocked(candidate.id)) reason = BLOCKED_MESSAGE;
+        else await countFailure(candidate.id);
+      }
+      throw new SignInRefused(reason);
+    }
+
+    // The right password too: another answer here would tell a guesser to come back after the pause.
+    if (await isBlocked(user.id)) throw new SignInRefused(BLOCKED_MESSAGE);
+    if (!user.isActive) throw new Error("Account is inactive. Please contact an administrator.");
+    return user;
+  }
+
   async login(data: LoginInput, userAgent?: string, ipAddress?: string, trustedToken?: string) {
     const passwordAuthEnabled = await this.configService.getValue("passwordAuthEnabled");
     if (passwordAuthEnabled === "false") {
       throw new Error("Password authentication is disabled. Please use an external authentication provider.");
     }
 
-    const user = await this.userRepository.findUserByEmailOrUsername(data.emailOrUsername);
-    if (!user) {
-      throw new Error("Invalid credentials");
-    }
-
-    if (!user.isActive) {
-      throw new Error("Account is inactive. Please contact an administrator.");
-    }
-
-    const maxAttempts = Number(await this.configService.getValue("maxLoginAttempts"));
-    const blockDurationSeconds = Number(await this.configService.getValue("loginBlockDuration"));
-    const blockDuration = blockDurationSeconds * 1000;
-
-    const loginAttempt = await prisma.loginAttempt.findUnique({
-      where: { userId: user.id },
-    });
-
-    if (loginAttempt) {
-      if (loginAttempt.attempts >= maxAttempts && Date.now() - loginAttempt.lastAttempt.getTime() < blockDuration) {
-        const remainingTime = Math.ceil(
-          (blockDuration - (Date.now() - loginAttempt.lastAttempt.getTime())) / 1000 / 60
-        );
-        throw new Error(`Too many failed attempts. Please try again in ${remainingTime} minutes.`);
-      }
-
-      if (Date.now() - loginAttempt.lastAttempt.getTime() >= blockDuration) {
-        await prisma.loginAttempt.delete({
-          where: { userId: user.id },
-        });
-      }
-    }
-
-    if (!user.password) {
-      throw new Error("This account uses external authentication. Please use the appropriate login method.");
-    }
-
-    const isValid = await bcrypt.compare(data.password, user.password);
-
-    if (!isValid) {
-      await prisma.loginAttempt.upsert({
-        where: { userId: user.id },
-        create: {
-          userId: user.id,
-          attempts: 1,
-          lastAttempt: new Date(),
-        },
-        update: {
-          attempts: {
-            increment: 1,
-          },
-          lastAttempt: new Date(),
-        },
-      });
-
-      throw new Error("Invalid credentials");
-    }
-
-    if (loginAttempt) {
-      await prisma.loginAttempt.delete({
-        where: { userId: user.id },
-      });
-    }
+    const user = await this.provePassword(data.emailOrUsername, data.password);
 
     const has2FA = await this.twoFactorService.isEnabled(user.id);
 
-    if (has2FA) {
-      if (trustedToken && (await this.trustedDeviceService.isDeviceTrusted(user.id, trustedToken))) {
-        return { ...UserResponseSchema.parse(user), sessionVersion: user.sessionVersion };
-      }
-
+    // With a second step the failures stay until that is done too, or a password alone would clear them.
+    if (has2FA && !(trustedToken && (await this.trustedDeviceService.isDeviceTrusted(user, trustedToken)))) {
       return {
         requiresTwoFactor: true,
         userId: user.id,
@@ -102,6 +88,7 @@ export class AuthService {
       };
     }
 
+    await clearFailures(user.id);
     return { ...UserResponseSchema.parse(user), sessionVersion: user.sessionVersion };
   }
 
@@ -117,69 +104,64 @@ export class AuthService {
       where: { id: userId },
     });
 
-    if (!user) {
-      throw new Error("User not found");
-    }
-
-    if (!user.isActive) {
-      throw new Error("Account is inactive. Please contact an administrator.");
-    }
-
+    if (!user) throw new Error("Login challenge is invalid or expired");
     if (!challengeId || challengeId.length !== 64) throw new Error("Password verification required");
     const id = challengeHash(challengeId);
     const challenge = await prisma.loginChallenge.findUnique({ where: { id } });
     if (!validLoginChallenge(challenge, userId, credentialFingerprint(user)))
       throw new Error("Login challenge is invalid or expired");
+    if (!user.isActive) throw new Error("Account is inactive. Please contact an administrator.");
+    if (await isBlocked(userId)) throw new Error(BLOCKED_MESSAGE);
     const attempt = await prisma.loginChallenge.updateMany({
       where: { id, attempts: { lt: 5 }, expiresAt: { gt: new Date() } },
       data: { attempts: { increment: 1 } },
     });
     if (attempt.count !== 1) throw new Error("Login challenge is invalid or expired");
 
-    const verificationResult = await this.twoFactorService.verifyToken(userId, token);
-
-    if (!verificationResult.success) {
-      throw new Error("Invalid two-factor authentication code");
+    try {
+      await this.twoFactorService.verifyToken(userId, token);
+    } catch (error) {
+      // Counts for the account like a wrong password, so a new password step gives no new tries.
+      if (error instanceof InvalidCodeError) await countFailure(userId);
+      throw error;
     }
-
-    await prisma.loginAttempt.deleteMany({
-      where: { userId },
-    });
 
     const consumed = await prisma.loginChallenge.deleteMany({ where: { id, expiresAt: { gt: new Date() } } });
     if (consumed.count !== 1) throw new Error("Login challenge has already been used");
+    await clearFailures(userId);
 
     return { ...UserResponseSchema.parse(user), sessionVersion: user.sessionVersion };
   }
 
+  /**
+   * Somebody asks for a reset link. They get no word about whether the account exists or the mail
+   * went out, so the mail is not waited for and an error only goes to the log.
+   */
   async requestPasswordReset(email: string) {
     const passwordAuthEnabled = await this.configService.getValue("passwordAuthEnabled");
     if (passwordAuthEnabled === "false") {
       throw new Error("Password authentication is disabled. Password reset is not available.");
     }
 
-    const user = await this.userRepository.findUserByEmail(email);
-    if (!user) {
-      return;
-    }
+    void this.userRepository
+      .findUserByEmail(email)
+      .then((user) => (user ? this.sendResetLink(user) : undefined))
+      .catch((error) => console.error("Password reset link:", error instanceof Error ? error.message : error));
+  }
 
-    const token = crypto.randomBytes(128).toString("hex");
+  /** Makes a reset link and mails it to the address of the account. Throws when the mail cannot go out. */
+  async sendResetLink(user: { id: string; email: string }) {
+    const token = newSecret();
     const expirationSeconds = Number(await this.configService.getValue("passwordResetTokenExpiration"));
 
     await prisma.passwordReset.create({
       data: {
         userId: user.id,
-        token,
+        token: storedToken(token),
         expiresAt: new Date(Date.now() + expirationSeconds * 1000),
       },
     });
-
-    try {
-      await this.emailService.sendPasswordResetEmail(email, token);
-    } catch (error) {
-      console.error("Failed to send password reset email:", error);
-      throw new Error("Failed to send password reset email");
-    }
+    await this.emailService.sendPasswordResetEmail(user.email, token);
   }
 
   async resetPassword(token: string, newPassword: string) {
@@ -190,7 +172,7 @@ export class AuthService {
 
     const resetRequest = await prisma.passwordReset.findFirst({
       where: {
-        token,
+        token: { in: storedForms(token) },
         used: false,
         expiresAt: {
           gt: new Date(),
@@ -221,6 +203,8 @@ export class AuthService {
       await tx.trustedDevice.deleteMany({ where: { userId: resetRequest.userId } });
       await tx.loginChallenge.deleteMany({ where: { userId: resetRequest.userId } });
       await tx.credentialProof.deleteMany({ where: { userId: resetRequest.userId } });
+      // The pause was for guesses at the old password.
+      await tx.loginAttempt.deleteMany({ where: { userId: resetRequest.userId } });
       await tx.passwordReset.updateMany({ where: { userId: resetRequest.userId, used: false }, data: { used: true } });
     });
   }

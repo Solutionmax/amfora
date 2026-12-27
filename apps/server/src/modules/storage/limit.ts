@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
 
 import { prisma } from "../../shared/prisma";
+import { settingInUse } from "../config/settings";
 
 type DB = Prisma.TransactionClient;
 
@@ -32,10 +33,11 @@ export async function groupStorageLimitOf(userId: string, db: DB = prisma): Prom
   }, null);
 }
 
+/** The setting for everybody. 0 means no limit; a limit of a user or a group is always above 0. */
 export async function defaultStorageLimit(db: DB = prisma): Promise<bigint> {
   const setting = await db.appConfig.findUnique({ where: { key: "maxTotalStoragePerUser" } });
   if (!setting) throw new Error("Configuration maxTotalStoragePerUser not found");
-  return BigInt(setting.value);
+  return BigInt(settingInUse(setting.key, setting.value));
 }
 
 /**
@@ -52,7 +54,10 @@ export async function resolveStorageLimit(userId: string, db: DB = prisma): Prom
   return { bytes: defaultBytes, source: "default", ownBytes, groupBytes, defaultBytes };
 }
 
-/** What one user may store, in bytes. See resolveStorageLimit for the order. */
+/** Whether this many bytes in all is more than the limit. 0 is no limit. */
+export const exceedsLimit = (bytes: bigint, limit: bigint) => limit > 0n && bytes > limit;
+
+/** What one user may store, in bytes; 0 is no limit. See resolveStorageLimit for the order. */
 export async function storageLimitOf(userId: string): Promise<bigint> {
   return (await resolveStorageLimit(userId)).bytes;
 }

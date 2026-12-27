@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { formOf } from "@/lib/proxy-json";
 import { clientAddressHeaders } from "@/lib/share-password";
 
 export const maxDuration = 300; // 5 minutes for logo uploads
@@ -10,7 +11,7 @@ const API_BASE_URL = process.env.API_BASE_URL || "http://localhost:3333";
 export async function POST(req: NextRequest) {
   const cookieHeader = req.headers.get("cookie");
   const url = `${API_BASE_URL}/app/logo`;
-  const formData = await req.formData();
+  const formData = await formOf(req);
 
   const apiRes = await fetch(url, {
     method: "POST",

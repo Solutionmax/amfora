@@ -122,6 +122,7 @@ function SettingControl({ config, form, disabled, invalid }: SettingProps & { in
 
   if (config.type === "number" || config.type === "bigint") {
     const unit = unitOf(t, config.key);
+    const inMinutes = MINUTES_FIELDS.includes(config.key);
 
     return (
       <div className="relative flex items-center">
@@ -129,8 +130,9 @@ function SettingControl({ config, form, disabled, invalid }: SettingProps & { in
           id={config.key}
           type="number"
           inputMode="numeric"
-          min={config.key === "trashRetentionDays" ? 1 : 0}
-          step={MINUTES_FIELDS.includes(config.key) ? "any" : undefined}
+          min={inMinutes ? undefined : (config.min ?? 0)}
+          max={inMinutes ? undefined : config.max}
+          step={inMinutes ? "any" : undefined}
           disabled={disabled}
           aria-invalid={invalid || undefined}
           className={unit ? "pr-20" : undefined}

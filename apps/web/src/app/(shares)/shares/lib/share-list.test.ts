@@ -130,11 +130,11 @@ test("the selection bar acts only on picked shares that are listed now", () => {
 
 test("the end of a share reads as none, ended, today, tomorrow or a date", () => {
   const now = new Date(2026, 11, 11, 15, 0);
-  assert.equal(shareEnd(null, now), "none");
-  assert.equal(shareEnd(new Date(2026, 11, 11, 14, 0).toISOString(), now), "ended");
-  assert.equal(shareEnd(new Date(2026, 11, 11, 23, 0).toISOString(), now), "today");
-  assert.equal(shareEnd(new Date(2026, 11, 12, 9, 0).toISOString(), now), "tomorrow");
-  assert.equal(shareEnd(new Date(2026, 11, 18, 9, 0).toISOString(), now), "date");
+  assert.equal(shareEnd({ expiration: null }, now), "none");
+  assert.equal(shareEnd({ expiration: new Date(2026, 11, 11, 14, 0).toISOString() }, now), "ended");
+  assert.equal(shareEnd({ expiration: new Date(2026, 11, 11, 23, 0).toISOString() }, now), "today");
+  assert.equal(shareEnd({ expiration: new Date(2026, 11, 12, 9, 0).toISOString() }, now), "tomorrow");
+  assert.equal(shareEnd({ expiration: new Date(2026, 11, 18, 9, 0).toISOString() }, now), "date");
 });
 
 test("ended shares go to the bottom and keep their order", () => {
@@ -168,4 +168,27 @@ test("the form sends only what changed, clears an end date with null, and refuse
   const result = changedFields(dated, { ...dated, expiresAt: "" });
   assert.deepEqual(result, { ok: true, changes: { expiration: null } });
   assert.deepEqual(changedFields(before, { ...before, maxViews: "0" }), { ok: false });
+});
+
+test("a share whose views are all taken is ended, whatever its end date says", () => {
+  const now = new Date();
+  const later = new Date(now.getTime() + 86_400_000).toISOString();
+  const share = (views: number, maxViews: number | null, expiration: string | null = later) => ({
+    id: `${views} of ${maxViews}`,
+    name: "S",
+    expiration,
+    views,
+    security: { maxViews },
+  });
+  const full = share(2, 2);
+  assert.equal(matchesFilter(full, "expired"), true);
+  assert.equal(matchesFilter(full, "active"), false);
+  assert.equal(shareEnd(full, now), "usedUp");
+  assert.equal(shareEnd(share(2, 2, null), now), "usedUp");
+  assert.equal(shareEnd(share(1, 2), now), "tomorrow");
+  assert.equal(shareEnd(share(9, null, null), now), "none");
+  assert.deepEqual(
+    openFirst([full, share(1, 2)], now).map((s) => s.id),
+    ["1 of 2", "2 of 2"]
+  );
 });

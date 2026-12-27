@@ -55,16 +55,25 @@ export function FileManifest({
               )}
             </>
           );
+          const columns = cn(
+            "grid items-center gap-3.5",
+            compact ? "grid-cols-[32px_minmax(0,1fr)_auto]" : "grid-cols-[40px_minmax(0,1fr)_auto]"
+          );
           return (
             <li
               key={item.id}
-              className={cn(
-                "grid items-center gap-3.5 border-b border-line last:border-b-0",
-                compact ? "grid-cols-[32px_1fr_auto] py-2" : "grid-cols-[40px_1fr_auto] py-[11px]"
-              )}
+              className={cn(columns, "border-b border-line last:border-b-0", compact ? "py-2" : "py-[11px]")}
             >
               {item.onClick ? (
-                <button type="button" onClick={item.onClick} className="contents text-left">
+                // The button is the row itself: without a box of its own it could not get the keyboard focus.
+                <button
+                  type="button"
+                  onClick={item.onClick}
+                  className={cn(
+                    columns,
+                    "col-span-full cursor-pointer rounded-[calc(var(--radius)-2px)] text-left outline-none focus-visible:ring-[3px] focus-visible:ring-primary/35"
+                  )}
+                >
                   {row}
                 </button>
               ) : (

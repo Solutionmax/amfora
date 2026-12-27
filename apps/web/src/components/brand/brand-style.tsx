@@ -29,5 +29,10 @@ export function BrandStyle() {
   // stripped imports, outside urls and expressions. This is the one place the app
   // injects markup it did not write, and it is admin-authored by design.
   // Belt and braces: the server already escapes "<", this makes the style element unclosable regardless.
-  return <style id="amfora-custom-css" dangerouslySetInnerHTML={{ __html: appCustomCss.replace(/<\/style/gi, "") }} />;
+  const css = appCustomCss.replace(/<\/style/gi, "");
+  // Its own --primary also colours the public pages in dark, which otherwise take the light accent.
+  const stage = /--primary\s*:/.test(css.replace(/\/\*[\s\S]*?\*\//g, ""))
+    ? ".dark{--accent-stage:var(--primary)}\n"
+    : "";
+  return <style id="amfora-custom-css" dangerouslySetInnerHTML={{ __html: stage + css }} />;
 }

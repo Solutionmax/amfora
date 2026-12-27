@@ -11,6 +11,7 @@ import {
   createMultipartUpload,
   getMultipartPartUrl,
 } from "@/http/endpoints/files";
+import { fileStem } from "@/lib/receive-slots";
 
 /**
  * Custom multipart upload functions for non-authenticated uploads (e.g., reverse shares)
@@ -37,7 +38,7 @@ export interface UseUppyUploadOptions {
   /**
    * Validation before adding file to Uppy (checkFile endpoint)
    */
-  onValidate?: (file: File) => Promise<void>;
+  onValidate?: (file: File, folderId?: string) => Promise<void>;
 
   /**
    * Generate objectName and perform pre-upload logic
@@ -47,7 +48,7 @@ export interface UseUppyUploadOptions {
   /**
    * Register file in backend after successful upload
    */
-  onAfterUpload?: (fileId: string, file: File, objectName: string) => Promise<void>;
+  onAfterUpload?: (fileId: string, file: File, objectName: string, folderId?: string) => Promise<void>;
 
   /**
    * Function to get presigned URL for S3 upload
@@ -65,7 +66,8 @@ export interface UseUppyUploadOptions {
   onSuccess?: () => void;
 
   /**
-   * Optional folder context for file organization
+   * The folder on the screen. A file goes to the folder that was open when it was added, whatever is
+   * opened while it uploads; the callbacks get that folder.
    */
   currentFolderId?: string;
 
@@ -89,9 +91,18 @@ export interface FileUploadState {
   status: FileUploadStatus;
   progress: number;
   error?: string;
+  /** Where the file is in storage, when only telling the server about it failed. */
   objectName?: string;
   previewUrl?: string;
+  folderId?: string;
 }
+
+const uppyFile = (file: File, folderId?: string) => ({
+  name: file.name,
+  type: file.type,
+  data: file,
+  meta: { relativePath: (file as any).webkitRelativePath || null, folderId },
+});
 
 /**
  * Custom hook for managing file uploads with Uppy
@@ -110,6 +121,7 @@ export function useUppyUpload(options: UseUppyUploadOptions) {
   const getPresignedUrlRef = useRef(options.getPresignedUrl);
   const onSuccessRef = useRef(options.onSuccess);
   const customMultipartRef = useRef(options.customMultipartFunctions);
+  const folderIdRef = useRef(options.currentFolderId);
 
   // Update refs when callbacks change
   useEffect(() => {
@@ -119,6 +131,7 @@ export function useUppyUpload(options: UseUppyUploadOptions) {
     getPresignedUrlRef.current = options.getPresignedUrl;
     onSuccessRef.current = options.onSuccess;
     customMultipartRef.current = options.customMultipartFunctions;
+    folderIdRef.current = options.currentFolderId;
   }, [options]);
 
   // Initialize Uppy instance only once
@@ -136,7 +149,8 @@ export function useUppyUpload(options: UseUppyUploadOptions) {
     // Files ≥100MB: Use multipart chunked upload
     uppy.use(AwsS3, {
       limit: 3, // Allow 3 concurrent part uploads (reduced for stability)
-      getChunkSize: () => 5 * 1024 * 1024, // 5MB chunk size (reduced for better performance)
+      // A receive link signs every part for its length, so this has to match part-size.ts of the server.
+      getChunkSize: (data) => Math.max(5 * 1024 * 1024, Math.ceil(data.size / 10_000)), // 5MB chunk size (reduced for better performance)
       shouldUseMultipart: (file: any) => {
         const fileSize = file.size || 0;
         const useMultipart = fileSize >= UPLOAD_CONFIG.MULTIPART_THRESHOLD;
@@ -149,7 +163,7 @@ export function useUppyUpload(options: UseUppyUploadOptions) {
           // 1. Validate file if validation callback is provided
           if (onValidateRef.current) {
             try {
-              await onValidateRef.current(file.data as File);
+              await onValidateRef.current(file.data as File, file.meta.folderId);
             } catch (error: any) {
               const errorMessage = error.message || "Validation failed";
               setFileUploads((prev) =>
@@ -195,7 +209,7 @@ export function useUppyUpload(options: UseUppyUploadOptions) {
         try {
           // 1. Validate file
           if (onValidateRef.current) {
-            await onValidateRef.current(file.data as File);
+            await onValidateRef.current(file.data as File, file.meta.folderId);
           }
 
           // 2. Generate object name
@@ -207,7 +221,7 @@ export function useUppyUpload(options: UseUppyUploadOptions) {
           }
 
           const extension = (file.name || "").split(".").pop() || "";
-          const filename = objectName.replace(`.${extension}`, "");
+          const filename = fileStem(objectName);
 
           // 3. Create multipart upload on backend
           let response;
@@ -338,6 +352,24 @@ export function useUppyUpload(options: UseUppyUploadOptions) {
     };
   }, []); // Empty dependency array - only run once
 
+  /** Tells the server about a file that is in storage. Until it knows, the file is not done. */
+  const register = useCallback(async (id: string, file: File, objectName: string, folderId?: string) => {
+    const update = (change: Partial<FileUploadState>) =>
+      setFileUploads((prev) => prev.map((f) => (f.id === id ? { ...f, ...change } : f)));
+    try {
+      await onAfterUploadRef.current?.(id, file, objectName, folderId);
+      update({ status: "success", progress: 100, objectName: undefined });
+    } catch (error: any) {
+      console.error("[Upload] Registration failed:", error);
+      // What the server said (no room left, storage did not answer) beats the bare status line.
+      const message = error.response?.data?.error || error.message || "Failed to register file";
+      // After a clear no, another try starts with the file itself; without an answer only this is asked again.
+      const status = error.response?.status ?? 0;
+      const wasRefused = status >= 400 && status < 500 && status !== 401 && status !== 429;
+      update({ status: "error", error: message, objectName: wasRefused ? undefined : objectName });
+    }
+  }, []);
+
   // Event listeners for Uppy
   useEffect(() => {
     const uppy = uppyRef.current;
@@ -345,16 +377,34 @@ export function useUppyUpload(options: UseUppyUploadOptions) {
 
     // When file is added to Uppy
     const handleFileAdded = (file: any) => {
-      setFileUploads((prev) => [
-        ...prev,
-        {
-          id: file.id,
-          file: file.data,
-          status: "pending",
-          progress: 0,
-          previewUrl: file.data.type.startsWith("image/") ? URL.createObjectURL(file.data) : undefined,
-        },
-      ]);
+      setFileUploads((prev) =>
+        // A file that failed is added again for another try, and keeps its place in the list.
+        prev.some((f) => f.id === file.id)
+          ? prev.map((f) =>
+              f.id === file.id
+                ? {
+                    ...f,
+                    file: file.data,
+                    status: "pending",
+                    progress: 0,
+                    error: undefined,
+                    objectName: undefined,
+                    folderId: file.meta.folderId,
+                  }
+                : f
+            )
+          : [
+              ...prev,
+              {
+                id: file.id,
+                file: file.data,
+                status: "pending",
+                progress: 0,
+                previewUrl: file.data.type.startsWith("image/") ? URL.createObjectURL(file.data) : undefined,
+                folderId: file.meta.folderId,
+              },
+            ]
+      );
     };
 
     // Upload progress updates
@@ -366,34 +416,15 @@ export function useUppyUpload(options: UseUppyUploadOptions) {
     };
 
     // Upload success
-    const handleSuccess = async (file: any) => {
-      const objectName = file.meta.objectName;
-
-      try {
-        // Call registration callback
-        if (onAfterUploadRef.current) {
-          await onAfterUploadRef.current(file.id, file.data, objectName);
-        }
-
-        setFileUploads((prev) => prev.map((f) => (f.id === file.id ? { ...f, status: "success", progress: 100 } : f)));
-      } catch (error: any) {
-        console.error("[Upload] Registration failed:", error);
-        // Handle registration error
-        // What the server said (no room left, storage did not answer) beats the bare status line.
-        const errorMessage = error.response?.data?.error || error.message || "Failed to register file";
-        setFileUploads((prev) =>
-          prev.map((f) => (f.id === file.id ? { ...f, status: "error", error: errorMessage } : f))
-        );
-      }
-    };
+    const handleSuccess = (file: any) => register(file.id, file.data, file.meta.objectName, file.meta.folderId);
 
     // Upload error
     const handleError = (file: any, error: any) => {
       console.error("[Upload] Upload failed:", file.name, error);
+      // The reason the server gave beats the bare status line here too.
+      const errorMessage = error.response?.data?.error || error.message || t("uploadFile.errors.uploadFailed");
       setFileUploads((prev) =>
-        prev.map((f) =>
-          f.id === file.id ? { ...f, status: "error", error: error.message || t("uploadFile.errors.uploadFailed") } : f
-        )
+        prev.map((f) => (f.id === file.id ? { ...f, status: "error", error: errorMessage } : f))
       );
     };
 
@@ -415,7 +446,7 @@ export function useUppyUpload(options: UseUppyUploadOptions) {
       uppy.off("upload-error", handleError);
       uppy.off("complete", handleComplete);
     };
-  }, [t]); // Empty dependency array - callbacks use refs
+  }, [t, register]); // callbacks use refs
 
   /**
    * Add files to upload queue
@@ -426,14 +457,7 @@ export function useUppyUpload(options: UseUppyUploadOptions) {
 
     files.forEach((file) => {
       try {
-        uppy.addFile({
-          name: file.name,
-          type: file.type,
-          data: file,
-          meta: {
-            relativePath: (file as any).webkitRelativePath || null,
-          },
-        });
+        uppy.addFile(uppyFile(file, folderIdRef.current));
       } catch (error: any) {
         console.error("[Upload] Error adding file:", error);
         toast.error(`Failed to add ${file.name}: ${error.message}`);
@@ -447,6 +471,12 @@ export function useUppyUpload(options: UseUppyUploadOptions) {
   const startUpload = useCallback(() => {
     const uppy = uppyRef.current;
     if (!uppy) return;
+
+    // Uppy sends what failed before along with the new files. That waits for its own Retry.
+    uppy
+      .getFiles()
+      .filter((file) => file.error)
+      .forEach((file) => uppy.removeFile(file.id));
 
     setIsUploading(true);
     uppy.upload();
@@ -474,13 +504,23 @@ export function useUppyUpload(options: UseUppyUploadOptions) {
       const file = fileUploads.find((f) => f.id === fileId);
       if (!file) return;
 
-      // Reset status to pending
-      setFileUploads((prev) => prev.map((f) => (f.id === fileId ? { ...f, status: "pending", error: undefined } : f)));
+      // The file itself arrived: sending it again would need room for it twice.
+      if (file.objectName) {
+        setFileUploads((prev) =>
+          prev.map((f) => (f.id === fileId ? { ...f, status: "uploading", progress: 100, error: undefined } : f))
+        );
+        void register(fileId, file.file, file.objectName, file.folderId);
+        return;
+      }
 
-      // Retry the upload
+      // From the start: what is left of the first try can hold an upload that storage closed already.
+      uppy.removeFile(fileId);
+      // Uppy remembers that upload by the File object, so this has to be a new one.
+      const { name, type, lastModified } = file.file;
+      uppy.addFile(uppyFile(new File([file.file], name, { type, lastModified }), file.folderId));
       uppy.retryUpload(fileId);
     },
-    [fileUploads]
+    [fileUploads, register]
   );
 
   /**
@@ -538,7 +578,8 @@ export function useUppyUpload(options: UseUppyUploadOptions) {
     removeFile,
     clearAll,
     fileUploads,
-    isUploading,
+    // A stored file still has to be registered on the server: until then it is not done.
+    isUploading: isUploading || fileUploads.some((f) => f.status === "uploading"),
     uppy: uppyRef.current,
   };
 }

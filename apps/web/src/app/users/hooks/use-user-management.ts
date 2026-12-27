@@ -9,6 +9,7 @@ import { z } from "zod";
 
 import { useAuth } from "@/contexts/auth-context";
 import { useDisclosure } from "@/hooks/use-disclosure";
+import { usePasswordMinLength } from "@/hooks/use-password-min-length";
 import {
   activateUser,
   deactivateUser,
@@ -20,7 +21,7 @@ import {
 } from "@/http/endpoints";
 import { User } from "@/http/endpoints/auth/types";
 
-const createSchemas = (t: (key: string) => string) => ({
+const createSchemas = (t: ReturnType<typeof useTranslations>, minLength: number) => ({
   userSchema: z.object({
     firstName: z.string().min(1, t("validation.firstNameRequired")),
     lastName: z.string().min(1, t("validation.lastNameRequired")),
@@ -29,7 +30,10 @@ const createSchemas = (t: (key: string) => string) => ({
       .min(3, t("validation.usernameLength"))
       .regex(/^[^\s]+$/, t("validation.usernameSpaces")),
     email: z.string().email(t("validation.invalidEmail")),
-    password: z.string().min(8, t("validation.passwordLength")).or(z.literal("")),
+    password: z
+      .string()
+      .min(minLength, t("validation.passwordLength", { min: minLength }))
+      .or(z.literal("")),
     storageLimitBytes: z.string().optional(),
     isAdmin: z
       .union([z.enum(["true", "false"]), z.boolean()])
@@ -43,7 +47,7 @@ export type UserFormData = z.infer<ReturnType<typeof createSchemas>["userSchema"
 export function useUserManagement() {
   const t = useTranslations();
 
-  const { userSchema } = createSchemas(t);
+  const { userSchema } = createSchemas(t, usePasswordMinLength());
   const [users, setUsers] = useState<User[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);

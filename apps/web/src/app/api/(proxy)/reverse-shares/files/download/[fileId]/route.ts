@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { pathSegment } from "@/lib/path-segment";
 import { clientAddressHeaders, SHARE_PASSWORD_HEADER } from "@/lib/share-password";
 import { detectMimeTypeWithFallback } from "@/utils/mime-types";
 
@@ -9,7 +10,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ file
   const sharePassword = req.headers.get(SHARE_PASSWORD_HEADER);
   const cookieHeader = req.headers.get("cookie");
   const { fileId } = await params;
-  const url = `${API_BASE_URL}/reverse-shares/files/${fileId}/download`;
+  const url = `${API_BASE_URL}/reverse-shares/files/${pathSegment(fileId)}/download`;
 
   const apiRes = await fetch(url, {
     method: "GET",
@@ -41,6 +42,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ file
   const res = new NextResponse(apiRes.body, {
     status: apiRes.status,
     headers: {
+      "Cache-Control": "no-store",
       "Content-Type": contentType,
       ...(contentLength && { "Content-Length": contentLength }),
       ...(acceptRanges && { "Accept-Ranges": acceptRanges }),

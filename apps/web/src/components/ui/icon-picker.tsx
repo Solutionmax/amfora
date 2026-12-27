@@ -154,6 +154,7 @@ function VirtualizedIconGrid({ icons, onIconSelect, renderIcon, showCategories =
               <div className="grid grid-cols-8 sm:grid-cols-12 lg:grid-cols-16 xl:grid-cols-20 gap-2 sm:gap-3">
                 {categoryIcons.map((icon) => (
                   <button
+                    type="button"
                     key={`${icon.category}-${icon.name}`}
                     className="h-12 w-12 sm:h-14 sm:w-14 p-0 hover:bg-muted transition-colors flex-shrink-0 rounded-md flex items-center justify-center cursor-pointer"
                     onClick={() => onIconSelect(icon.name)}
@@ -185,6 +186,7 @@ function VirtualizedIconGrid({ icons, onIconSelect, renderIcon, showCategories =
       <div className="grid grid-cols-8 sm:grid-cols-12 lg:grid-cols-16 xl:grid-cols-20 gap-2 sm:gap-3">
         {visibleIcons.map((icon) => (
           <button
+            type="button"
             key={`${icon.category}-${icon.name}`}
             className="h-12 w-12 sm:h-14 sm:w-14 p-0 hover:bg-muted transition-colors flex-shrink-0 rounded-md flex items-center justify-center cursor-pointer"
             onClick={() => onIconSelect(icon.name)}

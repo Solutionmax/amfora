@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { credentialRateLimit } from "../../config/rate-limit.config";
 import { isSecureSite } from "../../env";
+import { errorText } from "../../shared/error-text";
 import { prisma } from "../../shared/prisma";
 import { actorOf, recordRequestActivity, recordVisitorActivity } from "../activity/activity";
 import { countFailure } from "../auth/login-attempts";
@@ -220,7 +221,7 @@ export async function passkeyRoutes(app: FastifyInstance) {
         if (error instanceof SessionError) return reply.status(400).send({ error: SIGN_IN_FAILED });
         if (!(error instanceof PasskeyError)) throw error;
         if (error.message === SIGN_IN_FAILED) await recordFailure(request, error);
-        return reply.status(400).send({ error: error.message });
+        return reply.status(400).send({ error: errorText(error) });
       }
     }
   );

@@ -1,12 +1,13 @@
 import { FastifyReply, FastifyRequest } from "fastify";
 
 import { isSecureSite } from "../../env";
+import { errorText } from "../../shared/error-text";
 import { prisma } from "../../shared/prisma";
 import { actorOf, recordRequestActivity } from "../activity/activity";
 import { issueSession, SessionClaims } from "../auth/session";
 import { TwoFactorResetError, TwoFactorService } from "../two-factor/service";
 import { AvatarService } from "./avatar.service";
-import { createRegisterUserSchema, UpdateUserSchema } from "./dto";
+import { RegisterUserSchema, UpdateUserSchema } from "./dto";
 import { UserService } from "./service";
 
 export class UserController {
@@ -15,12 +16,11 @@ export class UserController {
 
   async register(request: FastifyRequest, reply: FastifyReply) {
     try {
-      const schema = await createRegisterUserSchema();
-      const input = schema.parse(request.body);
+      const input = RegisterUserSchema.parse(request.body);
       const user = await this.userService.register(input);
       return reply.status(201).send({ user, message: "User created successfully" });
     } catch (error: any) {
-      return reply.status(400).send({ error: error.message });
+      return reply.status(400).send({ error: errorText(error) });
     }
   }
 
@@ -29,7 +29,7 @@ export class UserController {
       const users = await this.userService.listUsers();
       return reply.send(users);
     } catch (error: any) {
-      return reply.status(400).send({ error: error.message });
+      return reply.status(400).send({ error: errorText(error) });
     }
   }
 
@@ -39,7 +39,7 @@ export class UserController {
       const user = await this.userService.getUserById(id);
       return reply.send(user);
     } catch (error: any) {
-      return reply.status(404).send({ error: error.message });
+      return reply.status(404).send({ error: errorText(error) });
     }
   }
 
@@ -67,7 +67,7 @@ export class UserController {
       }
       return reply.send(updatedUser);
     } catch (error: any) {
-      return reply.status(400).send({ error: error.message });
+      return reply.status(400).send({ error: errorText(error) });
     }
   }
 
@@ -77,7 +77,7 @@ export class UserController {
       const user = await this.userService.activateUser(id);
       return reply.send(user);
     } catch (error: any) {
-      return reply.status(400).send({ error: error.message });
+      return reply.status(400).send({ error: errorText(error) });
     }
   }
 
@@ -87,7 +87,7 @@ export class UserController {
       const user = await this.userService.deactivateUser(id);
       return reply.send(user);
     } catch (error: any) {
-      return reply.status(400).send({ error: error.message });
+      return reply.status(400).send({ error: errorText(error) });
     }
   }
 
@@ -109,7 +109,7 @@ export class UserController {
       return reply.send({ success: true });
     } catch (error: any) {
       if (error instanceof TwoFactorResetError) return reply.status(error.status).send({ error: error.message });
-      return reply.status(400).send({ error: error.message });
+      return reply.status(400).send({ error: errorText(error) });
     }
   }
 
@@ -119,35 +119,7 @@ export class UserController {
       const user = await this.userService.deleteUser(id);
       return reply.send(user);
     } catch (error: any) {
-      return reply.status(400).send({ error: error.message });
-    }
-  }
-
-  async updateUserImage(request: FastifyRequest, reply: FastifyReply) {
-    try {
-      const input = UpdateUserSchema.parse(request.body);
-      const { id, ...updateData } = input;
-      const claims = request.user as SessionClaims;
-      const before = await prisma.user.findUniqueOrThrow({ where: { id } });
-      const sensitive = !!updateData.password || (updateData.email !== undefined && updateData.email !== before.email);
-      const updatedUser = await this.userService.updateUser(
-        id,
-        updateData,
-        claims,
-        request.cookies["credential-proof"]
-      );
-      if (sensitive && claims.userId === id) {
-        reply.clearCookie("credential-proof", { path: "/" });
-        reply.setCookie("token", await issueSession(request, id, updatedUser.sessionVersion, claims.viaProvider), {
-          httpOnly: true,
-          path: "/",
-          sameSite: isSecureSite() ? "lax" : "strict",
-          secure: isSecureSite(),
-        });
-      }
-      return reply.send(updatedUser);
-    } catch (error: any) {
-      return reply.status(400).send({ error: error.message });
+      return reply.status(400).send({ error: errorText(error) });
     }
   }
 
@@ -187,7 +159,7 @@ export class UserController {
       return reply.send(updatedUser);
     } catch (error: any) {
       console.error("Upload error:", error);
-      return reply.status(400).send({ error: error.message });
+      return reply.status(400).send({ error: errorText(error) });
     }
   }
 
@@ -202,7 +174,7 @@ export class UserController {
       const updatedUser = await this.userService.getUserById(userId);
       return reply.send(updatedUser);
     } catch (error: any) {
-      return reply.status(400).send({ error: error.message });
+      return reply.status(400).send({ error: errorText(error) });
     }
   }
 }

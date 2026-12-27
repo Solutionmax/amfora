@@ -19,22 +19,33 @@ not used as branding for this fork.
 Bundled third party programs
 --------------------------------------------------------------------------------
 
-The container image ships two separate, unmodified programs from the MinIO
-project, which are licensed under the GNU Affero General Public License v3.0:
+The container image ships two separate, unmodified programs from the Silo
+project (PGSTY), which continues the MinIO storage server. Both are licensed
+under the GNU Affero General Public License v3.0:
 
-  - minio (the storage server)   https://github.com/minio/minio
-  - mc (the storage client)      https://github.com/minio/mc
+  - silo (the storage server)
+    release RELEASE.2026-12-16T00-00-00Z, source:
+    https://github.com/pgsty/silo/tree/RELEASE.2026-12-16T00-00-00Z
+  - mcli (the storage client)
+    release RELEASE.2026-12-16T00-00-00Z, source:
+    https://github.com/pgsty/mc/tree/RELEASE.2026-12-16T00-00-00Z
+
+MinIO Project, Copyright 2015-2025 MinIO, Inc.
+Silo Project modifications, Copyright 2025-2026 PGSTY.
+Neither Amfora nor Silo is affiliated with or endorsed by MinIO, Inc.
 
 They are aggregated with Amfora on a storage medium, not linked into it, and
 are redistributed without modification. Amfora itself is not a derivative work
 of either program and remains under the Apache License 2.0.
 
-Corresponding source for both programs is available from the projects named
-above under the terms of the AGPL-3.0. A copy of the AGPL-3.0 is included in
-LICENSES/AGPL-3.0.txt.
+The complete corresponding source of both programs is at the addresses above,
+under the terms of the AGPL-3.0. A copy of the AGPL-3.0 is included in
+LICENSES/AGPL-3.0.txt. In the image, their own licence and notice files are in
+/usr/share/licenses/silo and /usr/share/licenses/mcli, and those of Amfora in
+/usr/share/licenses/amfora.
 
 Note for operators: the storage port of a default installation is reachable by
-the people who use your instance. If you modify minio or mc and run the result
+the people who use your instance. If you modify silo or mcli and run the result
 as a network service, AGPL-3.0 section 13 requires you to offer those users the
 corresponding source of your modified version. Running them unmodified, as this
 image does, carries no such obligation beyond the notices above.

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { pathSegment } from "@/lib/path-segment";
 import { clientAddressHeaders } from "@/lib/share-password";
 
 const API_BASE_URL = process.env.API_BASE_URL || "http://localhost:3333";
@@ -8,7 +9,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   const { id } = await params;
   const body = await req.text();
   const cookieHeader = req.headers.get("cookie");
-  const url = `${API_BASE_URL}/files/${id}/move`;
+  const url = `${API_BASE_URL}/files/${pathSegment(id)}/move`;
 
   const apiRes = await fetch(url, {
     method: "PUT",

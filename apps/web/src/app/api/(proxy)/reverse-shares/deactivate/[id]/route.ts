@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { pathSegment } from "@/lib/path-segment";
 import { clientAddressHeaders, SHARE_PASSWORD_HEADER } from "@/lib/share-password";
 
 const API_BASE_URL = process.env.API_BASE_URL || "http://localhost:3333";
@@ -8,7 +9,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const sharePassword = req.headers.get(SHARE_PASSWORD_HEADER);
   const cookieHeader = req.headers.get("cookie");
   const { id } = await params;
-  const url = `${API_BASE_URL}/reverse-shares/${id}/deactivate`;
+  const url = `${API_BASE_URL}/reverse-shares/${pathSegment(id)}/deactivate`;
 
   const apiRes = await fetch(url, {
     method: "PATCH",

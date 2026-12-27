@@ -9,6 +9,9 @@ const ID = /^[A-Za-z0-9_-]{1,64}$/;
 
 export const isProxyId = (value: string) => ID.test(value);
 
+/** The form of an upload. A request without one goes on empty, so the API can say what is missing. */
+export const formOf = (req: NextRequest): Promise<FormData> => req.formData().catch(() => new FormData());
+
 /** Sends a signed-in JSON request on to the API and hands its answer back, never cached. */
 export async function forwardJson(req: NextRequest, apiPath: string): Promise<NextResponse> {
   try {

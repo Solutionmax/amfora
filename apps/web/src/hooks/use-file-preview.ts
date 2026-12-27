@@ -184,6 +184,12 @@ export function useFilePreview({ file, isOpen, isReverseShare = false, sharePass
     const fileKey = isReverseShare ? file.id : file.objectName;
     if (!fileKey || loadingRef.current) return;
 
+    // Nothing of such a file is shown, and asking for it would count as a download.
+    if (fileType === "other") {
+      setState((prev) => ({ ...prev, isLoading: false }));
+      return;
+    }
+
     loadingRef.current = true;
     setState((prev) => ({ ...prev, isLoadingPreview: true }));
 

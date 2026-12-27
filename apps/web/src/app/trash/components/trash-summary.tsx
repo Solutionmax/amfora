@@ -6,6 +6,7 @@ import { BigFigure, Ledger, QuietNote } from "@/components/calm/ledger";
 import { SectionHeading } from "@/components/calm/section-heading";
 import type { TrashList } from "@/http/endpoints/trash";
 import { formatFileSize } from "@/utils/format-file-size";
+import { firstToGo } from "../lib/first-to-go";
 
 /** The quiet right column: how much the trash holds, and what goes first. */
 export function TrashSummary({ list }: { list: TrashList }) {
@@ -13,10 +14,7 @@ export function TrashSummary({ list }: { list: TrashList }) {
   const files = list.items.filter((item) => item.kind === "file").length;
   const folders = list.items.filter((item) => item.kind === "folder");
   const filesInFolders = folders.reduce((sum, item) => sum + item.fileCount, 0);
-  const first = list.items.reduce<TrashList["items"][number] | null>(
-    (soonest, item) => (!soonest || item.daysLeft < soonest.daysLeft ? item : soonest),
-    null
-  );
+  const first = firstToGo(list.items);
 
   return (
     <section aria-labelledby="trash-summary">

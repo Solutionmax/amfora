@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { pathSegment } from "@/lib/path-segment";
 import { clientAddressHeaders, SHARE_PASSWORD_HEADER } from "@/lib/share-password";
 
 const API_BASE_URL = process.env.API_BASE_URL || "http://localhost:3333";
@@ -9,7 +10,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ rev
   const { reverseShareId } = await params;
   const body = await req.text();
   const cookieHeader = req.headers.get("cookie");
-  const url = `${API_BASE_URL}/reverse-shares/${reverseShareId}/alias`;
+  const url = `${API_BASE_URL}/reverse-shares/${pathSegment(reverseShareId)}/alias`;
 
   const apiRes = await fetch(url, {
     method: "POST",

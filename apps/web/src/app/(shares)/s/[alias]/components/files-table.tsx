@@ -134,6 +134,7 @@ export function ShareFilesTable({
                             <IconFolder className="h-5 w-5 text-primary" />
                             {enableNavigation ? (
                               <button
+                                type="button"
                                 className="truncate max-w-[250px] font-medium text-left hover:underline"
                                 onClick={() => handleFolderClick(item.id)}
                               >

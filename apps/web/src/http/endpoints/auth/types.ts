@@ -20,6 +20,8 @@ export interface User extends BaseUser {
   twoFactorEnabled?: boolean;
   /** Own profile only: a second step must be set up before anything else works. */
   twoFactorSetupRequired?: boolean;
+  /** Own profile only: false for an account that only signs in with an external provider. */
+  hasPassword?: boolean;
 }
 
 export type LoginUser = BaseUser;

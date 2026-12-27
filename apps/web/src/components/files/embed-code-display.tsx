@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { SubHeading } from "@/components/ui/line-list";
+import { imageTag } from "@/lib/embed-code";
 import { cn } from "@/lib/utils";
 import { CopyField } from "./copy-field";
 
@@ -29,7 +30,7 @@ export function EmbedCodeDisplay({ imageUrl, fileName, fileId }: EmbedCodeDispla
     direct: { label: t("embedCode.tabs.directLink"), value: directLink, hint: t("embedCode.directLinkDescription") },
     html: {
       label: t("embedCode.tabs.html"),
-      value: `<img src="${directLink}" alt="${fileName}" />`,
+      value: imageTag(directLink, fileName),
       hint: t("embedCode.htmlDescription"),
     },
     bbcode: {

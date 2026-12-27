@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
-import { getClientHeaders } from "@/lib/proxy-utils";
+import { getClientHeaders, trustedDeviceOf } from "@/lib/proxy-utils";
 import { mutationBoundary } from "@/lib/request-boundary";
 import { clientAddressHeaders } from "@/lib/share-password";
 
@@ -14,6 +14,7 @@ export async function POST(req: NextRequest) {
 
   // Get real client IP and user agent headers
   const clientHeaders = getClientHeaders(req);
+  const trustedDevice = trustedDeviceOf(req);
 
   const apiRes = await fetch(url, {
     method: "POST",
@@ -21,6 +22,8 @@ export async function POST(req: NextRequest) {
       ...clientAddressHeaders(req.headers),
       "Content-Type": "application/json",
       ...clientHeaders,
+      // Only this one: an old session has no place in a new sign in.
+      ...(trustedDevice ? { cookie: `trusted-device=${trustedDevice}` } : {}),
     },
     body,
     redirect: "manual",

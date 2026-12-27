@@ -10,7 +10,7 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "border border-primary bg-primary text-primary-foreground hover:border-[color-mix(in_oklab,var(--primary)_82%,#000)] hover:bg-[color-mix(in_oklab,var(--primary)_82%,#000)]",
+          "border border-primary bg-primary text-primary-foreground hover:border-[color-mix(in_oklab,var(--primary)_82%,var(--ink))] hover:bg-[color-mix(in_oklab,var(--primary)_82%,var(--ink))]",
         destructive:
           "border border-line-2 bg-surface text-bad hover:border-[color-mix(in_oklab,var(--bad)_30%,var(--line-2))] hover:bg-[color-mix(in_oklab,var(--bad)_7%,transparent)]",
         outline: "border border-line-2 bg-surface text-ink hover:bg-surface-2 [&_svg]:text-ink-icon",
@@ -38,6 +38,8 @@ function Button({
   variant,
   size,
   asChild = false,
+  // Without a type a button sends the form around it; the button that should do that says "submit".
+  type = asChild ? undefined : "button",
   ...props
 }: React.ComponentProps<"button"> &
   VariantProps<typeof buttonVariants> & {
@@ -45,7 +47,9 @@ function Button({
   }) {
   const Comp = asChild ? Slot : "button";
 
-  return <Comp data-slot="button" className={cn(buttonVariants({ variant, size, className }))} {...props} />;
+  return (
+    <Comp data-slot="button" type={type} className={cn(buttonVariants({ variant, size, className }))} {...props} />
+  );
 }
 
 export { Button, buttonVariants };

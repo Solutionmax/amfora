@@ -5,6 +5,8 @@ import { scanSchema } from "../scan/schema";
 /** Generous ceilings on lists a client sends, so one request cannot carry an unbounded array. */
 const MAX_SHARE_ITEMS = 1000;
 const MAX_RECIPIENTS = 100;
+/** The largest number the database keeps in this field is 2147483647. */
+const ViewLimit = z.number().int().min(1).max(2147483647);
 
 export const CreateShareSchema = z
   .object({
@@ -13,13 +15,13 @@ export const CreateShareSchema = z
     expiration: z
       .string()
       .datetime({
-        error: "Data de expiração deve estar no formato ISO 8601 (ex: 2025-02-06T13:20:49Z)",
+        error: "The end date must be in the ISO 8601 format (2026-02-06T13:20:49Z)",
       })
       .optional(),
     files: z.array(z.string()).max(MAX_SHARE_ITEMS).optional().describe("The file IDs"),
     folders: z.array(z.string()).max(MAX_SHARE_ITEMS).optional().describe("The folder IDs"),
     password: z.string().optional().describe("The share password"),
-    maxViews: z.number().optional().nullable().describe("The maximum number of views"),
+    maxViews: ViewLimit.optional().nullable().describe("The maximum number of views"),
     recipients: z.array(z.string().email()).max(MAX_RECIPIENTS).optional().describe("The recipient emails"),
     groupId: z.string().nullable().optional().describe("Limit the share to the members of this group"),
   })
@@ -41,7 +43,7 @@ export const UpdateShareSchema = z.object({
   // Missing leaves the end date alone, null clears it.
   expiration: z.string().datetime().nullable().optional(),
   password: z.string().optional(),
-  maxViews: z.number().optional().nullable(),
+  maxViews: ViewLimit.optional().nullable(),
   recipients: z.array(z.string().email()).max(MAX_RECIPIENTS).optional(),
   // Missing leaves the group alone, null makes the share open to anyone with the link again.
   groupId: z.string().nullable().optional(),
@@ -53,6 +55,38 @@ export const ShareAliasResponseSchema = z.object({
   shareId: z.string(),
   createdAt: z.string(),
   updatedAt: z.string(),
+});
+
+const ShareFileSchema = z.object({
+  id: z.string().describe("The file ID"),
+  name: z.string().describe("The file name"),
+  description: z.string().nullable().describe("The file description"),
+  extension: z.string().describe("The file extension"),
+  size: z.string().describe("The file size"),
+  objectName: z.string().describe("The file object name"),
+  userId: z.string().describe("The user ID"),
+  folderId: z.string().nullable().describe("The folder ID containing this file"),
+  ...scanSchema,
+  createdAt: z.string().describe("The file creation date"),
+  updatedAt: z.string().describe("The file update date"),
+});
+
+const ShareFolderSchema = z.object({
+  id: z.string().describe("The folder ID"),
+  name: z.string().describe("The folder name"),
+  description: z.string().nullable().describe("The folder description"),
+  objectName: z.string().describe("The folder object name"),
+  parentId: z.string().nullable().describe("The parent folder ID"),
+  userId: z.string().describe("The user ID"),
+  totalSize: z.string().nullable().describe("The total size of folder contents"),
+  createdAt: z.string().describe("The folder creation date"),
+  updatedAt: z.string().describe("The folder update date"),
+  _count: z
+    .object({
+      files: z.number().describe("Number of files in folder"),
+      children: z.number().describe("Number of subfolders"),
+    })
+    .optional(),
 });
 
 export const ShareResponseSchema = z.object({
@@ -81,40 +115,8 @@ export const ShareResponseSchema = z.object({
     maxViews: z.number().nullable().describe("The maximum number of views"),
     hasPassword: z.boolean().describe("Whether the share has a password"),
   }),
-  files: z.array(
-    z.object({
-      id: z.string().describe("The file ID"),
-      name: z.string().describe("The file name"),
-      description: z.string().nullable().describe("The file description"),
-      extension: z.string().describe("The file extension"),
-      size: z.string().describe("The file size"),
-      objectName: z.string().describe("The file object name"),
-      userId: z.string().describe("The user ID"),
-      folderId: z.string().nullable().describe("The folder ID containing this file"),
-      ...scanSchema,
-      createdAt: z.string().describe("The file creation date"),
-      updatedAt: z.string().describe("The file update date"),
-    })
-  ),
-  folders: z.array(
-    z.object({
-      id: z.string().describe("The folder ID"),
-      name: z.string().describe("The folder name"),
-      description: z.string().nullable().describe("The folder description"),
-      objectName: z.string().describe("The folder object name"),
-      parentId: z.string().nullable().describe("The parent folder ID"),
-      userId: z.string().describe("The user ID"),
-      totalSize: z.string().nullable().describe("The total size of folder contents"),
-      createdAt: z.string().describe("The folder creation date"),
-      updatedAt: z.string().describe("The folder update date"),
-      _count: z
-        .object({
-          files: z.number().describe("Number of files in folder"),
-          children: z.number().describe("Number of subfolders"),
-        })
-        .optional(),
-    })
-  ),
+  files: z.array(ShareFileSchema),
+  folders: z.array(ShareFolderSchema),
   recipients: z.array(
     z.object({
       id: z.string().describe("The recipient ID"),
@@ -124,6 +126,20 @@ export const ShareResponseSchema = z.object({
     })
   ),
   alias: ShareAliasResponseSchema.nullable(),
+});
+
+/**
+ * What anybody but the maker gets of a share: the files, not who else it was sent to, whose
+ * account it is or which mails the maker asked for.
+ */
+export const VisitorShareSchema = ShareResponseSchema.omit({
+  creatorId: true,
+  recipients: true,
+  notifyOnDownload: true,
+  remindBeforeExpiry: true,
+}).extend({
+  files: z.array(ShareFileSchema.omit({ userId: true })),
+  folders: z.array(ShareFolderSchema.omit({ userId: true })),
 });
 
 export const UpdateSharePasswordSchema = z.object({

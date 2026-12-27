@@ -21,7 +21,7 @@ function Thumb({ theme }: { theme: PublicTheme }) {
   const frame = "h-[42px] w-16 shrink-0 overflow-hidden rounded-md shadow-[inset_0_0_0_1px_var(--line)]";
   if (theme === "stage") {
     return (
-      <span aria-hidden="true" className={cn(frame, "grid content-end gap-[3px] bg-primary p-[5px]")}>
+      <span aria-hidden="true" className={cn(frame, "grid content-end gap-[3px] bg-[var(--accent-stage)] p-[5px]")}>
         <i className="h-1 w-[70%] rounded-[2px] bg-white/75" />
         <i className="h-1 w-[45%] rounded-[2px] bg-white/45" />
       </span>

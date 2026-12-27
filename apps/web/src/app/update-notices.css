@@ -150,8 +150,8 @@
   color: var(--primary-foreground);
 }
 .upd-btn.pri:hover:not(:disabled) {
-  border-color: color-mix(in oklab, var(--primary) 82%, #000);
-  background: color-mix(in oklab, var(--primary) 82%, #000);
+  border-color: color-mix(in oklab, var(--primary) 82%, var(--ink));
+  background: color-mix(in oklab, var(--primary) 82%, var(--ink));
 }
 .upd-btn.danger {
   border-color: var(--bad);

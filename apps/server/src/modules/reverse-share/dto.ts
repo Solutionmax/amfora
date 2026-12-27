@@ -10,7 +10,7 @@ export const CreateReverseShareSchema = z.object({
   expiration: z
     .string()
     .datetime({
-      error: "Data de expiração deve estar no formato ISO 8601 (ex: 2025-02-06T13:20:49Z)",
+      error: "The end date must be in the ISO 8601 format (2026-02-06T13:20:49Z)",
     })
     .optional(),
   maxFiles: z.number().int().positive().nullable().optional().describe("Maximum number of files allowed"),
@@ -117,7 +117,8 @@ export const UpdateReverseSharePasswordSchema = z.object({
 
 export const GetPresignedUrlSchema = z.object({
   filename: z.string().min(1).max(255),
-  extension: z.string().max(32),
+  // A file without an extension sends its whole name here.
+  extension: z.string().max(255),
   size: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
 });
 

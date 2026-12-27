@@ -1,6 +1,6 @@
 "use client";
 
-import { IconAlertTriangle, IconCheck, IconClock, IconInfoCircle } from "@tabler/icons-react";
+import { IconAlertTriangle, IconClock, IconInfoCircle } from "@tabler/icons-react";
 import { useTranslations } from "next-intl";
 
 import { PublicShell } from "@/components/brand/public-shell";
@@ -15,8 +15,6 @@ export function VesselLayout({
   password,
   alias,
   isMaxFilesReached,
-  hasUploadedSuccessfully,
-  onUploadSuccess,
   isLinkInactive,
   isLinkNotFound,
   isLinkExpired,
@@ -24,17 +22,6 @@ export function VesselLayout({
   const t = useTranslations();
   const story = useReceiveStory(reverseShare);
   const uploadSection = () => {
-    if (hasUploadedSuccessfully) {
-      return (
-        <VesselStatusMessage
-          type={MESSAGE_TYPES.SUCCESS}
-          icon={IconCheck}
-          titleKey="reverseShares.upload.success.title"
-          descriptionKey="reverseShares.upload.success.description"
-        />
-      );
-    }
-
     if (isLinkInactive) {
       return (
         <VesselStatusMessage
@@ -83,14 +70,7 @@ export function VesselLayout({
       );
     }
 
-    return (
-      <FileUploadSection
-        reverseShare={reverseShare}
-        password={password}
-        alias={alias}
-        onUploadSuccess={onUploadSuccess}
-      />
-    );
+    return <FileUploadSection reverseShare={reverseShare} password={password} alias={alias} />;
   };
 
   return <PublicShell story={story} card={uploadSection()} footnote={t("public.stage.sharedSecurely")} />;

@@ -1,14 +1,21 @@
 import crypto from "node:crypto";
 
 import { prisma } from "../../shared/prisma";
-import { SessionError } from "./session";
+import { secretHash, SessionError } from "./session";
+
+type SecondStep = { id: string; twoFactorSecret: string | null };
+
+/**
+ * A device is remembered for the second step it passed. After setting up a new one, an old cookie
+ * says nothing, also when its row was left behind by a version that did not remove it.
+ */
+const deviceHash = (user: SecondStep, token: string) => secretHash(JSON.stringify([token, user.twoFactorSecret]));
 
 export class TrustedDeviceService {
-  async isDeviceTrusted(userId: string, token: string): Promise<boolean> {
+  async isDeviceTrusted(user: SecondStep, token: string): Promise<boolean> {
     if (!/^[a-f0-9]{64}$/.test(token)) return false;
-    const deviceHash = crypto.createHash("sha256").update(token).digest("hex");
     const device = await prisma.trustedDevice.findFirst({
-      where: { userId, deviceHash, expiresAt: { gt: new Date() } },
+      where: { userId: user.id, deviceHash: deviceHash(user, token), expiresAt: { gt: new Date() } },
     });
     if (!device) return false;
     await prisma.trustedDevice.update({ where: { id: device.id }, data: { lastUsedAt: new Date() } });
@@ -29,7 +36,7 @@ export class TrustedDeviceService {
       await tx.trustedDevice.create({
         data: {
           userId,
-          deviceHash: crypto.createHash("sha256").update(token).digest("hex"),
+          deviceHash: deviceHash(user, token),
           userAgent,
           ipAddress,
           expiresAt: new Date(Date.now() + 30 * 86400000),

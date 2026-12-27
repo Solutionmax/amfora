@@ -6,7 +6,7 @@ const API_BASE_URL = process.env.API_BASE_URL || "http://localhost:3333";
 
 export async function GET(req: NextRequest) {
   const cookieHeader = req.headers.get("cookie");
-  const url = `${API_BASE_URL}/storage/check-upload`;
+  const url = `${API_BASE_URL}/storage/check-upload${req.nextUrl.search}`;
 
   const apiRes = await fetch(url, {
     method: "GET",

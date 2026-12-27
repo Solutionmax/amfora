@@ -9,8 +9,6 @@ export interface DefaultLayoutProps {
   password: string;
   alias: string;
   isMaxFilesReached: boolean;
-  hasUploadedSuccessfully: boolean;
-  onUploadSuccess: () => void;
   isLinkInactive: boolean;
   isLinkNotFound: boolean;
   isLinkExpired: boolean;
@@ -20,7 +18,6 @@ export interface FileUploadSectionProps {
   reverseShare: ReverseShareInfo;
   password: string;
   alias: string;
-  onUploadSuccess?: () => void;
   onFilesChange?: (count: number, bytes: number) => void;
 }
 
@@ -42,8 +39,6 @@ export interface VesselLayoutProps {
   password: string;
   alias: string;
   isMaxFilesReached: boolean;
-  hasUploadedSuccessfully: boolean;
-  onUploadSuccess: () => void;
   isLinkInactive: boolean;
   isLinkNotFound: boolean;
   isLinkExpired: boolean;

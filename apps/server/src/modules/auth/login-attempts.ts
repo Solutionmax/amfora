@@ -24,4 +24,9 @@ export async function countFailure(userId: string) {
   });
 }
 
+/** After a complete sign in or a new password. */
+export async function clearFailures(userId: string) {
+  await prisma.loginAttempt.deleteMany({ where: { userId } });
+}
+
 export const BLOCKED_MESSAGE = "Too many failed attempts. Please try again later.";

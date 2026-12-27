@@ -6,6 +6,7 @@ const API_BASE_URL = process.env.API_BASE_URL || "http://localhost:3333";
 
 export async function POST(req: NextRequest) {
   try {
+    const body = await req.text();
     const cookieHeader = req.headers.get("cookie");
     const url = `${API_BASE_URL}/auth/2fa/backup-codes`;
 
@@ -13,9 +14,11 @@ export async function POST(req: NextRequest) {
       method: "POST",
       headers: {
         ...clientAddressHeaders(req.headers),
+        "Content-Type": "application/json",
         cookie: cookieHeader || "",
         ...Object.fromEntries(Array.from(req.headers.entries()).filter(([key]) => key.startsWith("authorization"))),
       },
+      body,
       redirect: "manual",
     });
 

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { pathSegment } from "@/lib/path-segment";
 import { clientAddressHeaders, SHARE_PASSWORD_HEADER } from "@/lib/share-password";
 
 const API_BASE_URL = process.env.API_BASE_URL || "http://localhost:3333";
@@ -8,7 +9,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const password = req.headers.get(SHARE_PASSWORD_HEADER);
   const { id } = await params;
 
-  const url = `${API_BASE_URL}/reverse-shares/${id}/upload`;
+  const url = `${API_BASE_URL}/reverse-shares/${pathSegment(id)}/upload`;
 
   const apiRes = await fetch(url, {
     method: "GET",

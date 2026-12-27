@@ -28,7 +28,7 @@ export default function OIDCCallbackPage() {
         router.push("/dashboard");
       } catch (error) {
         console.error("OIDC callback error:", error);
-        router.push("/login?error=authentication_failed");
+        router.push("/login?error=auth_failed");
       }
     };
 

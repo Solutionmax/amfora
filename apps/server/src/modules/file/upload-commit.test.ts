@@ -124,7 +124,7 @@ const link = () =>
 test("FS-01 staging replay cannot change committed bytes, size or scan identity; failed copy retries", async () => {
   objects.set("owner/staging", Buffer.from("first"));
   failCopy = true;
-  assert.notEqual((await register("owner/staging")).statusCode, 201);
+  assert.equal((await register("owner/staging")).statusCode, 500);
   failCopy = false;
   const r = await register("owner/staging");
   assert.equal(r.statusCode, 201, r.body);
@@ -170,6 +170,37 @@ test("FS-04 receive commit refuses bytes over owner quota even for legacy pendin
     /storage|quota/i
   );
   assert.equal(await prisma.reverseShareFile.count(), 0);
+});
+test("a visitor whose answer got lost asks again and gets the same file, also on a full link", async () => {
+  const l = await link();
+  await prisma.reverseShare.update({ where: { id: l.id }, data: { maxFiles: 1 } });
+  const { objectName } = await receive.getPresignedUrl(l.id, { filename: "p.txt", extension: "txt", size: 2 });
+  objects.set(objectName, Buffer.from("ab"));
+  const ask = (name = objectName) =>
+    app.inject({
+      method: "POST",
+      url: `/reverse-shares/${l.id}/register-file`,
+      payload: { name: "p.txt", extension: "txt", size: 2, objectName: name },
+    });
+
+  failCopy = true;
+  assert.equal((await ask()).statusCode, 500); // not a clear no: the upload stays, and can be asked for again
+  failCopy = false;
+  const answers = [...(await Promise.all([ask(), ask()])), await ask()];
+
+  assert.deepEqual(
+    answers.map((answer) => answer.statusCode),
+    [201, 201, 201]
+  );
+  assert.equal(new Set(answers.map((answer) => answer.json().file.id)).size, 1);
+  assert.equal(await prisma.reverseShareFile.count(), 1);
+  // Only the exact upload counts, not a piece of its name or another link.
+  assert.equal((await ask(objectName.slice(0, -28))).statusCode, 400);
+  const other = await link();
+  await assert.rejects(
+    receive.registerFileUpload(other.id, { name: "p.txt", extension: "txt", size: 2, objectName } as any),
+    /authorization/
+  );
 });
 test("FS-05 link deletion retains retry work on storage failure and retry removes bytes", async () => {
   const l = await link();

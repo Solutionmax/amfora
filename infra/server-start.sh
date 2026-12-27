@@ -3,14 +3,14 @@ set -e
 
 echo "🚀 Starting Amfora Server..."
 
-# Wait for storage system credentials to be ready (if using internal storage)
+# Wait until the storage and the account of the app are ready (if using internal storage)
 if [ "${ENABLE_S3}" != "true" ]; then
     echo "⏳ Waiting for internal storage to initialize..."
     MAX_WAIT=60
     WAIT_COUNT=0
     
     while [ $WAIT_COUNT -lt $MAX_WAIT ]; do
-        if [ -f "/app/server/.minio-credentials" ]; then
+        if [ -f "/run/amfora-storage-ready" ]; then
             echo "✅ Internal storage ready!"
             break
         fi
@@ -39,13 +39,10 @@ TARGET_GID=${AMFORA_GID:-$(id -g amfora 2>/dev/null || echo 1001)}
 if [ -n "$AMFORA_UID" ] || [ -n "$AMFORA_GID" ]; then
     echo "🔧 Runtime UID/GID: $TARGET_UID:$TARGET_GID"
     
+    # The application itself belongs to root and is readable for everyone, so only the home
+    # directory follows. It is small, safe to chown.
     echo "🔐 Updating file ownership..."
-    
-    # Only chown application files (these are small and fast)
-    find /app/amfora-app -maxdepth 2 -exec chown $TARGET_UID:$TARGET_GID {} + 2>/dev/null || echo "⚠️ Some app ownership changes may have failed"
-    
-    # Home directory is small, safe to chown
-    chown -R $TARGET_UID:$TARGET_GID /home/amfora 2>/dev/null || echo "⚠️ Some home directory ownership changes may have failed"
+    chown -hR $TARGET_UID:$TARGET_GID /home/amfora 2>/dev/null || echo "⚠️ Some home directory ownership changes may have failed"
     
     # /app/server is handled by the main startup script with smart marker
     # No need to duplicate the work here
@@ -60,26 +57,6 @@ export DATABASE_URL="file:/app/server/prisma/amfora.db"
 echo "📂 Data directory: /app/server"
 echo "💾 Database: $DATABASE_URL"
 
-echo "📁 Creating data directories..."
-mkdir -p /app/server/prisma /app/server/uploads /app/server/temp-uploads
-
-if [ "$(id -u)" = "0" ]; then
-    echo "🔐 Ensuring proper ownership for critical files..."
-    # Ensure base directories exist and have correct ownership
-    chown $TARGET_UID:$TARGET_GID /app/server/uploads /app/server/temp-uploads 2>/dev/null || true
-    chmod 755 /app/server/uploads /app/server/temp-uploads 2>/dev/null || true
-    
-    # Critical: Database files need read+write permissions
-    if [ -d "/app/server/prisma" ]; then
-        chown -R $TARGET_UID:$TARGET_GID /app/server/prisma 2>/dev/null || true
-        chmod 750 /app/server/prisma 2>/dev/null || true
-        # The database holds password hashes and the JWT secret, so it stays owner only.
-        for dbfile in /app/server/prisma/amfora.db /app/server/prisma/amfora.db-wal /app/server/prisma/amfora.db-shm; do
-            [ -f "$dbfile" ] && chmod 600 "$dbfile" 2>/dev/null || true
-        done
-    fi
-fi
-
 run_as_user() {
     if [ "$(id -u)" = "0" ]; then
         su-exec $TARGET_UID:$TARGET_GID "$@"
@@ -87,6 +64,27 @@ run_as_user() {
         "$@"
     fi
 }
+
+echo "📁 Creating data directories..."
+mkdir -p /app/server/prisma /app/server/uploads /app/server/temp-uploads
+
+if [ "$(id -u)" = "0" ]; then
+    echo "🔐 Ensuring proper ownership for critical files..."
+    # Ensure base directories exist and have correct ownership
+    chown -h $TARGET_UID:$TARGET_GID /app/server/uploads /app/server/temp-uploads 2>/dev/null || true
+    # As the owner and not as root, who would follow a link out of the data directory.
+    run_as_user chmod 755 /app/server/uploads /app/server/temp-uploads 2>/dev/null || true
+    
+    # Critical: Database files need read+write permissions
+    if [ -d "/app/server/prisma" ]; then
+        chown -hR $TARGET_UID:$TARGET_GID /app/server/prisma 2>/dev/null || true
+        run_as_user chmod 750 /app/server/prisma 2>/dev/null || true
+        # The database holds password hashes and the JWT secret, so it stays owner only.
+        for dbfile in /app/server/prisma/amfora.db /app/server/prisma/amfora.db-wal /app/server/prisma/amfora.db-shm; do
+            [ -f "$dbfile" ] && run_as_user chmod 600 "$dbfile" 2>/dev/null || true
+        done
+    fi
+fi
 
 # Older versions copied these helpers into the data directory. Nothing reads them any more.
 rm -f /app/server/prisma/configs.json /app/server/prisma/providers.json /app/server/prisma/check-missing.js 2>/dev/null || true
@@ -130,7 +128,7 @@ fi
 # Run again now that the database definitely exists: on a first boot the block above ran
 # before Prisma created the file, so it would have been left at the default mode.
 for dbfile in /app/server/prisma/amfora.db /app/server/prisma/amfora.db-wal /app/server/prisma/amfora.db-shm; do
-    [ -f "$dbfile" ] && chmod 600 "$dbfile" 2>/dev/null || true
+    [ -f "$dbfile" ] && run_as_user chmod 600 "$dbfile" 2>/dev/null || true
 done
 
 echo "🚀 Starting Amfora server..."

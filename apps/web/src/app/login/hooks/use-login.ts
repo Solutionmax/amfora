@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { browserSupportsWebAuthn, startAuthentication } from "@simplewebauthn/browser";
-import axios from "axios";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -13,7 +12,7 @@ import { getAuthConfig, getCurrentUser, login } from "@/http/endpoints";
 import { getPasskeyLoginOptions, verifyPasskeyLogin } from "@/http/endpoints/auth/passkeys";
 import { completeTwoFactorLogin } from "@/http/endpoints/auth/two-factor";
 import type { LoginResponse } from "@/http/endpoints/auth/two-factor/types";
-import { loginErrorKey } from "@/lib/login-error";
+import { loginErrorText, signInNotice } from "@/lib/login-error";
 import { landingFor, safeNext } from "@/lib/two-factor-setup";
 import { LoginFormValues } from "../schemas/schema";
 
@@ -49,18 +48,10 @@ export function useLogin() {
   }, [isAuthenticated, router, next]);
 
   useEffect(() => {
-    const errorParam = searchParams.get("error");
-    const messageParam = searchParams.get("message");
+    const code = searchParams.get("error");
 
-    if (errorParam) {
-      let message: string;
-
-      if (messageParam) {
-        message = decodeURIComponent(messageParam);
-      } else {
-        const errorKey = `auth.errors.${errorParam}`;
-        message = t(errorKey);
-      }
+    if (code) {
+      const message = signInNotice(t, code);
 
       setTimeout(() => {
         toast.error(message);
@@ -69,8 +60,6 @@ export function useLogin() {
       setTimeout(() => {
         const url = new URL(window.location.href);
         url.searchParams.delete("error");
-        url.searchParams.delete("message");
-        url.searchParams.delete("provider");
         window.history.replaceState({}, "", url.toString());
       }, 1000);
     }
@@ -138,13 +127,7 @@ export function useLogin() {
         router.replace(next);
       }
     } catch (err) {
-      if (axios.isAxiosError(err) && err.response?.data?.error) {
-        const serverError = String(err.response.data.error);
-        const key = loginErrorKey(serverError);
-        setError(t.has(key) ? t(key) : serverError);
-      } else {
-        setError(t("errors.unexpectedError"));
-      }
+      setError(loginErrorText(t, err, t("errors.unexpectedError")));
       setIsAuthenticated(false);
       setUser(null);
       setIsAdmin(false);
@@ -213,11 +196,7 @@ export function useLogin() {
       setIsAuthenticated(true);
       router.replace(next);
     } catch (err) {
-      if (axios.isAxiosError(err) && err.response?.data?.error) {
-        setError(err.response.data.error);
-      } else {
-        setError(t("twoFactor.errors.invalidTwoFactorCode"));
-      }
+      setError(loginErrorText(t, err, t("errors.unexpectedError")));
     } finally {
       setIsSubmitting(false);
     }
